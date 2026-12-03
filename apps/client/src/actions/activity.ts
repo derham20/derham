@@ -1,0 +1,86 @@
+import { mock, mockActivity, now } from "./mock-data";
+
+export interface ActivityEntry {
+  id: string;
+  actor_id: string;
+  action_type: string;
+  target_type: string;
+  target_id: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ActivityFeedPage {
+  items: ActivityEntry[];
+  total: number;
+}
+
+export interface VerifyResult {
+  valid: boolean;
+  broken_at: string | null;
+  checked: number;
+  guarantee: string;
+}
+
+export interface ActivityFilters {
+  actor_id?: string;
+  action_type?: string;
+  target_type?: string;
+  target_id?: string;
+  // ISO date strings — sent through as "from"/"to" query params.
+  from?: string;
+  to?: string;
+}
+
+function matches(entry: ActivityEntry, filters?: ActivityFilters): boolean {
+  if (!filters) return true;
+  if (filters.actor_id && entry.actor_id !== filters.actor_id) return false;
+  if (filters.action_type && entry.action_type !== filters.action_type) return false;
+  if (filters.target_type && entry.target_type !== filters.target_type) return false;
+  if (filters.target_id && entry.target_id !== filters.target_id) return false;
+  if (filters.from && entry.created_at < filters.from) return false;
+  if (filters.to && entry.created_at > filters.to) return false;
+  return true;
+}
+
+export const activityActions = {
+  getFeed(
+    skip = 0,
+    limit = 50,
+    filters?: ActivityFilters
+  ): Promise<ActivityFeedPage> {
+    const items = mockActivity.filter((e) => matches(e, filters));
+    return mock({ items: items.slice(skip, skip + limit), total: items.length });
+  },
+
+  verifyChain(): Promise<VerifyResult> {
+    return mock({
+      valid: true,
+      broken_at: null,
+      checked: mockActivity.length,
+      guarantee: "Mock data: no real audit chain is verified.",
+    });
+  },
+
+  async exportCsv(filters?: ActivityFilters): Promise<Blob> {
+    const rows = mockActivity
+      .filter((e) => matches(e, filters))
+      .map((e) => [e.created_at, e.actor_id, e.action_type, e.target_type, e.target_id].join(","));
+    return new Blob([["created_at,actor_id,action_type,target_type,target_id", ...rows].join("\n")], {
+      type: "text/csv",
+    });
+  },
+
+  purge(before?: string): Promise<{ purged_count: number; before: string }> {
+    const cutoff = before ?? now();
+    const kept = mockActivity.filter((e) => e.created_at >= cutoff);
+    const purged = mockActivity.length - kept.length;
+    mockActivity.splice(0, mockActivity.length, ...kept);
+    return mock({ purged_count: purged, before: cutoff });
+  },
+
+  getContractFeed(contractId: string, skip = 0, limit = 50): Promise<ActivityEntry[]> {
+    return mock(mockActivity.filter((e) => e.target_id === contractId).slice(skip, skip + limit));
+  },
+};
+
