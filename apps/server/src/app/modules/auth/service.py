@@ -12,8 +12,9 @@ LOGIN_MAX_ATTEMPTS = 10
 LOGIN_WINDOW_SECONDS = 15 * 60
 
 
-def to_user_out(user: models.User, joined_org: bool = False) -> UserOut:
-    return UserOut(id=str(user.id), email=user.email, full_name=user.full_name, created_at=user.created_at, joined_org=joined_org)
+def to_user_out(user: models.User, joined_org: bool = False, org_id: UUID | None = None) -> UserOut:
+    return UserOut(id=str(user.id), email=user.email, full_name=user.full_name, created_at=user.created_at,
+                   joined_org=joined_org, org_id=str(org_id) if org_id else None)
 
 
 async def create_session(user_id: UUID) -> str:
@@ -34,6 +35,12 @@ async def delete_session(token: str) -> None:
 class AuthService:
     def __init__(self, repo: AuthRepository):
         self.repo = repo
+
+    async def user_out(self, user: models.User, joined_org: bool = False) -> UserOut:
+        """The user as /auth/me returns it. The client caches login/register answers as the current user, and its
+        app shell sends a user without org_id to onboarding."""
+        m = await self.repo.get_membership(user.id)
+        return to_user_out(user, joined_org, m.org_id if m else None)
 
     async def register(self, data: RegisterIn) -> models.User:
         email = data.email.lower()

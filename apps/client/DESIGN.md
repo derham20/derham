@@ -382,7 +382,7 @@ max-w-[1600px] mx-auto · p-6 · gap-6 · h-screen · grid-cols-[auto_1fr]
 |---|---|---|
 | Dashboard | `/dashboard` | A metric row (`grid-cols-2 md:grid-cols-4 gap-4` of `StatsCard`), then a `grid-cols-[5fr_3fr] gap-4` body |
 | Collection | `/contracts` | Filter bar (search pill, date input, select) above an island that contains a table |
-| Detail with tabs | `/contracts/$id` | `useTabs` synced to `?tab=`, each tab a stack of islands |
+| Document + rail | `/contracts/$id` | Action bar and verdict islands, then `grid lg:grid-cols-[minmax(0,1fr)_400px]`: the contract as a paper island, and a sticky rail whose tab is synced to `?tab=`. Edit is `?mode=edit` with a sticky save bar |
 | Wizard | `/contracts/create/upload`, `/write` | `useHeader` layer 1 = the step, with `ContractProcessingStepper` on top |
 | Settings | `/settings`, `/policies` | Tabs, then stacked setting islands (`p-6`, a card title with an icon, `mb-6`) |
 | Auth | `/login`, `/register`, `/onboarding` | `AuthLayout`: 50/50 split, orange brand panel on the left (`md+`, dark ink text), the form in an island card on the right (`max-w-md`, `p-6 sm:p-8`: title, form, then the switch link under a divider) |

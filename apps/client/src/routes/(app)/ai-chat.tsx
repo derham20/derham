@@ -1,167 +1,123 @@
-import { useHeader } from "@/stores/header";
+import { PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
-import { MessageList } from "@/components/ai-chat/message-list";
-import { SuggestedQuestions } from "@/components/ai-chat/suggested-questions";
-import { ChatInput } from "@/components/ai-chat/chat-input";
-import { ContractPicker } from "@/components/ai-chat/contract-picker";
-import { parseRichBlock } from "@/components/ai-chat/parse-rich-block";
-import type { Message, ToolCallTrace } from "@/components/ai-chat/types";
-import { chatActions } from "@/actions/chat";
-import { useAiChatDisabled } from "@/actions/hooks/use-health";
+import { useEffect, useState, type ReactNode } from "react";
+import { useChatThread, useChatThreads } from "@/actions/hooks/use-chat-threads";
+import { ChatHistory } from "@/components/ai-chat/chat-history";
+import { ChatPanel } from "@/components/ai-chat/chat-panel";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Button } from "@/components/ui/button";
+import { useHeader } from "@/stores/header";
 
 export const Route = createFileRoute("/(app)/ai-chat")({
-  validateSearch: (search: Record<string, unknown>): { contract?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { contract?: string; thread?: string } => ({
     contract: typeof search.contract === "string" ? search.contract : undefined,
+    thread: typeof search.thread === "string" ? search.thread : undefined,
   }),
   component: RouteComponent,
 });
 
-function welcomeMessage(): Message {
-  return {
-    id: "welcome",
-    role: "assistant",
-    content:
-      "Hi! Ask me about your contracts or your policy library — I'll look things up for you and cite exactly what I found, nothing invented.",
-    timestamp: new Date(),
-  };
-}
+// Keys a new chat's panel until the server names the chat.
+// Not crypto.randomUUID: that only exists in secure contexts (https or localhost).
+const newDraftKey = () => `draft-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+const PANEL = "flex min-h-0 flex-col rounded-xl border bg-card shadow-island";
 
 function RouteComponent() {
   useHeader("AI Legal Assistant");
-  const { contract: contractId } = Route.useSearch();
+  const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { disabled: chatDisabled, reason: chatDisabledReason } = useAiChatDisabled();
+  const { threads, isLoading, isError, renameThread, deleteThread } = useChatThreads();
+  const threadId = search.thread;
 
-  const [messages, setMessages] = useState<Message[]>([welcomeMessage()]);
-  const [input, setInput] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // A new chat has no id until its first message: the server gives it one, and it goes in the URL. The panel
+  // keeps its key through that, so the answer streaming in isn't cut off.
+  const [draftKey, setDraftKey] = useState(newDraftKey);
+  const [bornId, setBornId] = useState<string>();
+  const bornHere = !!threadId && threadId === bornId;
+  const saved = useChatThread(threadId && !bornHere ? threadId : undefined);
 
-  const sendMessage = async (text: string) => {
-    if (!text || isSending) return;
-
-    const userMessage: Message = {
-      id: `u-${Date.now()}`,
-      role: "user",
-      content: text,
-      timestamp: new Date(),
-    };
-    const assistantId = `a-${Date.now()}`;
-    const assistantMessage: Message = {
-      id: assistantId,
-      role: "assistant",
-      content: "",
-      timestamp: new Date(),
-      isStreaming: true,
-    };
-
-    setMessages((prev) => [...prev, userMessage, assistantMessage]);
-    setIsSending(true);
-
-    let rawContent = "";
-    const toolCalls: ToolCallTrace[] = [];
-
-    const updateAssistant = (patch: Partial<Message>) => {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === assistantId ? { ...m, ...patch } : m))
-      );
-    };
-
-    try {
-      for await (const event of chatActions.streamChat(text, contractId)) {
-        if (event.type === "tool_call" && event.name) {
-          toolCalls.push({ name: event.name, arguments: event.arguments });
-          updateAssistant({ toolCalls: [...toolCalls] });
-        } else if (event.type === "token" && event.text) {
-          rawContent += event.text;
-          const { text: displayText, richBlock } = parseRichBlock(rawContent);
-          updateAssistant({ content: displayText, richBlock: richBlock ?? undefined });
-        } else if (event.type === "error") {
-          updateAssistant({
-            isStreaming: false,
-            error: event.message || "The assistant couldn't answer that.",
-          });
-        } else if (event.type === "done") {
-          const { text: displayText, richBlock } = parseRichBlock(rawContent);
-          updateAssistant({
-            content: displayText || "I couldn't find anything to answer that.",
-            richBlock: richBlock ?? undefined,
-            isStreaming: false,
-          });
-        }
-      }
-    } catch (err) {
-      updateAssistant({
-        isStreaming: false,
-        error: err instanceof Error ? err.message : "The assistant couldn't answer that.",
-      });
-    } finally {
-      setIsSending(false);
+  // Leaving the chat that started here (another chat, Back): the next new chat gets a fresh panel.
+  useEffect(() => {
+    if (bornId && bornId !== threadId) {
+      setBornId(undefined);
+      setDraftKey(newDraftKey());
     }
+    // Only when the URL moves: the session event sets bornId just before the URL catches up.
+  }, [threadId]);
+
+  const startNewChat = (contract?: string) => {
+    setDraftKey(newDraftKey());
+    navigate({ search: { contract } });
   };
 
-  const handleSend = () => {
-    const text = input.trim();
-    if (!text) return;
-    setInput("");
-    void sendMessage(text);
-  };
-
-  const handleRetry = () => {
-    // Drops the failed assistant turn and resends the same user text.
-    const lastUser = [...messages].reverse().find((m) => m.role === "user");
-    if (!lastUser) return;
-    setMessages((prev) => prev.filter((m) => m.id !== messages[messages.length - 1].id));
-    void sendMessage(lastUser.content);
-  };
-
-  const lastMessage = messages[messages.length - 1];
-  const showRetry = lastMessage?.role === "assistant" && !!lastMessage.error;
+  let panel: ReactNode;
+  if (!threadId || bornHere) {
+    panel = (
+      <ChatPanel
+        key={draftKey}
+        contractId={search.contract}
+        onContractChange={startNewChat}
+        onSessionStarted={(id) => {
+          setBornId(id);
+          navigate({ search: (prev) => ({ ...prev, thread: id }), replace: true });
+        }}
+      />
+    );
+  } else if (saved.data) {
+    panel = (
+      <ChatPanel
+        key={threadId}
+        sessionId={threadId}
+        initialMessages={saved.data.messages}
+        contractId={saved.data.thread.contractId}
+        // A chat keeps the contract it is about: another one starts a new chat.
+        onContractChange={startNewChat}
+        onSessionStarted={() => {}}
+      />
+    );
+  } else if (saved.isError) {
+    panel = (
+      <section aria-label="Conversation" className={`${PANEL} items-center justify-center gap-3 p-6 text-center`}>
+        <WarningCircleIcon className="size-8 text-destructive" />
+        <p className="text-sm text-muted-foreground">This chat couldn't be opened. It may have been deleted.</p>
+        <Button variant="outline" onClick={() => startNewChat(search.contract)}>
+          <PlusIcon />
+          Start a new chat
+        </Button>
+      </section>
+    );
+  } else {
+    panel = (
+      <section
+        aria-label="Opening the chat"
+        aria-busy="true"
+        role="status"
+        className={`${PANEL} mx-auto w-full gap-6 p-6`}
+      >
+        {/* Shaped like the thread: a question, an answer, a longer answer */}
+        <Skeleton className="h-10 w-1/2 self-end rounded-xl" />
+        <Skeleton className="h-24 w-3/4 rounded-xl" />
+        <Skeleton className="h-32 w-2/3 rounded-xl" />
+      </section>
+    );
+  }
 
   return (
-    <div className="h-[calc(95vh-5rem)] flex flex-col">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <p className="text-sm text-muted-foreground">Ask about</p>
-        <ContractPicker
-          contractId={contractId}
-          onChange={(id) => navigate({ search: { contract: id } })}
-        />
-      </div>
-
-      <MessageList messages={messages} />
-
-      {showRetry && (
-        <div className="mb-2">
-          <button
-            onClick={handleRetry}
-            className="text-xs text-primary hover:underline"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      <div>
-        {messages.length === 1 && (
-          <SuggestedQuestions
-            onSelect={(question) => {
-              setInput(question);
-              textareaRef.current?.focus();
-            }}
-          />
-        )}
-
-        <ChatInput
-          input={input}
-          setInput={setInput}
-          onSend={handleSend}
-          isSending={isSending}
-          disabled={chatDisabled}
-          disabledReason={chatDisabledReason}
-          textareaRef={textareaRef}
-        />
-      </div>
+    <div className="grid h-[calc(95vh-5rem)] grid-cols-[16rem_1fr] gap-4">
+      <ChatHistory
+        threads={threads}
+        isLoading={isLoading}
+        isError={isError}
+        activeId={threadId ?? ""}
+        onSelect={(t) => navigate({ search: { thread: t.id, contract: t.contractId } })}
+        onNewChat={() => startNewChat(search.contract)}
+        onRename={renameThread}
+        onDelete={(id) => {
+          deleteThread(id);
+          if (id === threadId) startNewChat(search.contract);
+        }}
+      />
+      {panel}
     </div>
   );
 }

@@ -2,7 +2,8 @@
 # versions:
 #   sqlc v1.31.1
 # source: policies.sql
-from typing import AsyncIterator, List, Optional
+import dataclasses
+from typing import Any, AsyncIterator, List, Optional
 import uuid
 
 import sqlalchemy
@@ -11,11 +12,39 @@ import sqlalchemy.ext.asyncio
 from app.generated.db import models
 
 
+CREATE_POLICY = """-- name: create_policy \\:one
+INSERT INTO policies (org_id, created_by, name, country, policy_type, description, status, clauses,
+                      source_policy_id)
+VALUES (:p1, :p2, :p3, :p4, :p5,
+        :p6, :p7, :p8\\:\\:jsonb, :p9)
+RETURNING id, org_id, created_by, name, country, policy_type, description, version, status, clauses, source_policy_id, created_at, updated_at
+"""
+
+
+@dataclasses.dataclass()
+class CreatePolicyParams:
+    org_id: Optional[uuid.UUID]
+    created_by: str
+    name: str
+    country: str
+    policy_type: str
+    description: Optional[str]
+    status: str
+    clauses: Any
+    source_policy_id: Optional[uuid.UUID]
+
+
 GET_POLICIES_FOR_COMPLIANCE = """-- name: get_policies_for_compliance \\:many
 SELECT id, org_id, created_by, name, country, policy_type, description, version, status, clauses, source_policy_id, created_at, updated_at FROM policies
 WHERE id = ANY(:p1\\:\\:uuid[])
   AND status <> 'deleted'
   AND (org_id = :p2 OR org_id IS NULL OR status = 'active')
+"""
+
+
+GET_VISIBLE_POLICY = """-- name: get_visible_policy \\:one
+SELECT id, org_id, created_by, name, country, policy_type, description, version, status, clauses, source_policy_id, created_at, updated_at FROM policies
+WHERE id = :p1 AND (org_id = :p2 OR org_id IS NULL) AND status <> 'deleted'
 """
 
 
@@ -29,9 +58,140 @@ SELECT id, org_id, created_by, name, country, policy_type, description, version,
 """
 
 
+LIST_ORG_POLICY_NAMES = """-- name: list_org_policy_names \\:many
+SELECT name FROM policies WHERE org_id = :p1 AND status <> 'deleted'
+"""
+
+
+LIST_POLICIES = """-- name: list_policies \\:many
+SELECT id, org_id, created_by, name, country, policy_type, description, version, status, clauses, source_policy_id, created_at, updated_at FROM policies
+WHERE (org_id = :p1 OR org_id IS NULL)
+  AND status <> 'deleted'
+  AND (:p2\\:\\:text IS NULL OR country = :p2)
+  AND (:p3\\:\\:text IS NULL OR policy_type = :p3)
+  AND (:p4\\:\\:text IS NULL OR status = :p4)
+  AND (:p5\\:\\:text IS NULL OR created_by = :p5)
+  AND (:p6\\:\\:text IS NULL
+       OR name ILIKE '%' || :p6 || '%'
+       OR description ILIKE '%' || :p6 || '%'
+       OR policy_type ILIKE '%' || :p6 || '%')
+ORDER BY (org_id IS NULL), lower(name), id
+LIMIT :p7
+"""
+
+
+@dataclasses.dataclass()
+class ListPoliciesParams:
+    org_id: Optional[uuid.UUID]
+    country: Optional[str]
+    policy_type: Optional[str]
+    status: Optional[str]
+    created_by: Optional[str]
+    q: Optional[str]
+    max_rows: int
+
+
+LIST_POLICY_COUNTRIES = """-- name: list_policy_countries \\:many
+SELECT DISTINCT country FROM policies
+WHERE (org_id = :p1 OR org_id IS NULL) AND status <> 'deleted'
+ORDER BY country
+"""
+
+
+LIST_POLICY_TYPES = """-- name: list_policy_types \\:many
+SELECT DISTINCT policy_type FROM policies
+WHERE (org_id = :p1 OR org_id IS NULL) AND status <> 'deleted'
+ORDER BY policy_type
+"""
+
+
+SOFT_DELETE_POLICY = """-- name: soft_delete_policy \\:execrows
+UPDATE policies SET status = 'deleted', updated_at = now()
+WHERE id = :p1 AND org_id = :p2 AND status <> 'deleted'
+"""
+
+
+UPDATE_POLICY = """-- name: update_policy \\:one
+UPDATE policies
+SET name        = COALESCE(:p1, name),
+    description = COALESCE(:p2, description),
+    clauses     = COALESCE(:p3\\:\\:jsonb, clauses),
+    status      = COALESCE(:p4, status),
+    version     = version + 1,
+    updated_at  = now()
+WHERE id = :p5 AND org_id = :p6 AND status <> 'deleted'
+RETURNING id, org_id, created_by, name, country, policy_type, description, version, status, clauses, source_policy_id, created_at, updated_at
+"""
+
+
+@dataclasses.dataclass()
+class UpdatePolicyParams:
+    name: Optional[str]
+    description: Optional[str]
+    clauses: Optional[Any]
+    status: Optional[str]
+    id: uuid.UUID
+    org_id: Optional[uuid.UUID]
+
+
+UPSERT_SEED_POLICY = """-- name: upsert_seed_policy \\:exec
+INSERT INTO policies (id, org_id, created_by, name, country, policy_type, description, status, clauses)
+VALUES (:p1, NULL, :p2, :p3, :p4, :p5,
+        :p6, :p7, :p8\\:\\:jsonb)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name, country = EXCLUDED.country, policy_type = EXCLUDED.policy_type,
+    description = EXCLUDED.description, status = EXCLUDED.status, clauses = EXCLUDED.clauses,
+    version = CASE WHEN policies.clauses = EXCLUDED.clauses THEN policies.version ELSE policies.version + 1 END,
+    updated_at = CASE WHEN policies.clauses = EXCLUDED.clauses AND policies.name = EXCLUDED.name
+                      THEN policies.updated_at ELSE now() END
+"""
+
+
+@dataclasses.dataclass()
+class UpsertSeedPolicyParams:
+    id: uuid.UUID
+    created_by: str
+    name: str
+    country: str
+    policy_type: str
+    description: Optional[str]
+    status: str
+    clauses: Any
+
+
 class AsyncQuerier:
     def __init__(self, conn: sqlalchemy.ext.asyncio.AsyncConnection):
         self._conn = conn
+
+    async def create_policy(self, arg: CreatePolicyParams) -> Optional[models.Policy]:
+        row = (await self._conn.execute(sqlalchemy.text(CREATE_POLICY), {
+            "p1": arg.org_id,
+            "p2": arg.created_by,
+            "p3": arg.name,
+            "p4": arg.country,
+            "p5": arg.policy_type,
+            "p6": arg.description,
+            "p7": arg.status,
+            "p8": arg.clauses,
+            "p9": arg.source_policy_id,
+        })).first()
+        if row is None:
+            return None
+        return models.Policy(
+            id=row[0],
+            org_id=row[1],
+            created_by=row[2],
+            name=row[3],
+            country=row[4],
+            policy_type=row[5],
+            description=row[6],
+            version=row[7],
+            status=row[8],
+            clauses=row[9],
+            source_policy_id=row[10],
+            created_at=row[11],
+            updated_at=row[12],
+        )
 
     async def get_policies_for_compliance(self, *, ids: List[uuid.UUID], org_id: Optional[uuid.UUID]) -> AsyncIterator[models.Policy]:
         result = await self._conn.stream(sqlalchemy.text(GET_POLICIES_FOR_COMPLIANCE), {"p1": ids, "p2": org_id})
@@ -51,6 +211,26 @@ class AsyncQuerier:
                 created_at=row[11],
                 updated_at=row[12],
             )
+
+    async def get_visible_policy(self, *, id: uuid.UUID, org_id: Optional[uuid.UUID]) -> Optional[models.Policy]:
+        row = (await self._conn.execute(sqlalchemy.text(GET_VISIBLE_POLICY), {"p1": id, "p2": org_id})).first()
+        if row is None:
+            return None
+        return models.Policy(
+            id=row[0],
+            org_id=row[1],
+            created_by=row[2],
+            name=row[3],
+            country=row[4],
+            policy_type=row[5],
+            description=row[6],
+            version=row[7],
+            status=row[8],
+            clauses=row[9],
+            source_policy_id=row[10],
+            created_at=row[11],
+            updated_at=row[12],
+        )
 
     async def list_active_org_policies(self, *, org_id: Optional[uuid.UUID]) -> AsyncIterator[models.Policy]:
         result = await self._conn.stream(sqlalchemy.text(LIST_ACTIVE_ORG_POLICIES), {"p1": org_id})
@@ -89,3 +269,88 @@ class AsyncQuerier:
                 created_at=row[11],
                 updated_at=row[12],
             )
+
+    async def list_org_policy_names(self, *, org_id: Optional[uuid.UUID]) -> AsyncIterator[str]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_ORG_POLICY_NAMES), {"p1": org_id})
+        async for row in result:
+            yield row[0]
+
+    async def list_policies(self, arg: ListPoliciesParams) -> AsyncIterator[models.Policy]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_POLICIES), {
+            "p1": arg.org_id,
+            "p2": arg.country,
+            "p3": arg.policy_type,
+            "p4": arg.status,
+            "p5": arg.created_by,
+            "p6": arg.q,
+            "p7": arg.max_rows,
+        })
+        async for row in result:
+            yield models.Policy(
+                id=row[0],
+                org_id=row[1],
+                created_by=row[2],
+                name=row[3],
+                country=row[4],
+                policy_type=row[5],
+                description=row[6],
+                version=row[7],
+                status=row[8],
+                clauses=row[9],
+                source_policy_id=row[10],
+                created_at=row[11],
+                updated_at=row[12],
+            )
+
+    async def list_policy_countries(self, *, org_id: Optional[uuid.UUID]) -> AsyncIterator[str]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_POLICY_COUNTRIES), {"p1": org_id})
+        async for row in result:
+            yield row[0]
+
+    async def list_policy_types(self, *, org_id: Optional[uuid.UUID]) -> AsyncIterator[str]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_POLICY_TYPES), {"p1": org_id})
+        async for row in result:
+            yield row[0]
+
+    async def soft_delete_policy(self, *, id: uuid.UUID, org_id: Optional[uuid.UUID]) -> int:
+        result = await self._conn.execute(sqlalchemy.text(SOFT_DELETE_POLICY), {"p1": id, "p2": org_id})
+        return result.rowcount
+
+    async def update_policy(self, arg: UpdatePolicyParams) -> Optional[models.Policy]:
+        row = (await self._conn.execute(sqlalchemy.text(UPDATE_POLICY), {
+            "p1": arg.name,
+            "p2": arg.description,
+            "p3": arg.clauses,
+            "p4": arg.status,
+            "p5": arg.id,
+            "p6": arg.org_id,
+        })).first()
+        if row is None:
+            return None
+        return models.Policy(
+            id=row[0],
+            org_id=row[1],
+            created_by=row[2],
+            name=row[3],
+            country=row[4],
+            policy_type=row[5],
+            description=row[6],
+            version=row[7],
+            status=row[8],
+            clauses=row[9],
+            source_policy_id=row[10],
+            created_at=row[11],
+            updated_at=row[12],
+        )
+
+    async def upsert_seed_policy(self, arg: UpsertSeedPolicyParams) -> None:
+        await self._conn.execute(sqlalchemy.text(UPSERT_SEED_POLICY), {
+            "p1": arg.id,
+            "p2": arg.created_by,
+            "p3": arg.name,
+            "p4": arg.country,
+            "p5": arg.policy_type,
+            "p6": arg.description,
+            "p7": arg.status,
+            "p8": arg.clauses,
+        })

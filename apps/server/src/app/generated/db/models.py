@@ -22,6 +22,28 @@ class ActivityLog:
 
 
 @dataclasses.dataclass()
+class ChatMessage:
+    id: int
+    session_id: uuid.UUID
+    role: str
+    content: str
+    tool_calls: Any
+    error: Optional[str]
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class ChatSession:
+    id: uuid.UUID
+    org_id: uuid.UUID
+    user_id: uuid.UUID
+    contract_id: Optional[uuid.UUID]
+    title: str
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
+
+
+@dataclasses.dataclass()
 class Contract:
     id: uuid.UUID
     org_id: uuid.UUID
@@ -78,6 +100,30 @@ class Invite:
     invited_by: Optional[uuid.UUID]
     created_at: datetime.datetime
     accepted_at: Optional[datetime.datetime]
+
+
+@dataclasses.dataclass()
+class LegalArticle:
+    id: int
+    ref: str
+    text_key: str
+    law_name: str
+    law_title: str
+    lang: str
+    doc_role: str
+    sign_date: Optional[datetime.date]
+    article_num: str
+    status: str
+    heading_path: str
+    body: str
+    quality: str
+    source_url: str
+    page: Optional[int]
+    priority: int
+    content_hash: str
+    embedding: Optional[Any]
+    embedding_model: Optional[str]
+    tsv: Optional[Any]
 
 
 @dataclasses.dataclass()

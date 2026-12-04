@@ -5,9 +5,11 @@ const ALL_POLICIES = "__all__";
 
 export function ContractPicker({
   contractId,
+  disabled,
   onChange,
 }: {
   contractId?: string;
+  disabled?: boolean;
   onChange: (contractId: string | undefined) => void;
 }) {
   const { data: contracts } = useContracts({ limit: 100 });
@@ -23,6 +25,7 @@ export function ContractPicker({
       placeholder="All my policies"
       className="w-56"
       triggerClassName="bg-card"
+      isDisabled={disabled}
     >
       <SelectItem id={ALL_POLICIES}>All my policies</SelectItem>
       {(contracts || []).map((c) => (

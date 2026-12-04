@@ -36,7 +36,8 @@ export interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
-  timestamp: Date;
+  /** Epoch ms, so a saved chat round-trips through JSON. */
+  createdAt: number;
   toolCalls?: ToolCallTrace[];
   richBlock?: RichBlock;
   // Streaming assistant message still receiving tokens.

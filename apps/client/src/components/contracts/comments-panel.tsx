@@ -58,7 +58,7 @@ export function CommentsPanel({ contractId }: CommentsPanelProps) {
   return (
     <div className="p-6 border rounded-xl shadow-island bg-card">
       <h3 className="text-lg font-semibold flex items-center gap-2 mb-4">
-        <ChatIcon className="size-5 text-primary" />
+        <ChatIcon className="size-5 text-orange-700" />
         Comments
         {comments && (
           <span className="text-sm font-normal text-muted-foreground">

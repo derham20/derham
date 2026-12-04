@@ -1,6 +1,7 @@
 """OpenAI-compatible chat client (Qwen/DashScope, OpenAI, Groq, Ollama...), configured from .env."""
 
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
@@ -57,3 +58,50 @@ async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T
                 json_mode=True,
             )
     raise AssertionError("unreachable")
+
+
+async def chat_stream(messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None,
+                      tool_choice: str = "auto", timeout: float = 240) -> AsyncIterator[dict[str, Any]]:
+    """Streams {"type": "token", "text"} as the model writes, then one {"type": "tool_calls", "calls": [{id, name,
+    arguments}]} if it chose to call tools instead of (or after) answering. tool_choice "none" makes it answer."""
+    if not (settings.llm_base_url and settings.llm_api_key and settings.llm_model):
+        raise LLMError("No LLM is configured (set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env)")
+    body: dict[str, Any] = {"model": settings.llm_model, "messages": messages, "temperature": 0.2, "stream": True}
+    if tools:
+        body |= {"tools": tools, "tool_choice": tool_choice}
+    calls: dict[int, dict[str, str]] = {}
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client, client.stream(
+            "POST", f"{settings.llm_base_url.rstrip('/')}/chat/completions",
+            headers={"Authorization": f"Bearer {settings.llm_api_key}"}, json=body,
+        ) as res:
+            if res.status_code != 200:
+                raw = await res.aread()
+                try:
+                    detail = json.loads(raw)["error"]["message"]
+                except (ValueError, KeyError, TypeError):
+                    detail = raw[:200].decode(errors="replace")
+                raise LLMError(f"The AI service returned {res.status_code}: {detail}")
+            async for line in res.aiter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    choices = json.loads(data).get("choices") or []
+                except ValueError:
+                    continue
+                delta = (choices[0].get("delta") or {}) if choices else {}
+                if delta.get("content"):
+                    yield {"type": "token", "text": delta["content"]}
+                for tc in delta.get("tool_calls") or []:
+                    call = calls.setdefault(tc.get("index", 0), {"id": "", "name": "", "arguments": ""})
+                    call["id"] = tc.get("id") or call["id"]
+                    fn = tc.get("function") or {}
+                    call["name"] += fn.get("name") or ""
+                    call["arguments"] += fn.get("arguments") or ""
+    except httpx.HTTPError as exc:
+        raise LLMError(f"The AI service is unreachable ({type(exc).__name__})") from exc
+    if calls:
+        yield {"type": "tool_calls", "calls": [calls[i] for i in sorted(calls)]}

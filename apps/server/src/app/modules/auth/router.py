@@ -6,7 +6,7 @@ from app.api.dependencies import CurrentUser, DbConn
 from app.core.config import settings
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import ChangePasswordIn, LoginIn, RegisterIn, StatusOut, UpdateProfileIn, UserOut
-from app.modules.auth.service import AuthService, create_session, delete_session, to_user_out
+from app.modules.auth.service import AuthService, create_session, delete_session
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.service import join_pending_invite
 
@@ -36,14 +36,14 @@ async def register(data: RegisterIn, response: Response, service: Service, conn:
     user = await service.register(data)
     joined_org = await join_pending_invite(OrganizationRepository(conn), user.id, user.email)
     await start_session(response, user.id)
-    return to_user_out(user, joined_org)
+    return await service.user_out(user, joined_org)
 
 
 @router.post("/login")
 async def login(data: LoginIn, request: Request, response: Response, service: Service) -> UserOut:
     user = await service.login(data, request.client.host if request.client else "unknown")
     await start_session(response, user.id)
-    return to_user_out(user)
+    return await service.user_out(user)
 
 
 @router.post("/logout")
@@ -67,7 +67,7 @@ async def me(user: CurrentUser) -> UserOut:
 
 @router.patch("/me")
 async def update_me(data: UpdateProfileIn, user: CurrentUser, service: Service) -> UserOut:
-    return to_user_out(await service.update_name(user.id, data.full_name))
+    return await service.user_out(await service.update_name(user.id, data.full_name))
 
 
 @router.post("/change-password")

@@ -14,7 +14,6 @@ import type {
   ContractDocument,
   StageState,
 } from "./contracts";
-import type { Policy, PolicyStatus } from "./policies";
 import type { User } from "./auth";
 import type { Member, Organization, PendingInvite } from "./organizations";
 import type { Comment } from "./comments";
@@ -173,40 +172,6 @@ export const mockContracts: ContractDocument[] = [
   contract("ct-4", "Consulting Contract", "rejected" as ContractStatus, 30, true),
 ];
 
-export const mockPolicies: Policy[] = [
-  {
-    id: "pol-1",
-    name: "Procurement Policy",
-    country: "Morocco",
-    policy_type: "Procurement",
-    description: "Payment and supplier rules for purchases.",
-    version: 1,
-    clauses: [
-      { clause_id: "pc-1", title: "Payment term", text: "Payment terms must not exceed 60 days.", numeric_limits: { max_days: 60 }, mandatory: true },
-      { clause_id: "pc-2", title: "Termination", text: "Contracts must allow termination with 30 days' notice.", mandatory: false },
-    ],
-    created_by: "user-1",
-    created_at: daysAgo(40),
-    updated_at: daysAgo(10),
-    status: "active" as PolicyStatus,
-  },
-  {
-    id: "pol-2",
-    name: "Data Protection Policy",
-    country: "France",
-    policy_type: "Privacy",
-    description: "Personal-data handling obligations.",
-    version: 2,
-    clauses: [
-      { clause_id: "pc-3", title: "Data protection", text: "Contracts handling personal data must include GDPR obligations.", mandatory: true },
-    ],
-    created_by: "user-2",
-    created_at: daysAgo(60),
-    updated_at: daysAgo(5),
-    status: "draft" as PolicyStatus,
-  },
-];
-
 export const mockComments: Comment[] = [
   { id: "cm-1", contract_id: "ct-1", author_id: "user-2", text: "Can we push payment terms to 60 days?", clause_id: "c-2", resolved: false, created_at: daysAgo(1) },
 ];
@@ -247,12 +212,6 @@ export function findContract(id: string): ContractDocument {
   const c = mockContracts.find((x) => x._id === id);
   if (!c) throw mockError("Contract not found", 404);
   return c;
-}
-
-export function findPolicy(id: string): Policy {
-  const p = mockPolicies.find((x) => x.id === id);
-  if (!p) throw mockError("Policy not found", 404);
-  return p;
 }
 
 export function removeWhere<T>(list: T[], match: (item: T) => boolean): void {

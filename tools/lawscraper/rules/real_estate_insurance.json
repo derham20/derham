@@ -1,0 +1,604 @@
+[
+  {
+    "rule_id": "realestate.form.authentic_act",
+    "area": "real-estate",
+    "title": "A promoter's sale of a built or future building, including a sale on plans, must be a notarial act",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans", "promotion_immobiliere", "vente_immobiliere"],
+      "parties": ["promoteur"],
+      "features": [],
+      "conditions": "a real-estate promoter sells a completed building, or a building or fraction of a building to be built or under construction, or a land promoter sells building land"
+    },
+    "requirement": "Any sale by a real-estate promoter of a completed building, or of a building or fraction of a building to be built or under construction, must be a contract drawn up in authentic form. The sale on plans (VSP) is authentic, subject to registration and land publicity, and covers both the construction and the land it stands on; it is completed by a record (proces-verbal) drawn up in the presence of both parties in the same notarial office, recording the buyer's taking of possession and the delivery of the finished building in line with the contract. A land promoter's sale of building land must also be authentic and must refer to the urbanism act showing the building rights on the plot.",
+    "check_hint": "Confirm the document is a notarial act (notary, office, act number) and mentions registration and land publicity. For a VSP, check that it covers the land and the construction together. A private (sous seing prive) VSP or promoter sale is void. For building land sold by a land promoter, look for the reference to the urbanism act giving the building rights.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "25"},
+      {"text_key": "loi:11-04", "article": "34"},
+      {"text_key": "loi:11-04", "article": "40"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Law 11-04 requires the authentic form without its own nullity wording; the nullity comes from Code civil art. 324 bis 1 (see civil.form.notarial_transfers). Taking possession under a VSP is only possible after the certificate of conformity (art. 39). Whether art. 25 ('mise en vente') also covers the reservation contract is not stated; the model reservation and VSP contracts are fixed by regulation, not in the corpus. Law 11-04 is in the corpus only as published in JO n. 14 of 6 March 2011; check for later amendments."
+  },
+  {
+    "rule_id": "realestate.vsp.required_for_prepayments",
+    "area": "real-estate",
+    "title": "Any contract with payments before completion must take the form of a sale on plans",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans", "vente_immobiliere", "promotion_immobiliere", "promesse"],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract transfers ownership of a building or part of a building for residential or professional use and obliges the buyer to pay or deposit funds before the construction is completed"
+    },
+    "requirement": "Apart from the reservation contract provided for by law 11-04, any contract whose object is the transfer of ownership of a building or fraction of a building for residential or professional use, and which obliges the buyer to make payments or deposit funds before the construction is completed, must, on pain of nullity, take the form of a sale on plans (vente sur plans) contract.",
+    "check_hint": "Look for promises of sale, 'pre-sale' or subscription agreements, or ordinary sales of an unfinished building in which the buyer pays a deposit or instalments before completion. Unless the document is a reservation contract (art. 27) or a VSP meeting the form and content rules, flag it as void.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "35"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The rule applies whatever the seller's status. Art. 35 names only residential and professional use. The Arabic JO text confirms the nullity ('تحت طائلة البطلان'). Whether the nullity is absolute or relative is not stated; it protects the buyer."
+  },
+  {
+    "rule_id": "realestate.promoter.licensed_only",
+    "area": "real-estate",
+    "title": "Only an approved promoter on the national table may sign a sale on plans or a reservation contract",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans", "promotion_immobiliere"],
+      "parties": ["promoteur"],
+      "features": [],
+      "conditions": "sale on plans or reservation contract for a building to be built or under construction"
+    },
+    "requirement": "A sale on plans and a reservation contract for a building to be built or under construction may only be concluded by a real-estate promoter as defined by law 11-04: no one may act as a promoter without an approval (agrement) and registration on the national table of real-estate promoters. The approval cannot be assigned or transferred; a change of legal form, name or company name, or of the manager, makes it lapse by law and it must be renewed. Offering property for sale in breach of arts. 27 to 29 is punishable by 2 months to 2 years' imprisonment and a fine of 200,000 to 2,000,000 DA; practising as a promoter without approval is punished under Penal Code art. 243.",
+    "check_hint": "Check the promoter's identification: approval number and date, registration on the national table, commercial register. Compare the company name, legal form and manager named in the contract with those of the approval; a change since the approval means it has lapsed.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "4"},
+      {"text_key": "loi:11-04", "article": "22"},
+      {"text_key": "loi:11-04", "article": "29"},
+      {"text_key": "loi:11-04", "article": "70"},
+      {"text_key": "loi:11-04", "article": "77"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Law 11-04 provides penal sanctions but does not state the civil effect on the contract; nullity for breach of a public-order rule (Code civil arts. 93, 97) is arguable and should be confirmed by a lawyer. Art. 29 refers to arts. 4 (para. 2), 18, 19, 20 and 21 for the definition of the promoter; art. 20 bars persons convicted of listed offences and art. 21 requires civic rights. Promoters already operating in 2011 had 18 months to comply (art. 79)."
+  },
+  {
+    "rule_id": "realestate.contract.land_and_permit_mentions",
+    "area": "real-estate",
+    "title": "Sale on plans and reservation contracts must state the land's origin and the planning permits",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans", "promotion_immobiliere"],
+      "parties": ["promoteur"],
+      "features": [],
+      "conditions": "sale on plans or reservation contract"
+    },
+    "requirement": "The reservation contract and the sale on plans must state the origin of ownership of the land, the land title number where there is one, the references of the subdivision permit (permis de lotir) and of the development and servicing certificate (certificat d'amenagement et de viabilite), and the date and number of the building permit. A promoter who does not bring these particulars to the buyer's or reservation holder's knowledge is liable to a fine of 200,000 to 2,000,000 DA.",
+    "check_hint": "Look for an origin-of-ownership clause, the land title number, the subdivision permit and servicing certificate references, and the building permit number and date. Flag any missing item, and a building permit dated after the contract.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "30"},
+      {"text_key": "loi:11-04", "article": "76"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "No civil nullity is stated; the omission exposes the promoter to a fine. For the general mentions of a notarial real-estate act see notary.form.mandatory_mentions (Code civil art. 324 bis 4)."
+  },
+  {
+    "rule_id": "realestate.vsp.price_schedule_revision",
+    "area": "real-estate",
+    "title": "A sale on plans must state the price components, a payment schedule tied to the works, and the revision terms",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans"],
+      "parties": ["promoteur"],
+      "features": ["price_revision"],
+      "conditions": ""
+    },
+    "requirement": "The sale on plans must, on pain of nullity, state the components of the sale price and the payment schedule in relation to the progress of the works and, where payment by instalments is chosen, its terms. Payment is modulated on the progress of the works within limits set by regulation. The contract must state whether the price is revisable and, if so, how: the revision formula must be based on the cost elements and on official indices of prices, materials, equipment and labour, and, except in unforeseeable, unavoidable and exceptional circumstances that break the project's economic balance, the revision may not exceed 20% of the initial price; any price variation must be justified. The contract must also include, as an annex or by reference to documents deposited with the notary, the description and technical characteristics of the property, and the model co-ownership regulation must be handed to each buyer at signature.",
+    "check_hint": "Check for a price breakdown and a schedule linking each instalment to a stage of the works. Missing breakdown or schedule: void. Check that the contract says whether the price is revisable; a revision clause that is uncapped, above 20% or not index-based should be flagged as a clause issue. Check for the technical annex and for receipt of the co-ownership regulation.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "37"},
+      {"text_key": "loi:11-04", "article": "38"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Only the price components and schedule (art. 37) carry an express nullity. The revisability statement, 20% cap, technical annex and co-ownership regulation (art. 38) have no stated sanction: report them as clause or obligation issues, not as nullity of the contract. The regulatory limits per stage of works are in an implementing decree that is not in the corpus. Not serving the co-ownership regulation before delivery is fined under art. 72, which the corpus stores inside the text of art. 71. The kind of nullity is not stated; as a buyer-protection rule it may be treated as relative."
+  },
+  {
+    "rule_id": "realestate.vsp.guarantee_before_payment",
+    "area": "real-estate",
+    "title": "No money before signature; a sale on plans requires the promotion guarantee first",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans", "promotion_immobiliere"],
+      "parties": ["promoteur"],
+      "features": [],
+      "conditions": "the promoter sells before completion"
+    },
+    "requirement": "The promoter may neither demand nor accept any payment, deposit, subscription or acceptance of commercial paper, in any form, before the sale on plans is signed or before the debt falls due. Signing the sale on plans is conditional on prior subscription of the guarantee of art. 55: a promoter selling a project before completion must take out a real-estate promotion guarantee covering in particular the refund of advance payments, the completion of the works and its professional and technical commitments, and every approved promoter must be affiliated with the guarantee and mutual surety fund for real-estate promotion. A sale on plans cannot be concluded when the promoter has relied on loans intended to finance the construction. Taking money before signature of a sale on plans or reservation contract, and failing to take out the guarantees and insurance of art. 55, are each punishable by 2 months to 2 years' imprisonment and a fine of 200,000 to 2,000,000 DA.",
+    "check_hint": "Look for the guarantee certificate of the guarantee fund referenced in or annexed to the VSP, dated before signature. Flag recitals of sums received before signature, payments demanded before they fall due, bills of exchange signed in advance, and any statement that the construction is financed by loans.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "42"},
+      {"text_key": "loi:11-04", "article": "54"},
+      {"text_key": "loi:11-04", "article": "55"},
+      {"text_key": "loi:11-04", "article": "36"},
+      {"text_key": "loi:11-04", "article": "71"},
+      {"text_key": "loi:11-04", "article": "74"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The law does not state the civil effect of a VSP signed without the guarantee; a notary may refuse an act contrary to the law (law 06-02 art. 15). Arts. 42 and 74 refer to art. 55, while the content of the guarantee is described in art. 54. Art. 36 (no VSP with construction loans) states no sanction; its wording is confirmed by the Arabic JO text. Art. 47 also forbids the promoter to collect payments that are not regular debts."
+  },
+  {
+    "rule_id": "realestate.reservation.advance_and_completion",
+    "area": "real-estate",
+    "title": "Reservation contract: advance capped at 20% and held in the buyer's account, final sale before a notary",
+    "applies_to": {
+      "contract_types": ["promotion_immobiliere", "promesse"],
+      "parties": ["promoteur"],
+      "features": [],
+      "conditions": "reservation contract (contrat de reservation): the promoter undertakes to deliver on completion a building to be built or under construction, against an advance"
+    },
+    "requirement": "In a reservation contract the promoter undertakes to deliver to the reservation holder, on completion, a building to be built or under construction, against an advance. The advance is paid in cash, may not exceed 20% of the provisional price agreed between the parties, and is held in an account opened in the reservation holder's name with the guarantee body for real-estate promotion. Ownership passes on the date the final price is paid; the sale contract must be drawn up before a notary, and the promoter must have the sale deed drawn up before a notary at the latest three months after provisional acceptance (reception provisoire) of all or part of the building, against full payment of the price. Breaching this time limit is punishable by a fine of 200,000 to 2,000,000 DA.",
+    "check_hint": "Compute the advance as a share of the provisional price; above 20% is a breach. Check that the advance is lodged in an account in the reservation holder's name with the guarantee body. Check for the undertaking to sign the notarial sale within 3 months of provisional acceptance, with ownership passing only on full payment.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "27"},
+      {"text_key": "loi:11-04", "article": "52"},
+      {"text_key": "loi:11-04", "article": "31"},
+      {"text_key": "loi:11-04", "article": "33"},
+      {"text_key": "loi:11-04", "article": "73"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The civil consequence of an advance above 20% is not stated (restitution of the excess is likely); a lawyer should confirm. Art. 27 refers to the guarantee body 'prevu a l'article 56', apparently meaning the guarantee fund of art. 55. The model reservation contract is fixed by regulation, not in the corpus. There is no dedicated contract type for reservation contracts in the vocabulary."
+  },
+  {
+    "rule_id": "realestate.termination.statutory_conditions",
+    "area": "real-estate",
+    "title": "Termination of reservation and sale-on-plans contracts follows the statutory conditions",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans", "promotion_immobiliere"],
+      "parties": ["promoteur"],
+      "features": ["resolution_clause", "penalty_clause"],
+      "conditions": ""
+    },
+    "requirement": "A reservation contract may be ended at any time during the project: by agreement of the parties; at the reservation holder's request, the promoter then keeping up to 15% of the advance paid; or at the promoter's request if the reservation holder fails its commitments, after two formal notices served by a bailiff, of one month each, left unanswered. In a sale on plans, the buyer must pay instalments when due; non-payment gives the promoter a penalty on the overdue amount, and non-payment of two consecutive instalments terminates the contract by law after two formal notices of 15 days each, served by a bailiff and left without effect.",
+    "check_hint": "Compare termination and penalty clauses with these terms. Flag a retention above 15% of the advance when the reservation holder withdraws, promoter termination without two bailiff notices of one month (reservation) or 15 days (VSP), or VSP termination after a single missed instalment.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "32"},
+      {"text_key": "loi:11-04", "article": "53"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The law does not say expressly that departing clauses are void; they are reported as clause-level issues because these articles fix the termination conditions in a buyer-protection statute. A lawyer should confirm. The VSP late-payment penalty rate is not fixed in the law."
+  },
+  {
+    "rule_id": "realestate.guarantees.no_exclusion",
+    "area": "real-estate",
+    "title": "Clauses excluding or limiting the promoter's liability and guarantees are void",
+    "applies_to": {
+      "contract_types": ["vente_sur_plans", "promotion_immobiliere", "vente_immobiliere"],
+      "parties": ["promoteur"],
+      "features": ["liability_clause"],
+      "conditions": ""
+    },
+    "requirement": "Any contract clause whose purpose is to exclude or limit the liability or the guarantees provided by law 11-04 and by other legislation and regulations, or to limit their scope, including by excluding or limiting the joint liability (solidarite) of the promoter's subcontractors, is deemed void and unwritten. Taking possession and the certificate of conformity do not release the promoter from decennial liability, nor from the one-year guarantee of perfect completion of the works. Any delay in delivering the property sold on plans gives rise to late penalties payable by the promoter. Design offices, contractors and other parties bound to the project owner by contract are liable for 10 years if the building perishes in whole or in part through construction defects, including poor ground. The promoter must require from its project managers, contractors and other partners all legally required guarantees and insurance, which benefit successive owners.",
+    "check_hint": "Flag clauses that cap or exclude liability for defects, shorten the 10-year or 1-year periods, treat acceptance or taking possession as a full discharge, waive late-delivery penalties, or exclude the subcontractors' joint liability. The rest of the contract stands.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "45"},
+      {"text_key": "loi:11-04", "article": "26"},
+      {"text_key": "loi:11-04", "article": "43"},
+      {"text_key": "loi:11-04", "article": "46"},
+      {"text_key": "loi:11-04", "article": "49"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Complements civil.works.decennial_guarantee (Code civil arts. 554, 556). The amount and timing of late penalties are fixed by regulation, not in the corpus. Art. 44 leaves the time limits for repairing defects to the contract."
+  },
+  {
+    "rule_id": "realestate.sale_built.habitability",
+    "area": "real-estate",
+    "title": "A promoter's sale of a completed building is void if the building does not meet habitability requirements",
+    "applies_to": {
+      "contract_types": ["vente_immobiliere", "promotion_immobiliere"],
+      "parties": ["promoteur"],
+      "features": [],
+      "conditions": "sale by a real-estate promoter of a completed building"
+    },
+    "requirement": "The sale of a completed building is the official contract by which the promoter transfers full ownership to the buyer against payment of the price. Besides the parties' agreement on the thing sold and the price, the building must, on pain of nullity of the contract, meet the technical and functional requirements of habitability and viability for premises used for housing, professional, commercial or craft purposes.",
+    "check_hint": "This turns on facts outside the text. Look for the certificate of conformity, statements on connection to networks and fitness for use, and flag 'sold as is' clauses or recitals that the premises are unfinished or not connected.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:11-04", "article": "26"}
+    ],
+    "in_force_from": "2011-02-17",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 26 says 'sous peine de nullite du contrat' without saying which kind; as a buyer-protection rule it may be treated as relative nullity. The habitability standards are in urbanism and construction rules outside this law."
+  },
+  {
+    "rule_id": "notary.form.arabic_drafting",
+    "area": "real-estate",
+    "title": "A notarial act must be in Arabic, in one context, without blanks, abbreviations or alterations",
+    "applies_to": {
+      "contract_types": ["any"],
+      "parties": ["notaire"],
+      "features": [],
+      "conditions": "the contract is a notarial (authentic) act"
+    },
+    "requirement": "Notarial acts are, on pain of nullity, drafted in Arabic, in a single context, legibly, without abbreviation, blank or gap. Sums and the year, month and day of signature are written out in words; other dates in figures. Marginal and footnote references and the number of struck-out words are certified by the initials of the notary, the parties and, where applicable, the witnesses and the interpreter. Acts must contain no overwriting, interlining or added words: such words are void; struck-out words, whose number cannot be disputed, must be unambiguous and certified at the end of the act.",
+    "check_hint": "Check that the original act is in Arabic (a French version can only be a translation), that the sums and the signature date are written in words, that there are no blanks or abbreviations, and that marginal notes and deletions are initialled. Overwritten, interlined or added words are disregarded: check whether they touch essential terms such as the price.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:06-02", "article": "26"},
+      {"text_key": "loi:06-02", "article": "27"}
+    ],
+    "in_force_from": "2006-02-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Under art. 27 only the overwritten, interlined or added words are void, not the act. An act that is not authentic because of a defect of form is worth a private writing if signed by the parties (Code civil art. 326 bis 2), which does not save transactions that require the authentic form on pain of nullity (Code civil art. 324 bis 1). The Arabic text confirms 'تحت طائلة البطلان'. Law 06-02 is in the corpus in its 2006 wording; check for later amendments."
+  },
+  {
+    "rule_id": "notary.form.mandatory_mentions",
+    "area": "real-estate",
+    "title": "A notarial act must carry the statutory mentions, plus the property particulars for real-estate acts",
+    "applies_to": {
+      "contract_types": ["any"],
+      "parties": ["notaire"],
+      "features": [],
+      "conditions": "the contract is a notarial (authentic) act"
+    },
+    "requirement": "Without prejudice to mentions required by special texts, an act drawn up by a notary must state: the notary's name, first name and office seat; the parties' names, first names, dates and places of birth, nationality, capacity (qualite) and addresses; the same particulars for the witnesses, where applicable; the interpreter's name, first name and address, where applicable; its object; the place, year, month and day it was drawn up; the parties' certified powers of attorney, to be annexed to the original; that the notary read the tax provisions and the special legislation in force to the parties; and the signatures of the parties, the witnesses, the notary and the translator, where applicable. In acts transferring or declaring ownership of real estate, the public officer states the nature, location, area and boundaries of the property, the names of the previous owners and, as far as possible, the nature and date of the successive transfers.",
+    "check_hint": "Go through the list. Flag missing identity data, a missing date or place, a representative acting without an annexed certified power of attorney, a missing reading mention, missing signatures, and, for real estate, a missing description of the property or of its chain of title.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:06-02", "article": "29"},
+      {"text_key": "ordonnance:75-58", "article": "324 bis 4"}
+    ],
+    "in_force_from": "2006-02-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Neither article states a sanction. A missing signature or another defect of form deprives the act of authenticity (Code civil arts. 324 bis 2, 326 bis 2); see notary.form.signatures_witnesses. Special texts add mentions, e.g. law 11-04 art. 30 for sale on plans and reservation contracts. Code civil art. 324 bis 4 was added by law 88-14 of 3 May 1988."
+  },
+  {
+    "rule_id": "notary.form.signatures_witnesses",
+    "area": "real-estate",
+    "title": "Signatures, fingerprints and witnesses required for an authentic act",
+    "applies_to": {
+      "contract_types": ["any"],
+      "parties": ["notaire"],
+      "features": [],
+      "conditions": "the contract is a notarial (authentic) act"
+    },
+    "requirement": "Authentic acts are signed by the parties, by the witnesses where required, and by the public officer, who mentions this at the end of the act. When a party or witness cannot sign, the officer records their declaration at the end of the act and they apply their fingerprints, barring major impediment. When the name, status, residence and civil capacity of the parties are not known to the officer, two adult witnesses attest them under their responsibility. Solemn acts are, on pain of nullity, received by the public officer in the presence of two instrumentary witnesses. The notary's relatives and in-laws covered by law 06-02 art. 19, and persons under his authority, may not be witnesses in the acts he draws up; the parties' relatives and in-laws may serve as attesting witnesses (temoins certificateurs).",
+    "check_hint": "Check the signature block: every party, the notary, and the witnesses where applicable. For a party who cannot sign, look for the officer's mention and the fingerprint. For acts the law treats as solemn, check that two instrumentary witnesses are named and have signed, and that none is a relative, in-law or employee of the notary.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:75-58", "article": "324 bis 2"},
+      {"text_key": "ordonnance:75-58", "article": "324 bis 3"},
+      {"text_key": "loi:06-02", "article": "20"}
+    ],
+    "in_force_from": "2006-02-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Only art. 324 bis 3 (solemn acts, two witnesses) states an express nullity; the Code does not list which acts are solemn, so a lawyer should confirm which transactions need instrumentary witnesses. An act lacking the parties' signatures is not authentic; an act not authentic for a defect of form is worth a private writing if signed by the parties (Code civil art. 326 bis 2). Code civil arts. 324 bis 2 and 324 bis 3 were added by law 88-14 of 3 May 1988; art. 324 bis 3 was reworded by law 05-10 of 20 June 2005 with the same substance."
+  },
+  {
+    "rule_id": "notary.capacity.conflict_of_interest",
+    "area": "real-estate",
+    "title": "A notary cannot validly receive an act in which he, his relatives or his local council are involved",
+    "applies_to": {
+      "contract_types": ["any"],
+      "parties": ["notaire"],
+      "features": [],
+      "conditions": "the contract is a notarial (authentic) act"
+    },
+    "requirement": "A notary cannot validly receive an act: in which he takes part as an interested party, representative or authorised person in any capacity; that contains provisions in his favour; or that concerns, or in which acts as agent, administrator or in any other capacity, one of his relatives or in-laws in the direct line up to the fourth degree, or one of his collateral relatives or in-laws up to the degree of uncle, nephew and niece inclusive. A notary who is a member of an elected local assembly cannot receive an act concerning the local authority of which he is a member. An act that is not authentic because of the incompetence or incapacity of the public officer is worth only a private writing if signed by the parties.",
+    "check_hint": "Compare the notary's name with the parties, their representatives and the beneficiaries; flag a shared family name or any recital of kinship, a clause in the notary's favour, or a local authority as party where the notary sits on its elected assembly.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:06-02", "article": "19"},
+      {"text_key": "loi:06-02", "article": "21"},
+      {"text_key": "ordonnance:75-58", "article": "326 bis 2"}
+    ],
+    "in_force_from": "2006-02-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The French text of art. 19 (a) reads 'en ligne collaterale jusqu'au quatrieme degre', but the Arabic text reads 'على عمود النسب، حتى الدرجة الرابعة' (direct line up to the fourth degree); the Arabic version is followed here, a lawyer should confirm. The direct effect is loss of authenticity (Code civil art. 326 bis 2); for transactions that require the authentic form (Code civil art. 324 bis 1, law 11-04 arts. 25 and 34) the transaction is then void."
+  },
+  {
+    "rule_id": "notary.substitute.mentions",
+    "area": "real-estate",
+    "title": "An act drawn up by a substitute notary must name the replaced notary and the minister's authorisation",
+    "applies_to": {
+      "contract_types": ["any"],
+      "parties": ["notaire"],
+      "features": [],
+      "conditions": "the act is drawn up by a notary replacing an absent or temporarily prevented notary"
+    },
+    "requirement": "When a notary is absent or temporarily prevented, a substitute is appointed with the authorisation of the Minister of Justice, chosen by the notary or proposed by the regional chamber within the same Court district. Acts are drawn up in the name of the substitute notary, and every act drawn up by the substitute must mention, on pain of nullity, the name of the replaced notary and the authorisation of the Minister of Justice.",
+    "check_hint": "If the act says it is received in replacement of another notary, check that it names the replaced notary and references the ministerial authorisation (number and date).",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:06-02", "article": "33"}
+    ],
+    "in_force_from": "2006-02-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "A notary appointed to manage a vacant office (art. 35) is a different case. When a notary dies or is prevented before signing an act already signed by the parties and witnesses, the court president may order another notary to sign it (art. 36). Copies, executory copies and extracts must bear the notary's State seal on pain of nullity (art. 38); that nullity hits the copy, not the contract."
+  },
+  {
+    "rule_id": "insurance.form.written_mentions",
+    "area": "insurance",
+    "title": "An insurance policy must be written, in visible print, signed and carry the mandatory mentions",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur"],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "The insurance contract is written, in apparent (visible) characters. Besides the parties' signatures it must contain: the names and domiciles of the parties; the thing or person insured; the nature of the risks covered; the date of subscription; the effective date and the duration of the contract; the amount of cover; the amount of the premium or contribution. A personal insurance policy must also contain the name(s), first name(s) and date(s) of birth of the insured; the names of the beneficiaries, if determined; the event or term on which the sums insured become payable; and the provisions on reduction and surrender (rachat) and their conditions. A proposal binds neither party until it is accepted; the commitment may be proved by the policy, a cover note or any other writing signed by the insurer. Any amendment must be made by an endorsement (avenant) signed by the parties.",
+    "check_hint": "Tick each mention. Flag missing signatures, a missing premium or sum insured, an unclear effective date or duration, key terms in small or hard-to-read print; for life and other personal insurance, check the additional mentions. Changes made other than by a signed endorsement should be flagged.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "7"},
+      {"text_key": "ordonnance:95-07", "article": "8"},
+      {"text_key": "ordonnance:95-07", "article": "9"},
+      {"text_key": "ordonnance:95-07", "article": "69"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 6 makes art. 7 binding on the parties. The ordinance states no nullity for a missing mention, and art. 8 allows proof by a cover note or other writing signed by the insurer, so the writing is treated as a mandatory form and proof requirement. The additional mentions for personal insurance are art. 70, which the OCR'd corpus stores inside the text of art. 69. Ordinance 95-07 was amended by law 06-04 (2006), which is not in the corpus: check the current wording."
+  },
+  {
+    "rule_id": "insurance.declaration.intentional_misrepresentation",
+    "area": "insurance",
+    "title": "Intentional concealment or false declaration of the risk, or bad-faith overvaluation, voids the policy",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur"],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "At subscription the insured must declare in the questionnaire all circumstances known to them that allow the insurer to assess the risks it takes on. Any intentional concealment (reticence, i.e. the deliberate omission of a fact that would change the insurer's view of the risk) or intentional false declaration by the insured that distorts the insurer's assessment of the risk entails nullity of the contract, subject to art. 75 (age error in personal insurance). As damages, premiums paid remain with the insurer, which is also entitled to premiums due (subject to the rules on personal insurance) and may claim back any indemnity already paid. Likewise, where the insured has overestimated the value of the insured property in bad faith, the insurer may seek nullity of the contract and keep the premium paid; in good faith, premiums are readjusted and the indemnity cannot exceed the readjusted value.",
+    "check_hint": "From the contract alone this is a risk factor, not a finding: compare the risk questionnaire and declared values with known facts (prior losses, use of the property, real value). Also check that the policy does not extend nullity to good-faith errors (see insurance.declaration.good_faith_error).",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "15"},
+      {"text_key": "ordonnance:95-07", "article": "21"},
+      {"text_key": "ordonnance:95-07", "article": "31"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The nullity sanctions the insured and protects the insurer, so it is reported as relative (invoked by the insurer). Time runs against the insurer only from the day it learned of the concealment or false declaration (art. 27). The Arabic OCR of art. 21 confirms 'ينجر عنه ابطال العقد'. Arts. 21 and 31 are among the provisions art. 6 makes binding. Check for changes by law 06-04 (not in the corpus)."
+  },
+  {
+    "rule_id": "insurance.declaration.good_faith_error",
+    "area": "insurance",
+    "title": "Inaccurate declarations without intent only allow a premium adjustment or a proportional reduction",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur"],
+      "features": ["adhesion"],
+      "conditions": ""
+    },
+    "requirement": "If, before a loss, the insurer finds an omission or inaccurate declaration by the insured, it may keep the contract for a higher premium accepted by the insured, or terminate it if the insured refuses to pay the increase, which is payable 15 days after notification; on termination the premium for the unexpired period is refunded. If found after a loss, the indemnity is reduced in proportion of the premiums paid to the premiums actually due for the risks, and the contract is adjusted for the future. If the risk is aggravated, the insurer may propose a new premium rate within 30 days of learning of it; if it does not, it covers the aggravation without extra premium; the insured must pay the difference within 30 days of the proposal, failing which the insurer may terminate. These provisions bind the parties.",
+    "check_hint": "Flag policy clauses that void the contract or remove all cover for any inaccurate declaration whatever the insured's good faith, that let the insurer refuse an indemnity instead of reducing it proportionally, or that let it raise the premium for an aggravation after the 30-day period.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "19"},
+      {"text_key": "ordonnance:95-07", "article": "18"},
+      {"text_key": "ordonnance:95-07", "article": "6"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 6 lists arts. 18 and 19 among the provisions binding on the parties; a clause departing from them to the insured's detriment is reported as void. Art. 19 does not itself say 'non-intentional'; it is read with art. 21, which governs intentional cases."
+  },
+  {
+    "rule_id": "insurance.damage.no_risk_at_subscription",
+    "area": "insurance",
+    "title": "Property insurance is void if the insured thing had already perished at subscription",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": [],
+      "features": [],
+      "conditions": "insurance of property (assurance de dommages)"
+    },
+    "requirement": "The insurance is void if, when the contract is subscribed, the insured thing has already perished or can no longer be exposed to the risks. Premiums paid must be refunded to an insured in good faith; in case of bad faith the insurer keeps them.",
+    "check_hint": "Compare the subscription and effective dates with any known loss, destruction or disposal of the insured property; flag backdated policies or cover starting after a loss.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "43"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 6 makes art. 43 binding. The Arabic OCR says the subscription is 'عديم الأثر' (without effect). Related: only one insurance of the same nature may be taken out for the same risk; if several are taken out, the most favourable alone is valid, completed by the others up to the value of the property (art. 33)."
+  },
+  {
+    "rule_id": "insurance.persons.nullity_cases",
+    "area": "insurance",
+    "title": "Insurance on another person's life: allowed cases, written consent, minors and age errors",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur", "mineur", "incapable"],
+      "features": [],
+      "conditions": "personal insurance (life, death, accident); especially when the subscriber, the insured person and the beneficiary are not the same person"
+    },
+    "requirement": "Any person with legal capacity may insure their own person; insurance taken out on a third party is valid only in group insurance or between creditor and debtor, up to the amount of the debt. Spouses may take out reciprocal insurance on each other in a single act, provided the annuity goes to the estate; insurance may be taken out on a minor who has reached 16. Death insurance is void if the insured did not give written consent at subscription, including to the sum insured. Death insurance on a minor aged 16 or more, or on an insane person, is void without the legal representative's authorisation and the minor's personal consent. Life or death insurance is void if there was an error on the insured's age and the real age lies outside the limits the insurer set for concluding the contract. Nullity in these cases entails refund of all premiums paid.",
+    "check_hint": "Identify subscriber, insured and beneficiary. If they differ, check that the case is group insurance or creditor-debtor (sum insured not above the debt), and look for the insured's signed consent covering the sum insured. For an insured minor (16 or over) or incapable, look for the legal representative's authorisation and the minor's own consent. Check the insured's date of birth against the insurer's age limits.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "68"},
+      {"text_key": "ordonnance:95-07", "article": "69"},
+      {"text_key": "ordonnance:95-07", "article": "86"},
+      {"text_key": "ordonnance:95-07", "article": "87"},
+      {"text_key": "ordonnance:95-07", "article": "88"},
+      {"text_key": "ordonnance:95-07", "article": "89"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 6 makes arts. 68 and 70 to 91 binding. OCR: art. 88 reads '11m1tes' for 'limites'; the stored text of art. 89 ends with a fragment of art. 90 (surrender). When an age error stays within the limits, art. 75 adjusts the premium or the sums insured instead. Under art. 71 sums insured on death go to the estate and are shared under the Family Code. Law 06-04 (2006) amended the ordinance and is not in the corpus: check whether these articles were changed before relying on this rule."
+  },
+  {
+    "rule_id": "insurance.prescription.no_reduction",
+    "area": "insurance",
+    "title": "The 3-year limitation period for insurance claims cannot be shortened by contract",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur"],
+      "features": ["adhesion"],
+      "conditions": ""
+    },
+    "requirement": "All actions of the insured or the insurer arising from the insurance contract are time-barred after three years from the event giving rise to them. Time runs, in case of concealment or false or inaccurate declaration of the risk, only from the day the insurer learned of it; in case of a loss, only from the day the interested parties learned of it; where the insured's action stems from a third party's claim, only from the day the third party sued the insured or was compensated by them. The parties cannot shorten the limitation period by agreement. It is interrupted by the ordinary legal causes, the appointment of an expert, a registered letter with acknowledgment from insurer to insured about the premium, or a registered letter from insured to insurer about the indemnity.",
+    "check_hint": "Flag any clause requiring claims or lawsuits within less than 3 years, making time run earlier than the law allows, or excluding the statutory interruption causes.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "27"},
+      {"text_key": "ordonnance:95-07", "article": "28"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Arts. 27 and 28 are among the provisions art. 6 makes binding. The Arabic OCR of art. 28 confirms 'لا يمكن اختصار مدة التقادم باتفاق الطرفين'."
+  },
+  {
+    "rule_id": "insurance.premium.nonpayment_procedure",
+    "area": "insurance",
+    "title": "Cover can be suspended or the policy terminated for unpaid premium only after the statutory notices",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur"],
+      "features": ["adhesion", "resolution_clause"],
+      "conditions": "contract renewable by tacit renewal"
+    },
+    "requirement": "In tacitly renewable contracts: the insurer must remind the insured of the premium due date at least one month in advance, stating the amount and the payment deadline; the insured must pay at the latest within 15 days of the due date; failing payment, the insurer must give formal notice by registered letter with acknowledgment to pay within the following 30 days; once those 30 days have passed, and subject to the rules on personal insurance, the insurer may suspend the cover automatically without further notice, and the cover is restored only after payment; the insurer may terminate the contract 10 days after the suspension, by notice in a registered letter with acknowledgment, the premium for the period covered remaining due. A contract not terminated resumes effect for the future at noon on the day after the overdue premium is paid. In personal insurance the insurer has no action to enforce payment of premiums and, after the art. 16 formalities, may only terminate or reduce the contract as art. 84 provides.",
+    "check_hint": "Flag clauses that suspend cover or terminate the policy automatically on the due date, shorten these periods, or allow notice by ordinary means. In life insurance, flag clauses allowing the insurer to sue for unpaid premiums.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "16"},
+      {"text_key": "ordonnance:95-07", "article": "84"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 6 makes arts. 16 and 84 binding. The OCR renders item 4 of art. 16 as 'À)'; the Arabic OCR confirms the sequence and the periods. For fixed-term contracts, cover starts at zero hour on the day after payment of the premium unless otherwise agreed (art. 17, not in the art. 6 list). For livestock mortality insurance, reinstatement takes effect only 5 days after full payment (art. 51)."
+  },
+  {
+    "rule_id": "insurance.forfeiture.proportional_reduction",
+    "area": "insurance",
+    "title": "Breach of prevention or loss-notice duties only allows a proportional reduction of the indemnity",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur"],
+      "features": ["adhesion"],
+      "conditions": ""
+    },
+    "requirement": "The insured must observe the prevention duties agreed with the insurer and those set by law, notably on hygiene and safety, and must notify the insurer of any loss as soon as known and at the latest within 7 days, barring fortuitous event or force majeure (3 working days for theft, 4 days for hail and 24 hours for livestock mortality, counted from the occurrence), giving accurate explanations and the documents requested. Where the insured has breached these duties and the breach contributed to the damage or its extent, the insurer may reduce the indemnity in proportion to the actual prejudice it suffered because of the insured.",
+    "check_hint": "Flag clauses imposing total forfeiture (decheance) of the indemnity for late notice or breach of prevention duties regardless of whether the breach contributed to the loss, or notice periods shorter than the statutory ones.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "15"},
+      {"text_key": "ordonnance:95-07", "article": "22"},
+      {"text_key": "ordonnance:95-07", "article": "6"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 22 is in the art. 6 list of binding provisions (art. 15 is not); reading art. 22 as excluding wider contractual forfeitures is an interpretation a lawyer should confirm. See also civil.insurance.void_clauses (Code civil art. 622). The loss-notice and premium duties of art. 15 (items 2, 3 and 5) do not apply to life insurance. For livestock, an insured who ignored animal health rules during an epizootic forfeits the indemnity by court decision (art. 50, stored inside the text of art. 49 in the corpus)."
+  },
+  {
+    "rule_id": "insurance.compulsory.no_forfeiture_against_victims",
+    "area": "insurance",
+    "title": "Compulsory liability insurance: sufficient cover and no forfeiture enforceable against victims",
+    "applies_to": {
+      "contract_types": ["assurance"],
+      "parties": ["assureur"],
+      "features": ["liability_clause"],
+      "conditions": "compulsory civil liability insurance under arts. 163 to 172 (companies of the civil economic sectors, premises open to the public, carriers, health professionals, producers and distributors of products, etc.), or any insurance made compulsory by Book II"
+    },
+    "requirement": "For the compulsory civil liability insurances of arts. 163 to 172, the cover must be sufficient for both bodily injury and property damage, and the contract must not provide any forfeiture enforceable against victims or their successors. Any contract taken out by a person subject to compulsory insurance under Book II is deemed, notwithstanding any contrary clause, to contain cover at least equivalent to the standard clauses provided for in art. 227, paragraph 1.",
+    "check_hint": "If the insured is subject to a compulsory insurance, flag clauses allowing the insurer to refuse payment to an injured third party because of the insured's own breach, cover excluding bodily injury or property damage, or cover narrower than the standard clauses.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "173"},
+      {"text_key": "ordonnance:95-07", "article": "202"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 6 makes arts. 163 to 181 and 202 binding. The standard clauses of art. 227 are set by regulation, not in the corpus. Failure to take out these insurances is punished by a fine of 5,000 to 100,000 DA (art. 184). Insurers must grant cover for any compulsory risk they are approved for (art. 201)."
+  },
+  {
+    "rule_id": "insurance.construction.mandatory_cover",
+    "area": "insurance",
+    "title": "Construction works: liability and decennial insurance are compulsory and the owner must require them",
+    "applies_to": {
+      "contract_types": ["entreprise", "promotion_immobiliere", "vente_sur_plans", "assurance"],
+      "parties": ["promoteur", "assureur"],
+      "features": [],
+      "conditions": "construction, restoration or rehabilitation works involving architects, contractors, technical controllers or other professionals; not the State, local authorities, or individuals building a family home"
+    },
+    "requirement": "Every architect, contractor, technical controller and other professional whose professional liability may be engaged for construction, restoration or rehabilitation works must be insured, and must be able to prove at the opening of the site that the policy has been taken out; for works, the cover runs from the opening of the site to final acceptance. The decennial liability of Code civil art. 554 must be insured by architects, contractors and technical controllers, with effect from final acceptance, for the benefit of the owner and successive owners until the guarantee expires. Such policies are deemed, notwithstanding any contrary clause, to keep the cover for the whole duration of the liability. The project owner (maitre de l'ouvrage) must contractually require all parties working on the same structure to take out their liability insurance with the same insurer, and check that this clause is performed. The State, local authorities and individuals building a family home are exempt. A real-estate promoter must likewise require from its project managers, contractors and partners all legally required guarantees and insurance. Failure to insure is punished by a fine of 5,000 to 100,000 DA.",
+    "check_hint": "In a works contract or promotion project: look for a clause requiring each contractor, architect and controller to produce liability and decennial insurance certificates with the same insurer, and the technical control agreement. In the policy itself, flag clauses ending cover before the end of the liability period.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:95-07", "article": "175"},
+      {"text_key": "ordonnance:95-07", "article": "176"},
+      {"text_key": "ordonnance:95-07", "article": "177"},
+      {"text_key": "ordonnance:95-07", "article": "178"},
+      {"text_key": "ordonnance:95-07", "article": "179"},
+      {"text_key": "ordonnance:95-07", "article": "182"},
+      {"text_key": "ordonnance:95-07", "article": "185"},
+      {"text_key": "loi:11-04", "article": "49"}
+    ],
+    "in_force_from": "1995-01-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 180 (the insurance must be backed by a technical control agreement with an approved expert) is stored inside the text of art. 179 in the OCR'd corpus. The decennial cover also extends to equipment forming an indissociable whole with the structure (art. 181). Under art. 183 the insurer must pay the owner or buyer before any search for liability, appoint the expert within 7 days and pay within 3 months (3/4 of the expert's figure if disputed). Construction-insurance regulations are not in the corpus. Law 11-04 art. 49 dates from 2011-02-17."
+  }
+]

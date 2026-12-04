@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | **Product** | Derham — contract intelligence platform: upload, analyse, check against policy, review, approve and sign contracts |
-| **Document status** | Draft v2.0. Rewritten to match the frontend in `apps/client`, which is the source of truth |
+| **Document status** | Draft v2.1. Rewritten to match the frontend in `apps/client`, which is the source of truth. v2.1 adds the Algerian law corpus, pgvector and the grounded policies and chat |
 | **Date** | 4 December 2026 |
 | **Context** | Kodikos 3.0 hackathon, Open Founder Track (Wildcard). 36-hour sprint, main branch frozen Saturday 5 December 2026 at 08:00 |
 | **First market** | Algerian organisations: financial institutions, legal departments, corporate procurement and government entities |
 | **Contracts** | Algerian contracts: governed by Algerian law, amounts in Algerian dinars (DZD). Contract text may be English, French or Arabic |
 | **Product language** | English first. The interface, the AI output and this document are in English. Other UI languages come later |
-| **Build status** | The frontend is built and runs on an in-memory mock (`src/actions/mock-data.ts`). The backend (`apps/server`) is not built yet. This PRD is the contract the backend must satisfy |
+| **Build status** | The frontend is built. Auth, contracts and the pipeline jobs, policies, AI chat and the AI health check run on the backend (`apps/server`); the other domains still use the in-memory mock (`src/actions/mock-data.ts`). This PRD is the contract the backend must satisfy |
 
 **Rule for this document.** When the PRD and the frontend disagree, the frontend wins and the PRD is updated. Requirement IDs (`FR-…`) are the ones already cited in frontend code comments.
 
@@ -66,9 +66,9 @@ Approval of a contract (`under_review → approved`) requires **admin** (`requir
 | `/contracts/create` | New contract | Choose upload, scan or write |
 | `/contracts/create/upload` | Upload / scan | Drop a PDF, DOCX, TXT or image file, or photograph pages (assembled into a PDF in the browser). Shows the processing stepper |
 | `/contracts/create/write` | Write | Markdown editor with templates and AI clause suggestions |
-| `/contracts/:id` | Contract detail | Tabs: **Overview**, **Clauses**, **Comments**, **Activity**, **Versions**, **Edit**. Live processing screen while a job runs, and a "processing stopped" screen with retry |
+| `/contracts/:id` | Contract detail | Action bar (status, one main action), compliance verdict (score, AI recommendation and summary, findings by severity, missing clauses), the contract as a document beside a rail with **Findings**, **Comments** and **History** (activity and versions). **Edit** is a mode (`?mode=edit`). Live processing screen while a job runs, and a "processing stopped" screen with retry |
 | `/policies` | Policies | Your policy library: create, edit, import from the shared pool, discover from the web, change status |
-| `/ai-chat` | AI chat | Streaming chat about your contracts, optionally scoped to one contract, with suggested questions |
+| `/ai-chat` | AI chat | Streaming chat about your contracts, policies and Algerian law, optionally scoped to one contract (`?contract=`), with suggested questions. A rail lists your saved chats (open, rename, delete, new chat); the open chat is in the URL (`?thread=`). Stop ends an answer |
 | `/settings` | Settings | Tabs: account (password, 2FA), notifications, preferences (language, timezone), contracts (default policy, approval workflow, retention), team, activity, integrations |
 | `/profile` | Profile | Name, stats |
 
@@ -94,15 +94,24 @@ Approval of a contract (`under_review → approved`) requires **admin** (`requir
 - **FR-AI-07** "Regenerate clause" returns a proposed rewrite with its rationale and the findings it addresses. Nothing is saved until the user confirms.
 - **FR-AI-08** The UI only shows findings the backend produced for that clause. It never shows an invented score or a local mock as AI output.
 - **FR-AI-09** Clause suggestions in the writer stream a paragraph, then suggestions (title, action, tags, body, relevance score).
-- **FR-AI-10** AI chat streams over SSE (`token`, `tool_call`, `error`, `done`). Its engine has its own health check so chat can be disabled on its own.
-- **FR-AI-11** `GET /health/llm` reports provider, model, embedding model, and whether the LLM, the vector database (Qdrant) and the chat engine are reachable. The UI disables AI features that are down.
+- **FR-AI-10** AI chat streams over SSE (`session`, `token`, `tool_call`, `error`, `done`) from `POST /chat/stream` (`{message, contract_id?, session_id?}`). Its engine has its own health check so chat can be disabled on its own. Answers are grounded in the Algerian law corpus (FR-LAW-02): the question is searched first, the model may search again or open an article by citation, it cites articles by label (`[Civil Code art. 106]`), and the answer ends with a ```` ```derham ```` `search_results` block listing the cited articles with their official links. The links come from the corpus, never from the model. The model also reads the org's contracts, clauses and policies through tools; at most 6 tool calls run per round, and the last round must answer.
+- **FR-AI-12** Chats are saved on the server, per user and private to them. The first message creates the chat (the `session` event gives its id and title) and both sides of every turn are stored, an interrupted answer with what it had written. Sending `session_id` continues a chat: the model sees its last turns, and the chat keeps the contract it started with. `GET /chat/sessions`, `GET`/`PATCH` (rename)/`DELETE /chat/sessions/{id}`. Logging out clears the chats cached in the browser.
+- **FR-AI-11** `GET /health/llm` reports provider, model, embedding model, and whether the LLM, the vector database (pgvector; the response keeps the client's field name `qdrant`) and the chat engine (`hermes`) are reachable. The UI disables AI features that are down. The check spends no tokens (model lists only) and is cached for 30 seconds.
 
 ### Policies
 
 - **FR-POL-01** A policy has a name, **country** (default `Algeria`), a type, a description, a version, a status (`draft | active | archived | deleted`) and clauses (title, text, optional `numeric_limits` such as `{ max_days: 60 }`, `mandatory`).
 - **FR-POL-02** Users have a personal library (`created_by`) and browse a shared pool filtered by country, type and text. Facets list the available countries and types.
 - **FR-POL-03** Importing a pool policy creates a draft copy that keeps `source_policy_id`.
-- **FR-POL-05** Web discovery drafts candidate policies, each with `source_url` and `source_title` so the user can check the source before bulk-adding them. Discovery searches Algerian sources first (laws, decrees, Bank of Algeria regulations).
+- **FR-POL-05** Web discovery drafts candidate policies, each with `source_url` and `source_title` so the user can check the source before bulk-adding them. Discovery searches Algerian sources first (laws, decrees, Bank of Algeria regulations). Today it covers Algeria only: `POST /templates/discover` searches the Algerian law corpus for the field, and every drafted clause rests on articles the search returned, with a "Legal basis" line built from those articles (a clause with no supporting article is dropped). Other countries get a clear 422.
+- **FR-POL-06** The shared pool holds the Algerian seed policies. They are read-only (`shared: true`): a user imports a copy to change it. An edited copy keeps each clause's backend-only legal basis (`rule`).
+
+### Algerian law corpus
+
+- **FR-LAW-01** The corpus holds Algerian codes, laws, ordinances and decrees in French and Arabic, from the Ministry of Justice (droit.mjustice.gov.dz) and the Official Journal (joradp.dz), split into articles by `tools/lawscraper`: 17,939 articles from 115 texts, OCR included. Every article keeps its official PDF link and, where known, its page.
+- **FR-LAW-02** Articles live in Postgres (`legal_articles`) with a pgvector embedding (NVIDIA `nemotron-3.5-embed-1b`, 1024 dimensions) and French/Arabic full text. Search is hybrid: meaning and exact legal terms, fused by rank. When the embedding service is down, search falls back to full text and keeps working.
+- **FR-LAW-03** `make seed-law` loads the corpus and the seed policies, then embeds new articles in priority order (contract laws first). Vectors are cached by content hash, so a database reset never pays for the same text twice.
+- **FR-LAW-04** The compliance pipeline reads the law through `search_law()` in `modules/legal/service.py`.
 
 ### Review, approval and signature
 
@@ -138,7 +147,7 @@ Approval of a contract (`under_review → approved`) requires **admin** (`requir
 
 ## Algerian context
 
-- Default policy country is **Algeria**. Seed policies cover Algerian rules that apply to commercial contracts, for example payment terms, the governing law and jurisdiction, data protection under Law 18-07, and public procurement rules for government buyers.
+- Default policy country is **Algeria**. Seed policies cover Algerian rules that apply to commercial contracts, for example payment terms, the governing law and jurisdiction, data protection under Law 18-07, and public procurement rules for government buyers. Today the shared pool has 13 Algerian seed policies with 153 rules: contract validity (Civil Code), commercial contracts, employment, consumer protection and abusive clauses, e-commerce and e-signature, data protection (Law 18-07), public procurement (Law 23-12), real estate and notarial acts, insurance, banking, competition, arbitration and family-law capacity. Each rule cites its articles with official links. They are drafts written from the texts and need a lawyer's review before anyone relies on them.
 - Amounts are read and shown in **DZD**. Contracts in other currencies are flagged.
 - Contract text may be French or Arabic. Extraction and findings work on that text, and output is written in English.
 

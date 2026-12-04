@@ -87,18 +87,18 @@ export default function UploadComplete({
                 </div>
               </div>
             )}
-            {complianceData?.compliance_score !== undefined && (
+            {complianceData?.compliance_score != null && (
               <div className="p-4 bg-muted/50 rounded-lg">
                 <div
                   className={`text-2xl font-bold mb-1 ${
-                    complianceData.compliance_score >= 0.9
+                    complianceData.compliance_score >= 90 // 0-100
                       ? "text-green-600"
-                      : complianceData.compliance_score >= 0.7
+                      : complianceData.compliance_score >= 70
                       ? "text-yellow-600"
                       : "text-red-600"
                   }`}
                 >
-                  {(complianceData.compliance_score * 100).toFixed(0)}%
+                  {Math.round(complianceData.compliance_score)}%
                 </div>
                 <div className="text-sm text-muted-foreground">
                   Compliance Score

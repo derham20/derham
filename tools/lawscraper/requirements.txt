@@ -1,0 +1,5 @@
+beautifulsoup4==4.15.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
+pymupdf==2.2
+requests==2.34.2

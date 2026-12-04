@@ -126,9 +126,7 @@ export function ApprovalPanel({ contractId }: ApprovalPanelProps) {
   return (
     <div className="p-5 border rounded-xl shadow-island bg-card space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold flex items-center gap-2 text-muted-foreground uppercase tracking-wide">
-          Review Status
-        </h3>
+        <h3 className="text-lg font-semibold">Review</h3>
         <AssignReviewerDialog contractId={contractId} />
       </div>
 

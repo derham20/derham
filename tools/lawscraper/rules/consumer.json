@@ -1,0 +1,963 @@
+[
+  {
+    "rule_id": "consumer.abusive.manifest_imbalance",
+    "area": "consumer",
+    "title": "Consumer contracts: clauses creating a manifest imbalance are abusive",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": "contract between a seller or service provider and a consumer, drafted in advance by the professional"
+    },
+    "requirement": "Law 04-02 defines an abusive clause as any clause or condition that, alone or combined with others, creates a manifest imbalance between the rights and obligations of the parties. A 'contract' under law 04-02 and decree 06-306 is any sale or service agreement drafted unilaterally and in advance by one party, which the other accepts without a real possibility of changing it; it may take the form of an order form, invoice, warranty slip, delivery note, ticket or any other document referring to pre-established general conditions of sale. Law 04-02 art. 29 lists clauses abusive 'notamment' (non-exhaustive list) and decree 06-306 art. 5 adds its own list, including clauses imposing unjustified additional obligations on the consumer. Breaches are punished under law 04-02 by a fine of 50,000 to 5,000,000 DA (art. 38; decree 06-306 art. 17).",
+    "check_hint": "Treat order forms, invoices, warranty cards, delivery notes and online terms as part of the contract. Flag every clause that gives the professional rights, options or remedies the consumer does not have, or adds obligations on the consumer with no justification, then apply the specific consumer.abusive.* rules for the cases the texts list.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "3"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "29"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "38"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "1er"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "5"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "17"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Neither law 04-02 nor decree 06-306 states the civil sanction: they provide a fine. Striking or modifying the clause rests on Code civil art. 110 (see civil.content.adhesion_abusive). Decree 06-306 items apply from 2006-09-10. A genuinely negotiated consumer contract may fall outside the 'contrat' definition. Law 18-05 arts. 6 and 35 make this regime apply to electronic contracts. Parsing issue: in the stored French text of law 04-02, items 6 to 8 of art. 29 were attached to art. 23; the full list was checked against the PDF text. Corpus issue: the stored 06-306 document also contains articles of the neighbouring texts in the same JO issue, so num '5' exists twice and rules-check --match shows the wrong one (a cahier des charges article); the abusive-clause list is the second '5' (seq 10)."
+  },
+  {
+    "rule_id": "consumer.abusive.unilateral_changes",
+    "area": "consumer",
+    "title": "Seller may not change or end the contract alone, change delivery dates, or force new terms by threatening termination",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": "seller-consumer contract"
+    },
+    "requirement": "Abusive in contracts between a professional and a consumer: a clause by which the seller reserves the right to modify, without the consumer's agreement, the essential elements of the contract or the characteristics of the product or service (law 04-02 art. 29-3); unilaterally modifies the delivery period of a product or the performance period of a service (art. 29-7); threatens to break off the contractual relationship solely because the consumer refuses new, inequitable commercial conditions (art. 29-8); or reserves the right to modify or terminate the contract unilaterally without compensation for the consumer (decree 06-306 art. 5). Fine of 50,000 to 5,000,000 DA (law 04-02 art. 38).",
+    "check_hint": "Flag wording such as 'the seller may change prices, specifications or terms at any time', 'the company may terminate the contract at any time without compensation', 'delivery dates are indicative and may be changed by the seller', or 'if the customer does not accept the new terms, the contract or account will be terminated'.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "29"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "5"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "38"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Items 7 and 8 of law 04-02 art. 29 are stored under art. 23 in the French corpus text (parsing issue); text verified in the PDF and the Arabic version. The decree 06-306 item applies from 2006-09-10. Civil effect (clause struck) is inferred, see consumer.abusive.manifest_imbalance. Corpus issue: the stored 06-306 document also contains articles of the neighbouring texts in the same JO issue, so num '5' exists twice and rules-check --match shows the wrong one (a cahier des charges article); the abusive-clause list is the second '5' (seq 10)."
+  },
+  {
+    "rule_id": "consumer.abusive.seller_discretion",
+    "area": "consumer",
+    "title": "Seller may not keep its own commitment, or the interpretation of the contract, at its sole discretion",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": "seller-consumer contract"
+    },
+    "requirement": "Abusive: clauses by which the seller imposes immediate and final commitments on the consumer while it contracts under conditions whose fulfilment depends on its sole will (art. 29-2), or grants itself the exclusive right to interpret one or more clauses of the contract or to decide unilaterally that performance of the transaction conforms to the contract (art. 29-4). Fine of 50,000 to 5,000,000 DA (art. 38).",
+    "check_hint": "Flag 'the order is binding on the customer once signed but becomes binding on the seller only after its acceptance', 'the seller's interpretation prevails', 'the seller alone decides whether the delivered goods or services conform'.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "29"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "38"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Civil effect (clause struck) is inferred, see consumer.abusive.manifest_imbalance."
+  },
+  {
+    "rule_id": "consumer.abusive.non_reciprocity",
+    "area": "consumer",
+    "title": "Seller may not keep one-sided rights, payments or penalties, or deny the consumer remedies",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": "seller-consumer contract"
+    },
+    "requirement": "Abusive: clauses by which the seller reserves rights or advantages not matched by equivalent rights or advantages for the consumer (law 04-02 art. 29-1); obliges the consumer to perform while the seller itself fails to perform (art. 29-5); refuses the consumer the right to terminate when one or more of the seller's obligations are not performed (art. 29-6). Also abusive under decree 06-306 art. 5, clauses by which the economic agent: allows the consumer to terminate for force majeure only against payment of an indemnity; keeps the sums paid by the consumer when the consumer fails to perform or terminates, without giving the consumer a right to compensation when the agent fails to perform or terminates; fixes the indemnity owed by a defaulting consumer without a parallel indemnity owed by a defaulting agent; reserves the right to make the consumer pay the costs and fees of enforcing the contract without giving the consumer the same right. Fine of 50,000 to 5,000,000 DA (law 04-02 art. 38).",
+    "check_hint": "Flag termination rights for the seller only, deposits or advance payments forfeited by the consumer with no mirror penalty on the professional, late-payment penalties with no late-delivery penalty, collection or legal costs charged only to the consumer, fees to cancel for force majeure, 'the customer must pay in full even if delivery is late or incomplete'.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "29"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "5"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "38"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The French of law 04-02 art. 29-6 ('obligations mises à sa charge') is ambiguous; the Arabic text makes clear it means the seller's obligations. Item 6 is stored under art. 23 in the French corpus text (parsing issue). Decree 06-306 items apply from 2006-09-10. Civil effect (clause struck) is inferred, see consumer.abusive.manifest_imbalance. Corpus issue: the stored 06-306 document also contains articles of the neighbouring texts in the same JO issue, so num '5' exists twice and rules-check --match shows the wrong one (a cahier des charges article); the abusive-clause list is the second '5' (seq 10)."
+  },
+  {
+    "rule_id": "consumer.abusive.liability_and_recourse",
+    "area": "consumer",
+    "title": "Professional may not exclude its liability, shift its own obligations, or make the consumer waive recourse",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": "contract between an economic agent and a consumer"
+    },
+    "requirement": "Abusive: clauses by which the economic agent unilaterally releases itself from liability and does not compensate the consumer for total or partial non-performance or defective performance of its obligations; provides that in a dispute the consumer waives any means of recourse against it; frees itself from the obligations arising from the exercise of its activities; or places on the consumer obligations that normally fall under the agent's own responsibility (decree 06-306 art. 5). Infringements are controlled and punished under law 04-02 (decree art. 17).",
+    "check_hint": "Flag 'the company accepts no liability for delays, defects or non-delivery', caps that leave the consumer uncompensated, 'the customer waives any claim or legal action', clauses making the consumer responsible for installation, conformity, transport risk or licences that are the professional's job.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "5"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "17"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "38"
+      }
+    ],
+    "in_force_from": "2006-09-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Civil effect (clause struck) is inferred from Code civil art. 110, see consumer.abusive.manifest_imbalance; for online sales see also ecommerce.supplier.full_liability. Overlaps civil.content.liability_exclusion (fraud or gross fault), which applies to all contracts. A waiver of recourse in favour of arbitration or mediation is not addressed expressly; lawyer to confirm. Corpus issue: the stored 06-306 document also contains articles of the neighbouring texts in the same JO issue, so num '5' exists twice and rules-check --match shows the wrong one (a cahier des charges article); the abusive-clause list is the second '5' (seq 10)."
+  },
+  {
+    "rule_id": "consumer.info.precontract",
+    "area": "consumer",
+    "title": "Seller must inform the consumer before the sale, including of any liability limitation",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "The seller must inform customers of prices, tariffs and conditions of sale (art. 4). Before the sale is concluded, the seller must give the consumer, by any means, fair and sincere information on the characteristics of the product or service, the conditions of sale, and any limitations of contractual liability for the sale or service (art. 8). Breach of art. 8 is punished by a fine of 10,000 to 100,000 DA (art. 32).",
+    "check_hint": "Check that the contract, or documents given before signature, describe the product or service and the conditions of sale, and state any liability limitation clearly. A liability limitation that appears only in small print or in a document handed over after signature is a red flag.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "4"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "8"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "32"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The law sanctions the breach with a fine; it does not say an undisclosed liability limitation is unenforceable. A court could reach that result through the Code civil rules on consent (fraud by silence) or adhesion contracts; a lawyer should confirm. Law 09-03 on consumer protection, which also sets information duties, is not in the corpus."
+  },
+  {
+    "rule_id": "consumer.info.terms_known_beforehand",
+    "area": "consumer",
+    "title": "The consumer must see the terms before contracting, with enough time to examine them",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": "contract between an economic agent and a consumer"
+    },
+    "requirement": "The economic agent must inform consumers, by all useful means, of the general and particular conditions of sale of goods or services and give them sufficient time to examine and conclude the contract (decree 06-306 art. 4). A clause that imposes on the consumer terms the consumer did not know of before the contract was concluded is abusive (art. 5).",
+    "check_hint": "Flag terms incorporated by reference to documents not handed over or not accessible before signature ('general conditions available on request', 'the customer acknowledges having read the conditions posted at the agency'), terms printed on the back of a delivery note or invoice handed over after the sale, and signature-on-the-spot practices leaving no time to read.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "4"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "5"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "17"
+      }
+    ],
+    "in_force_from": "2006-09-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The decree does not define 'sufficient time'. The pre-contract information duty of law 04-02 art. 8 is in consumer.info.precontract. Civil effect (clause struck) is inferred, see consumer.abusive.manifest_imbalance. Corpus issue: the stored 06-306 document also contains articles of the neighbouring texts in the same JO issue, so num '5' exists twice and rules-check --match shows the wrong one (a cahier des charges article); the abusive-clause list is the second '5' (seq 10)."
+  },
+  {
+    "rule_id": "consumer.price.total_price",
+    "area": "consumer",
+    "title": "The price stated to the consumer must be the total amount payable",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Prices and tariffs must be shown to the consumer by marking, labelling, display or another suitable method, visibly and legibly (art. 5). The prices or tariffs shown must correspond to the total amount the customer must pay to acquire the good or service (art. 6). Breaches of arts. 4, 6 and 7 are punished by a fine of 5,000 to 100,000 DA (art. 31).",
+    "check_hint": "Check the price clause: a total price including taxes and all compulsory charges. Flag fees added later, charges hidden in annexes, or a stated price that excludes items the consumer is obliged to buy.",
+    "sanction": "sanction_penale",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "5"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "6"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "31"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "For online sales, law 18-05 art. 11 also requires the all-taxes-included price in the offer (see ecommerce.offer.mandatory_information)."
+  },
+  {
+    "rule_id": "consumer.b2b.conditions_of_sale",
+    "area": "consumer",
+    "title": "Between economic agents, conditions of sale must state payment terms and discounts",
+    "applies_to": {
+      "contract_types": [
+        "vente",
+        "distribution",
+        "prestation_services"
+      ],
+      "parties": [
+        "agent_economique"
+      ],
+      "features": [],
+      "conditions": "both parties are economic agents (producer, trader, craftsman or service provider acting in their usual business)"
+    },
+    "requirement": "In relations between economic agents, the conditions of sale must include the payment terms and, where applicable, rebates, discounts and refunds (rabais, remises et ristournes) (art. 9). Every seller must communicate its prices and tariffs to a business customer on request, by price lists, brochures, catalogues or other means accepted in the trade (art. 7). Breach of art. 9 is fined 10,000 to 100,000 DA (art. 32); breach of art. 7, 5,000 to 100,000 DA (art. 31).",
+    "check_hint": "Check that the B2B sale or supply contract (or the general conditions it refers to) states payment terms and any rebates, discounts or year-end refunds.",
+    "sanction": "obligation",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "7"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "9"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "31"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "32"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Definition of economic agent: art. 3. Every B2B sale must also be invoiced (art. 10 as rewritten by law 10-06 art. 3); not a contract-validity issue, so not encoded as a rule."
+  },
+  {
+    "rule_id": "consumer.practice.tied_sale",
+    "area": "consumer",
+    "title": "No tied sales: a sale may not be conditioned on buying an imposed quantity or another product",
+    "applies_to": {
+      "contract_types": [
+        "vente",
+        "consommation",
+        "vente_en_ligne",
+        "prestation_services",
+        "distribution"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "seller is an economic agent"
+    },
+    "requirement": "It is prohibited to make the sale of a good conditional on buying an imposed quantity or on the simultaneous purchase of another good or service, or to make the supply of a service conditional on another service or on the purchase of a good. Goods of the same kind sold by lot are not covered if the same goods are also offered separately. A breach is an illicit commercial practice fined 100,000 to 3,000,000 DA (art. 35).",
+    "check_hint": "Flag clauses requiring the buyer to take a minimum quantity, a second product, a maintenance or insurance service, or a bundle as a condition of the main purchase, unless the items are also sold separately.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "17"
+      },
+      {
+        "text_key": "loi:04-02",
+        "article": "35"
+      }
+    ],
+    "in_force_from": "2004-06-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The text is a prohibition with a fine; whether the tying clause is also void as contrary to a mandatory rule (see civil.object.lawful_possible) is not stated, lawyer to confirm. The 'sold by lot' exception was parsed into art. 27 in the French corpus text; it belongs to art. 17 (confirmed by the Arabic text)."
+  },
+  {
+    "rule_id": "consumer.contract.essential_elements",
+    "area": "consumer",
+    "title": "Consumer contracts must contain the essential elements fixed by decree 06-306",
+    "applies_to": {
+      "contract_types": [
+        "consommation",
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [],
+      "conditions": "contract between an economic agent and a consumer"
+    },
+    "requirement": "Under law 04-02 art. 30, decree 06-306 fixes the essential elements that must appear in contracts between an economic agent and a consumer: those relating to the consumer's fundamental rights, namely prior information, fairness and transparency of the transaction, safety and conformity of the goods or services, and warranty and after-sales service (art. 2). They concern mainly: the specifics and nature of the goods or services; prices and tariffs; payment terms; delivery conditions and times; penalties for late payment and/or late delivery; warranty and conformity arrangements; conditions for revising contract clauses; dispute-settlement conditions; and termination procedures (art. 3). A clause by which the economic agent restricts these essential elements is abusive (art. 5).",
+    "check_hint": "Tick each item against the contract. Missing late-delivery penalties, warranty terms, revision conditions, dispute settlement or a termination procedure are the usual gaps; also flag clauses that narrow any of these elements (e.g. warranty excluded, termination impossible).",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:04-02",
+        "article": "30"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "2"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "3"
+      },
+      {
+        "text_key": "decret_executif:06-306",
+        "article": "5"
+      }
+    ],
+    "in_force_from": "2006-09-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The decree does not say what happens when an element is missing: no nullity is stated and art. 17 refers only to art. 5 for sanctions. A clause restricting an element is abusive (art. 5, fine under law 04-02 art. 38). The list is introduced by 'principalement' (not exhaustive). For online sales compare law 18-05 art. 13 (ecommerce.contract.mandatory_content). No amending text of decree 06-306 is in the corpus; check whether it was later amended. Corpus issue: the stored 06-306 document also contains articles of the neighbouring texts in the same JO issue, so num '5' exists twice and rules-check --match shows the wrong one (a cahier des charges article); the abusive-clause list is the second '5' (seq 10)."
+  },
+  {
+    "rule_id": "ecommerce.object.prohibited",
+    "area": "e-commerce",
+    "title": "Some goods and services may not be sold online, including anything that requires a notarial act",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [],
+      "features": [
+        "electronic"
+      ],
+      "conditions": "contract concluded by electronic communications"
+    },
+    "requirement": "Any transaction by electronic communications is prohibited if it concerns: gambling, betting and lotteries; alcoholic drinks and tobacco; pharmaceutical products; products infringing intellectual, industrial or commercial property rights; any good or service prohibited by law; any good or service that requires an authentic act (art. 3); sensitive materials, equipment and products defined by regulation, and any product or service that may harm national defence, public order or public security (art. 5). Selling the art. 3 items online is fined 200,000 to 1,000,000 DA, with possible website closure for 1 to 6 months (art. 37); breach of art. 5 is fined 500,000 to 2,000,000 DA, with possible closure and removal from the commercial register (art. 38).",
+    "check_hint": "Identify what is sold. Flag online sales of real estate, businesses or other assets whose transfer needs a notarial act, medicines, alcohol, tobacco, gambling, counterfeit or prohibited goods.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "3"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "5"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "37"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "38"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The law prohibits and punishes the transaction; nullity of the contract follows from the general rule on unlawful object (see civil.object.lawful_possible), lawyer to confirm. The authentic-act exclusion overlaps civil.form.notarial_transfers."
+  },
+  {
+    "rule_id": "ecommerce.supplier.registration",
+    "area": "e-commerce",
+    "title": "The e-supplier must be registered and use a .com.dz site hosted in Algeria",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "agent_economique"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "E-commerce requires registration in the commercial register or in the crafts and trades register, as the case may be, and publication of a website or web page hosted in Algeria with a '.com.dz' extension; the site must have tools allowing its authentication (art. 8). Carrying on e-commerce is subject to depositing the domain name with the national commercial register centre (art. 9). The domain names of a person established in Algeria who offers goods or services online without prior registration in the commercial register are suspended until the situation is regularised (art. 42).",
+    "check_hint": "Check that the contract or offer gives the e-supplier's commercial register or artisan card number and that the sale is made through a .com.dz site. Foreign-hosted sites or other domains are a compliance risk.",
+    "sanction": "sanction_administrative",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "8"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "9"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "42"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Law 18-05 does not make the consumer's contract void for lack of registration. Law 04-02 art. 14 separately forbids carrying on commercial activity without the required legal status. Operators existing on publication had 6 months to comply (art. 49)."
+  },
+  {
+    "rule_id": "ecommerce.contract.offer_and_validation",
+    "area": "e-commerce",
+    "title": "Every online sale needs a prior electronic offer and an electronic contract validated by the consumer",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": "contract concluded at a distance, without the parties being physically present, exclusively by electronic communication"
+    },
+    "requirement": "Every e-commerce transaction must be preceded by an electronic commercial offer and formalised by an electronic contract validated by the e-consumer (art. 10). An electronic contract is a contract within the meaning of law 04-02 concluded at a distance, without the simultaneous physical presence of the parties, exclusively by electronic communication; the e-consumer is any natural or legal person acquiring a good or service electronically for final use (art. 6). If the e-supplier breaches art. 10, the e-consumer may request annulment of the contract and compensation (art. 14).",
+    "check_hint": "Check that there is an identifiable electronic offer and a contract document the consumer validated (click-through acceptance, order confirmation). Orders taken by phone or messaging without an electronic contract validated by the consumer are at risk.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "6"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "10"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "14"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Annulment is at the e-consumer's request only, hence relative nullity. The e-supplier is also subject to the commercial-practice and consumer-protection laws (art. 35), so the 04-02 abusive-clause rules apply."
+  },
+  {
+    "rule_id": "ecommerce.offer.mandatory_information",
+    "area": "e-commerce",
+    "title": "The electronic offer must contain the information listed by law",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "The e-supplier must present the offer visibly, legibly and understandably, with at least: its tax identification number, physical and e-mail addresses and telephone number; its commercial register number or artisan card number; the nature, characteristics and all-taxes-included price of the goods or services; their availability; delivery terms, costs and times; the general conditions of sale, including personal-data protection; commercial warranty and after-sales conditions; how the price is calculated when it cannot be fixed in advance; payment terms and procedures; termination conditions where applicable; a full description of the steps of the transaction; the duration of the offer where applicable; withdrawal conditions and periods where applicable; how the order is confirmed; for pre-orders, the delivery time, price and cancellation terms; how products are returned, exchanged or refunded; and the cost of using electronic communication when not charged at standard rates (art. 11). Breach is fined 50,000 to 500,000 DA, and the supplier's access to payment platforms may be suspended for up to 6 months (art. 39).",
+    "check_hint": "Go through the list against the offer page and the T&Cs; the seller's identification (tax ID, RC number, addresses, phone) and the all-taxes-included price are the items most often missing.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "11"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "39"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 14 allows annulment only for breaches of arts. 10 and 13; whether an offer missing key art. 11 items still counts as the required prior offer under art. 10 is open. Withdrawal terms are required only 'le cas échéant': law 18-05 itself creates no general right of withdrawal (check consumer-protection law 09-03 as amended, not in the corpus). Personal data: the e-supplier may collect only the data needed for the transaction, with prior consent (law 18-05 art. 26); unsolicited electronic marketing to a natural person without prior consent is prohibited (art. 31)."
+  },
+  {
+    "rule_id": "ecommerce.order.three_steps",
+    "area": "e-commerce",
+    "title": "Online ordering must go through three steps, with no pre-filled choices",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "An order goes through three mandatory steps: the contractual terms are made available so that the e-consumer can contract with full knowledge; the e-consumer checks the order details (products or services, total and unit prices, quantities) and can modify or cancel the order or correct errors; and the order is confirmed, which forms the contract. The e-consumer's choice must be expressed explicitly, and fields the e-consumer fills in must contain no data meant to steer the choice (art. 12). Breach is fined 50,000 to 500,000 DA (art. 39).",
+    "check_hint": "Review the checkout flow or its description in the T&Cs: access to the terms before ordering, an order summary with a way to correct it, an explicit confirmation step, no pre-ticked boxes for paid options, insurance, subscriptions or marketing.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "12"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "39"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Since confirmation 'conduit à la formation du contrat', an order with no confirmation step may not have formed a contract, and an add-on selected by a pre-filled field may not have been consented to. Lawyer to confirm."
+  },
+  {
+    "rule_id": "ecommerce.contract.mandatory_content",
+    "area": "e-commerce",
+    "title": "The electronic contract must contain the mandatory particulars, or the consumer may annul it",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "The electronic contract must include, in particular: detailed specifications of the goods or services; delivery conditions and terms; warranty and after-sales conditions; termination conditions; payment conditions and terms; product return conditions and terms; complaint-handling arrangements; pre-order conditions where applicable; the specific conditions of a trial sale where applicable; the court competent in case of dispute, in accordance with art. 2; and the contract duration where relevant (art. 13). Algerian law applies to an e-commerce transaction when a party is an Algerian national, legally resides in Algeria, is a legal person under Algerian law, or the contract is concluded or performed in Algeria (art. 2). If the e-supplier breaches art. 13, the e-consumer may request annulment of the contract and compensation (art. 14).",
+    "check_hint": "Tick each item against the contract and T&Cs. Check the dispute clause: where art. 2 applies, a clause choosing a foreign law or only foreign courts does not comply.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "13"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "14"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "2"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The list is introduced by 'notamment' (minimum content). Art. 2 is a rule on the applicable law; reading art. 13 as forbidding a foreign forum is an interpretation, lawyer to confirm."
+  },
+  {
+    "rule_id": "ecommerce.preorder.no_prepayment",
+    "area": "e-commerce",
+    "title": "Pre-orders cannot be paid before the product is in stock; no order validation for out-of-stock items",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": "pre-order or product not in stock"
+    },
+    "requirement": "A pre-order may be paid only when the product becomes available in stock; once available, the pre-order tacitly becomes a validated order. If payment was made before the product was in stock, the e-supplier must refund the price, without prejudice to the e-consumer's right to compensation (art. 15). The e-supplier must not validate an order for a product that is not in stock (art. 24).",
+    "check_hint": "Flag clauses requiring a deposit or full payment at pre-order, or the confirmation of orders for items out of stock.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "15"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "24"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The law orders a refund but does not say a prepayment clause is void; treating it as unenforceable against the e-consumer is an inference."
+  },
+  {
+    "rule_id": "ecommerce.supplier.full_liability",
+    "area": "e-commerce",
+    "title": "The e-supplier is liable as of right for performance, including by carriers and subcontractors",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic",
+        "liability_clause"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Once the electronic contract is concluded, the e-supplier is liable as of right to the e-consumer for the proper performance of the obligations under it, whether they are to be performed by itself or by other service providers, without prejudice to its recourse against them. It can be exonerated in whole or in part only by proving that the non-performance or defective performance is attributable to the e-consumer or to force majeure (art. 18).",
+    "check_hint": "Flag clauses excluding the seller's liability for carriers, marketplaces, payment providers or subcontractors, or adding exoneration grounds beyond consumer fault and force majeure.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "18"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 18 does not expressly void contrary clauses; treating them as ineffective follows from its protective wording and from decree 06-306 art. 5 (liability-exclusion clauses are abusive, see consumer.abusive.liability_and_recourse). Lawyer to confirm."
+  },
+  {
+    "rule_id": "ecommerce.supplier.documents",
+    "area": "e-commerce",
+    "title": "The e-supplier must send a copy of the contract, an invoice and a delivery receipt",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "On conclusion of the electronic contract, the e-supplier must send the e-consumer an electronic copy of it (art. 19). Every online sale or service gives rise to an invoice drawn up by the e-supplier under the legislation in force and handed to the e-consumer, who may demand it on paper (art. 20). On delivery, the e-supplier must ask the e-consumer to acknowledge receipt; the e-consumer cannot refuse to sign it and must be given a copy (art. 17). Breaches of art. 20 are punished under law 04-02 (art. 44).",
+    "check_hint": "Check that the T&Cs provide for sending the contract copy and the invoice, and describe the delivery receipt.",
+    "sanction": "obligation",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "17"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "19"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "20"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "44"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "ecommerce.consumer.remedies",
+    "area": "e-commerce",
+    "title": "Unsolicited goods, late delivery and non-conforming goods: remedies the contract cannot remove",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [
+        "consommateur"
+      ],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "An e-supplier that delivers a product or service the e-consumer did not order cannot demand its price or delivery costs (art. 21). If delivery deadlines are not met, the e-consumer may send the product back as is within 4 working days of actual delivery, and the e-supplier must refund the amount paid and the return costs within 15 days of receiving the product, without prejudice to damages (art. 22). The e-supplier must take back goods that do not match the order or are defective; the e-consumer returns them in the original packaging within 4 working days of delivery, stating the reason, at the e-supplier's expense; the e-supplier must then make a new compliant delivery, repair, exchange for an identical product, or cancel the order and refund within 15 days of receiving the product, without prejudice to damages (art. 23).",
+    "check_hint": "Flag clauses that put return costs for late, defective or non-conforming goods on the consumer, refuse refunds, offer only vouchers, lengthen refund times beyond 15 days, or treat silence on unsolicited goods as acceptance.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "21"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "22"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "23"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The 4-working-day limit binds the consumer. Art. 23 does not say who chooses between redelivery, repair, exchange and refund. Clause-level nullity is inferred from the mandatory wording, lawyer to confirm."
+  },
+  {
+    "rule_id": "ecommerce.payment.authorized_means",
+    "area": "e-commerce",
+    "title": "Payment only by authorized means and through approved platforms",
+    "applies_to": {
+      "contract_types": [
+        "vente_en_ligne"
+      ],
+      "parties": [],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "E-commerce transactions are paid at a distance or on delivery by means of payment authorized by law. Electronic payment goes through dedicated platforms set up and operated exclusively by banks approved by the Banque d'Algérie and by Algérie Poste; cross-border transactions are paid only at a distance by electronic means (art. 27). The connection of the e-supplier's website to an electronic payment platform must be secured by an electronic certification system (art. 28).",
+    "check_hint": "Check the payment clause: flag payment through channels outside the approved banks and Algérie Poste platforms or means not authorized by Algerian law.",
+    "sanction": "obligation",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:18-05",
+        "article": "27"
+      },
+      {
+        "text_key": "loi:18-05",
+        "article": "28"
+      }
+    ],
+    "in_force_from": "2018-05-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Unless the contract says otherwise, the e-consumer must pay the agreed price on conclusion of the contract (art. 16). Foreign-exchange rules for cross-border sales: art. 7."
+  },
+  {
+    "rule_id": "esign.qualified_signature",
+    "area": "e-commerce",
+    "title": "Only a qualified electronic signature is equivalent to a handwritten signature",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "electronic"
+      ],
+      "conditions": "contract signed electronically"
+    },
+    "requirement": "An electronic signature authenticates the signer's identity and shows the signer's assent to the content of the electronic writing (art. 6). Only a qualified electronic signature is assimilated to a handwritten signature, whether made by a natural or a legal person (art. 8). A signature is qualified if it is based on a qualified electronic certificate, is linked only to the signer, allows the signer to be identified, is made with a secure signature-creation device, is created by means the signer can keep under exclusive control, and is linked to the signed data so that any later change is detectable (art. 7). A non-qualified signature still cannot be denied legal effect or refused as evidence solely because it is electronic, is not based on a qualified certificate, or was not made with a secure device (art. 9).",
+    "check_hint": "Identify the signing method. A scanned image, a typed name or a click is a simple electronic signature: admissible, but its weight is left to the judge. Where the contract or the law requires a signature equivalent to a handwritten one, look for a qualified signature issued through an authorized provider.",
+    "sanction": "preuve_impossible",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:15-04",
+        "article": "6"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "7"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "8"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "9"
+      }
+    ],
+    "in_force_from": "2015-02-01",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Complements civil.proof.electronic_writing (Code civil). An electronic signature does not replace an authentic (notarial) act where one is required; online sales of such assets are prohibited (ecommerce.object.prohibited)."
+  },
+  {
+    "rule_id": "esign.certificate_validity",
+    "area": "e-commerce",
+    "title": "The qualified certificate must be valid, unrevoked, issued by an authorized provider and used within its limits",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "electronic"
+      ],
+      "conditions": "contract signed with an electronic certificate"
+    },
+    "requirement": "A qualified certificate must be issued by a trusted third party or an electronic certification service provider under an approved certification policy, only to the signer, and must state in particular that it is qualified, the issuer and its country, the signer's name or pseudonym, any specific capacity of the signer, the start and end of validity, its identity code, the issuer's qualified signature, any limits on use and on transaction value, and any reference to a document proving that the signer represents another person (art. 15). Providing certification services requires an authorization from the economic certification authority (art. 33). After a certificate expires or is revoked, its holder may not use the corresponding signature-creation data (art. 61), and a qualified certificate may not be used for purposes other than those for which it was issued (art. 62). Certificates from a foreign provider have the same value as Algerian ones only if the provider acts under a mutual-recognition agreement concluded by the national authority (art. 63).",
+    "check_hint": "For signatures presented as qualified, check the certificate: issuer authorized in Algeria or covered by mutual recognition, valid on the signing date and not revoked, purpose and value limits respected, proof of authority when signing for a company.",
+    "sanction": "preuve_impossible",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:15-04",
+        "article": "15"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "33"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "61"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "62"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "63"
+      }
+    ],
+    "in_force_from": "2015-02-01",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "A signature failing these conditions is not qualified, so it falls back to art. 9 (simple signature). The provider is not liable for use beyond the limits shown in the certificate (arts. 55-56)."
+  },
+  {
+    "rule_id": "esign.no_compulsion_and_storage",
+    "area": "e-commerce",
+    "title": "No one can be forced to sign electronically; e-signed documents are kept in their original form",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Without prejudice to the legislation in force, no one may be compelled to perform a legal act signed electronically (art. 3). A document signed electronically is kept in its original form; how it is kept is set by regulation (art. 4).",
+    "check_hint": "Flag clauses deeming a party bound by an electronic signature it did not agree to use. Check that the contract provides for keeping the signed file in its original format.",
+    "sanction": "obligation",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:15-04",
+        "article": "3"
+      },
+      {
+        "text_key": "loi:15-04",
+        "article": "4"
+      }
+    ],
+    "in_force_from": "2015-02-01",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "How far art. 3 limits standard terms that make e-signature the only way to contract (e.g. online-only services) is unclear; lawyer to confirm."
+  }
+]

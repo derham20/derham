@@ -1,0 +1,1205 @@
+[
+  {
+    "rule_id": "civil.consent.essential_terms",
+    "area": "general",
+    "title": "Parties must agree on all essential terms",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "A contract is formed when the parties exchange matching expressions of will. If the essential points are agreed and only details are left open, the contract is concluded and a court fills the details; if an essential point is missing, there is no contract.",
+    "check_hint": "Identify the essential terms for this contract type (e.g. thing and price for a sale, thing, rent and duration for a lease) and confirm each is stated or determinable. Flag 'to be agreed later' on an essential term.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "59"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "65"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Absence of consent means the contract never formed (inexistence); reported as absolute nullity."
+  },
+  {
+    "rule_id": "civil.consent.defects",
+    "area": "general",
+    "title": "Consent must be free of error, fraud, duress or exploitation",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "A party may annul the contract for essential error (art. 81), fraud by the other party (art. 86, including intentional silence), duress (art. 88), or exploitation of its recklessness or passion producing a grossly unbalanced bargain (art. 90).",
+    "check_hint": "Look for grossly disproportionate obligations, recitals that the signer did not read or understand the terms, signatures obtained under pressure, or misstatements about the object. The text alone rarely proves a defect; flag risk factors, do not conclude.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "81"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "86"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "88"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "90"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Action time-barred after 5 years from discovery of the error or fraud, or end of duress (art. 101)."
+  },
+  {
+    "rule_id": "civil.capacity.majority",
+    "area": "general",
+    "title": "Each natural person must be of age (19) and not legally incapable",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [
+        "particulier",
+        "mineur",
+        "incapable"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Majority is 19 full years. Every person may contract unless declared incapable by law; the rules for minors and interdicts are those of the Code de la famille.",
+    "check_hint": "Check the birth dates or ages of natural-person parties at signature. A party under 19, or under guardianship, must act through a legal representative (tuteur) with court authorization where required.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "40"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "78"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "79"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "See family.capacity.* for the consequences by age band."
+  },
+  {
+    "rule_id": "family.capacity.under_discernment",
+    "area": "family",
+    "title": "Acts of a child under 13 are void",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [
+        "mineur"
+      ],
+      "features": [],
+      "conditions": "natural person under 13 at signature"
+    },
+    "requirement": "A child who has not reached the age of discernment (13) has no capacity; their acts are void.",
+    "check_hint": "Any party under 13 signing personally makes the contract void; only the legal representative can act.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "42"
+      },
+      {
+        "text_key": "loi:84-11",
+        "article": "82"
+      }
+    ],
+    "in_force_from": "1984-06-09",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "family.capacity.minor_with_discernment",
+    "area": "family",
+    "title": "Acts of a minor aged 13 to 19 are void if prejudicial to them",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [
+        "mineur"
+      ],
+      "features": [],
+      "conditions": "natural person aged 13 to 18 at signature"
+    },
+    "requirement": "Acts of a minor with discernment are valid when profitable to them and void when prejudicial; when uncertain they need the guardian's authorization.",
+    "check_hint": "A contract imposing obligations or risk on a 13-18 year old without the guardian's authorization should be flagged.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "43"
+      },
+      {
+        "text_key": "loi:84-11",
+        "article": "83"
+      }
+    ],
+    "in_force_from": "1984-06-09",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "family.guardian.court_authorization",
+    "area": "family",
+    "title": "A guardian needs the judge's authorization for major acts on a minor's property",
+    "applies_to": {
+      "contract_types": [
+        "vente",
+        "vente_immobiliere",
+        "hypotheque",
+        "transaction",
+        "pret",
+        "bail"
+      ],
+      "parties": [
+        "mineur",
+        "incapable"
+      ],
+      "features": [],
+      "conditions": "a guardian (tuteur) acts for the minor or incapable"
+    },
+    "requirement": "The guardian must obtain court authorization for: sale, partition, mortgage of real estate and settlements; sale of significant movables; lending, borrowing or investing the minor's capital; and certain leases.",
+    "check_hint": "If a tuteur signs one of these acts for a ward, look for a reference to the court authorization.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:84-11",
+        "article": "88"
+      }
+    ],
+    "in_force_from": "1984-06-09",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The lease item is truncated in the extract; confirm its exact scope in art. 88."
+  },
+  {
+    "rule_id": "civil.object.lawful_possible",
+    "area": "general",
+    "title": "The object must be possible and not contrary to public order or morality",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "If the object of the obligation is impossible in itself or contrary to public order or good morals, the contract is absolutely void.",
+    "check_hint": "Flag objects that are illegal to trade (prohibited goods, activities requiring a licence the party lacks, public domain property), or obligations impossible to perform.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "93"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.object.determined",
+    "area": "general",
+    "title": "The object must be determined or determinable",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "If the object is not a specific item, it must be determined in kind and quantity on pain of nullity; determination in kind is enough if the contract gives the means to fix the quantity.",
+    "check_hint": "Check that goods, services or works are described precisely enough (kind, quantity, quality) or that a method to determine them is given.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "94"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.object.future_succession",
+    "area": "general",
+    "title": "No agreement on the estate of a living person",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract disposes of rights in the future estate of a living person"
+    },
+    "requirement": "Future things may be the object of an obligation, but any agreement on the succession of a living person is void, even with that person's consent, except where the law allows it.",
+    "check_hint": "Look for sales, renunciations or allocations of a share of an inheritance not yet opened.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "92"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.cause.lawful",
+    "area": "general",
+    "title": "The obligation must have a lawful cause",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "A contract is void when an obligation has no cause or a cause contrary to public order or morals. A lawful cause is presumed until the contrary is proven.",
+    "check_hint": "Flag obligations with no counterpart that are not gifts, or whose stated purpose is unlawful (evading a prohibition, paying for an illegal act).",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "97"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "98"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 96 is abrogated."
+  },
+  {
+    "rule_id": "civil.form.notarial_transfers",
+    "area": "general",
+    "title": "Real estate, business, share transfers and commercial or rural leases require a notarial act",
+    "applies_to": {
+      "contract_types": [
+        "vente_immobiliere",
+        "fonds_de_commerce",
+        "cession_parts_sociales",
+        "bail_commercial",
+        "bail_rural",
+        "location_gerance",
+        "echange",
+        "donation"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract transfers real estate or real-estate rights, a business (fonds de commerce) or an element of it, company shares, or is a commercial lease, rural lease or management lease of a business"
+    },
+    "requirement": "These acts must, on pain of nullity, be drawn up in authentic (notarial) form, and the price must be paid into the hands of the notary who drew up the act.",
+    "check_hint": "Confirm the contract is a notarial act (notary named, act number, authentic form). A private agreement (sous seing privé) for these transactions is void. Check that payment goes through the notary.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "324 bis 1"
+      }
+    ],
+    "in_force_from": "1988-05-03",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Text added by law 88-14 and completed later. Whether the nullity is absolute is debated in doctrine; reported as blocking."
+  },
+  {
+    "rule_id": "civil.form.company_contract",
+    "area": "general",
+    "title": "Company formation and amendments require an authentic act",
+    "applies_to": {
+      "contract_types": [
+        "societe"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "articles of association or their amendment"
+    },
+    "requirement": "The company contract must be drawn up as an authentic act on pain of nullity, and any amendment must take the same form. Funds from these operations are deposited with the notary.",
+    "check_hint": "Statutes or amendments signed privately are void between the partners. Third parties cannot be opposed this nullity by the partners.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "418"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "324 bis 1"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Code de commerce art. 545 sets the same requirement for commercial companies (see commercial rules)."
+  },
+  {
+    "rule_id": "civil.company.leonine_clause",
+    "area": "general",
+    "title": "No partner may be excluded from profits or losses",
+    "applies_to": {
+      "contract_types": [
+        "societe"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "A company contract excluding a partner from sharing in profits or in losses is void. A partner contributing only work may be relieved of losses if not paid a salary for that work.",
+    "check_hint": "Read the profit and loss allocation clauses: any partner with zero share of profits, or fully shielded from losses (other than an unpaid work-only partner), triggers this rule.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "426"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The text says the company contract is void, not only the clause."
+  },
+  {
+    "rule_id": "civil.form.lease_written",
+    "area": "general",
+    "title": "Every lease must be written with a certain date",
+    "applies_to": {
+      "contract_types": [
+        "bail",
+        "bail_habitation",
+        "bail_commercial",
+        "bail_rural"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "lease concluded on or after 13 May 2007"
+    },
+    "requirement": "The lease is concluded, on pain of nullity, in writing with a certain date (date certaine).",
+    "check_hint": "Oral leases are void. A private written lease needs a certain date (registration, notarial act, or another way listed in art. 328).",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "467 bis"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "328"
+      }
+    ],
+    "in_force_from": "2007-05-13",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Added by law 07-05. Leases before that date follow the earlier regime. Commercial and rural leases additionally need notarial form (civil.form.notarial_transfers)."
+  },
+  {
+    "rule_id": "civil.lease.essentials",
+    "area": "general",
+    "title": "A lease must state the thing, a fixed duration and a known rent",
+    "applies_to": {
+      "contract_types": [
+        "bail",
+        "bail_habitation",
+        "bail_commercial",
+        "bail_rural"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "The lessor gives the use of a thing for a determined duration in return for a known rent, payable in money or another performance.",
+    "check_hint": "Check for a fixed term (start and end or duration) and a stated rent. Also check whether an inventory (état des lieux) is annexed: without it the tenant is presumed to have received the premises in good condition (art. 476).",
+    "sanction": "nullite_absolue",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "467"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "476"
+      }
+    ],
+    "in_force_from": "2007-05-13",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Missing duration or rent goes to the essential-terms rule; severity kept at major because a court may determine details (art. 65)."
+  },
+  {
+    "rule_id": "civil.form.mortgage_authentic",
+    "area": "general",
+    "title": "A conventional mortgage requires an authentic act",
+    "applies_to": {
+      "contract_types": [
+        "hypotheque",
+        "pret"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract grants a mortgage on real estate"
+    },
+    "requirement": "A mortgage can only be created by an authentic act, a judgment or the law.",
+    "check_hint": "A loan agreement granting a mortgage in a private document: the mortgage is void even if the loan stands.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "883"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "family.donation.form",
+    "area": "family",
+    "title": "A gift of real estate needs a notarial act and taking possession",
+    "applies_to": {
+      "contract_types": [
+        "donation"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "A donation is formed by offer and acceptance and completed by taking possession and by observing the notarial rules for real estate and the special rules for movables; otherwise it is void.",
+    "check_hint": "For real estate: notarial act. For all gifts: acceptance by the donee and delivery or possession.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "loi:84-11",
+        "article": "206"
+      },
+      {
+        "text_key": "loi:84-11",
+        "article": "207"
+      }
+    ],
+    "in_force_from": "1984-06-09",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.form.promise_to_contract",
+    "area": "general",
+    "title": "A promise to contract must state the essential terms and a deadline",
+    "applies_to": {
+      "contract_types": [
+        "promesse"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "A promise to conclude a future contract has effect only if it specifies the essential points of that contract and the period within which it must be concluded. If the final contract requires a form, the promise must take it too.",
+    "check_hint": "A promise to sell real estate or a business must itself be notarial (because the sale must be). Check for a deadline.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "71"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.form.mandate_mirror",
+    "area": "general",
+    "title": "A power of attorney takes the form of the act it authorizes",
+    "applies_to": {
+      "contract_types": [
+        "mandat"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "an agent signs on behalf of a party"
+    },
+    "requirement": "Unless the law says otherwise, the mandate must be given in the form required for the act it covers.",
+    "check_hint": "If someone signs a notarial-form contract (real estate, business, shares) for another, the power of attorney must itself be notarial.",
+    "sanction": "nullite_absolue",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "572"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Effect on the main contract: the principal is not bound; confirm with counsel."
+  },
+  {
+    "rule_id": "civil.form.guarantee_written",
+    "area": "general",
+    "title": "A personal guarantee must be in writing",
+    "applies_to": {
+      "contract_types": [
+        "cautionnement"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "A guarantee (cautionnement) can only be established in writing, even if the principal obligation can be proved by witnesses.",
+    "check_hint": "Oral guarantees or guarantees mentioned only in the main contract without the guarantor's signature cannot be proved.",
+    "sanction": "preuve_impossible",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "645"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.proof.writing_over_100k",
+    "area": "general",
+    "title": "Non-commercial obligations above 100,000 DA must be proved in writing",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [
+        "particulier"
+      ],
+      "features": [
+        "oral"
+      ],
+      "conditions": "civil (non-commercial) matter and value over 100,000 DA or undetermined"
+    },
+    "requirement": "Outside commercial matters, an act worth more than 100,000 DA, or of undetermined value, cannot be proved by witnesses.",
+    "check_hint": "Recommend a written contract; an oral agreement above the threshold is valid but practically unprovable.",
+    "sanction": "preuve_impossible",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "333"
+      }
+    ],
+    "in_force_from": "2005-06-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Threshold set by law 05-10; earlier it was lower."
+  },
+  {
+    "rule_id": "civil.proof.electronic_writing",
+    "area": "general",
+    "title": "An electronic contract counts as writing if the signer is identified and integrity is preserved",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "electronic"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Electronic writing has the same evidential value as paper if the person it comes from can be identified and it is made and kept in conditions that guarantee its integrity. Electronic signatures are recognized.",
+    "check_hint": "For e-signed contracts, check the signature method (see the e-signature law 15-04 rules) and how the document is stored.",
+    "sanction": "preuve_impossible",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "323 bis"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "323 ter"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "327"
+      }
+    ],
+    "in_force_from": "2005-06-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.proof.certain_date",
+    "area": "general",
+    "title": "A private agreement's date binds third parties only once it is certain",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "private agreement (sous seing privé)"
+    },
+    "requirement": "A private act proves its date against third parties only from the day it acquires a certain date: registration, recording of its substance in an act by a public officer, endorsement by an officer, or death of a signatory.",
+    "check_hint": "Recommend registration when the date matters against third parties (creditors, buyers, tax).",
+    "sanction": "inopposabilite",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "328"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.content.no_interest_between_individuals",
+    "area": "general",
+    "title": "No interest on loans between private individuals",
+    "applies_to": {
+      "contract_types": [
+        "pret"
+      ],
+      "parties": [
+        "particulier"
+      ],
+      "features": [
+        "interest"
+      ],
+      "conditions": "neither lender is a credit institution"
+    },
+    "requirement": "Between private individuals a loan is always free of charge; any clause to the contrary is void. Only credit institutions may pay or charge interest under the conditions set by law.",
+    "check_hint": "Look for interest rates, fees disguised as interest, or repayment above the amount lent between non-bank parties.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "454"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "455"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The loan stands without the interest (partial nullity, art. 104)."
+  },
+  {
+    "rule_id": "civil.content.gambling",
+    "area": "general",
+    "title": "Gambling and betting contracts are prohibited",
+    "applies_to": {
+      "contract_types": [
+        "jeu_pari"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Games of chance and bets are prohibited, except bets on horse races and the national sports betting.",
+    "check_hint": "",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "612"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.content.liability_exclusion",
+    "area": "general",
+    "title": "Liability cannot be excluded for fraud or gross fault",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "liability_clause"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Parties may exclude contractual liability for non-performance, except liability arising from the debtor's fraud (dol) or gross fault (faute lourde).",
+    "check_hint": "A clause excluding 'all liability whatsoever' or explicitly covering intentional or gross misconduct is void to that extent.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "178"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.content.penalty_clause_reducible",
+    "area": "general",
+    "title": "Penalty clauses can be reduced by the judge; waiving that is void",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "penalty_clause"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Agreed damages are not due if the creditor suffered no harm, and the judge may reduce them if excessive or if the obligation was partly performed. Any agreement to the contrary is void.",
+    "check_hint": "Flag clauses saying the penalty is due 'in all cases', 'without proof of harm' or 'not subject to reduction'.",
+    "sanction": "clause_nulle",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "183"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "184"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.content.adhesion_abusive",
+    "area": "general",
+    "title": "In adhesion contracts abusive clauses can be modified or struck",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "adhesion"
+      ],
+      "conditions": "standard-form contract not open to negotiation"
+    },
+    "requirement": "When a contract is formed by adhesion, the judge may modify abusive (léonine) clauses or relieve the adhering party of them; any agreement excluding this power is void. Obscure clauses are never interpreted against the adhering party.",
+    "check_hint": "In standard-form contracts flag one-sided clauses: unilateral changes, unilateral termination for one side only, waivers of remedies, excessive penalties on the adhering party.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "70"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "110"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "112"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "For consumer contracts see also law 04-02 and decree 06-306 (lists of abusive clauses)."
+  },
+  {
+    "rule_id": "civil.content.hardship",
+    "area": "general",
+    "title": "Hardship (imprévision) lets the judge rebalance; waiving it is void",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "long-term or deferred performance"
+    },
+    "requirement": "The contract must be performed in good faith. When exceptional, unforeseeable and general events make performance excessively onerous, the judge may reduce the obligation to a reasonable level; any agreement to the contrary is void.",
+    "check_hint": "Flag clauses by which a party waives any adjustment for unforeseeable events.",
+    "sanction": "clause_nulle",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "107"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 107 ends: 'Toute convention contraire est nulle.'"
+  },
+  {
+    "rule_id": "civil.termination.formal_notice",
+    "area": "general",
+    "title": "Termination for breach requires formal notice, even with a resolution clause",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "resolution_clause"
+      ],
+      "conditions": "bilateral contract"
+    },
+    "requirement": "In bilateral contracts, the creditor may claim performance or termination with damages after formal notice (mise en demeure). An automatic termination clause is valid, but it still leaves the need for formal notice; the notice period is the one the parties set, or else the customary one.",
+    "check_hint": "Check that the termination clause provides a formal notice step and a notice period; a clause allowing termination 'without notice' does not remove the legal requirement.",
+    "sanction": "information",
+    "severity": "info",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "119"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "120"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 120 contains no waiver of formal notice."
+  },
+  {
+    "rule_id": "civil.content.arrhes",
+    "area": "general",
+    "title": "A deposit (arrhes) gives each party a right to withdraw",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "arrhes"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Unless agreed otherwise, a deposit paid at signature lets each party withdraw within the agreed period: the payer loses it, the recipient repays double.",
+    "check_hint": "If the contract mentions a deposit, check whether it says if the deposit is a withdrawal right (arrhes) or a first payment (acompte); recommend clarifying.",
+    "sanction": "information",
+    "severity": "info",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "72 bis"
+      }
+    ],
+    "in_force_from": "2005-06-20",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.sale.price",
+    "area": "general",
+    "title": "A sale must have a price or a way to fix it",
+    "applies_to": {
+      "contract_types": [
+        "vente",
+        "vente_immobiliere"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "The seller transfers ownership in return for a price. The price may be limited to the bases on which it will be fixed later; market-price sales use the market price at the place and time of delivery.",
+    "check_hint": "Check that a price, or an objective method to compute it, is stated.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "351"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "356"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.sale.thing_of_another",
+    "area": "general",
+    "title": "Sale of a thing the seller does not own is voidable",
+    "applies_to": {
+      "contract_types": [
+        "vente",
+        "vente_immobiliere"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "If a person sells a specific thing that does not belong to them, the buyer may ask for annulment, even for real estate; the sale cannot be enforced against the true owner.",
+    "check_hint": "Check that the seller's title to the thing is shown (title deed reference, livret foncier for real estate).",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "397"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.sale.hidden_defects_waiver",
+    "area": "general",
+    "title": "Hidden-defect warranty: waivers void if the seller hid the defect",
+    "applies_to": {
+      "contract_types": [
+        "vente",
+        "vente_immobiliere"
+      ],
+      "parties": [],
+      "features": [
+        "liability_clause"
+      ],
+      "conditions": ""
+    },
+    "requirement": "The seller guarantees promised qualities and hidden defects. The parties may extend, limit or exclude the warranty, but any limitation is void if the seller intentionally concealed the defect. The action is time-barred after one year from delivery, unless the defect was fraudulently concealed.",
+    "check_hint": "Flag 'sold as is / no warranty' clauses and explain they do not cover defects the seller knowingly hid.",
+    "sanction": "clause_nulle",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "379"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "383"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "384"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Consumer sales have a separate mandatory guarantee (law 09-03)."
+  },
+  {
+    "rule_id": "civil.works.decennial_guarantee",
+    "area": "general",
+    "title": "Builders' 10-year guarantee cannot be excluded or limited",
+    "applies_to": {
+      "contract_types": [
+        "entreprise",
+        "promotion_immobiliere",
+        "vente_sur_plans"
+      ],
+      "parties": [],
+      "features": [
+        "liability_clause"
+      ],
+      "conditions": "construction of buildings or permanent works"
+    },
+    "requirement": "The architect and contractor are jointly liable for 10 years for total or partial collapse of buildings or permanent works and for defects threatening their solidity. Any clause excluding or limiting this guarantee is void.",
+    "check_hint": "In construction contracts flag clauses that cap, shorten or exclude liability for structural defects.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "554"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "556"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.insurance.void_clauses",
+    "area": "general",
+    "title": "Certain forfeiture clauses in insurance policies are void",
+    "applies_to": {
+      "contract_types": [
+        "assurance"
+      ],
+      "parties": [],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Void clauses include: forfeiture of the indemnity for breach of laws or regulations unless the breach is an intentional crime or offence; forfeiture for late declaration of the loss or late documents when the delay is excused; an arbitration clause contained in the printed general conditions rather than in a separate special agreement; and any other abusive forfeiture clause whose breach had no influence on the loss.",
+    "check_hint": "Compare the policy's forfeiture (déchéance) clauses with art. 622; an arbitration clause must be a separately agreed special condition, not printed boilerplate.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "622"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The insurance ordinance 95-07 governs most policies; see insurance rules."
+  },
+  {
+    "rule_id": "civil.nullity.partial",
+    "area": "general",
+    "title": "Report how far a nullity reaches",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "When part of a contract is void, only that part falls, unless the contract would not have been concluded without it. A void contract meeting the conditions of another contract is valid as that contract if the parties would have wanted it. After annulment the parties are restored to their prior position.",
+    "check_hint": "For each void clause say whether the rest stands; for a void contract mention restitution.",
+    "sanction": "information",
+    "severity": "info",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "103"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "104"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "105"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  },
+  {
+    "rule_id": "civil.nullity.time_limits",
+    "area": "general",
+    "title": "Time limits to invoke nullity",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Relative nullity: invoked only by the protected party, can be confirmed, time-barred after 5 years from discovery or end of the defect. Absolute nullity: anyone with an interest, court ex officio, no confirmation, 15 years from the contract.",
+    "check_hint": "For old contracts, mention whether the action may already be time-barred.",
+    "sanction": "information",
+    "severity": "info",
+    "basis": [
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "99"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "100"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "101"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "102"
+      }
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": ""
+  }
+]

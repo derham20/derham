@@ -1,0 +1,986 @@
+[
+  {
+    "rule_id": "arbitration.arbitrability.disposable_rights",
+    "area": "arbitration",
+    "title": "Arbitration only over rights the parties may freely dispose of",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": "contract contains an arbitration clause (clause compromissoire) or is itself a compromis"
+    },
+    "requirement": "Any person may submit to arbitration only rights of which it has free disposal. Questions of public order and of the status and capacity of persons cannot be submitted to arbitration; an arbitration clause can only concern a contract relating to such disposable rights.",
+    "check_hint": "Identify what disputes the clause covers. Flag clauses sending to arbitration matters of personal status, capacity, family law or other public-order questions (e.g. validity of a marriage, guardianship). Ordinary commercial or civil money claims are arbitrable.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:08-09",
+        "article": "1006"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1007"
+      }
+    ],
+    "in_force_from": "2009-04-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "in_force_from is computed, not the text date: art. 1062 of loi 08-09 defers entry into force to one year after publication in JO n° 21 of 23 April 2008. Clauses signed earlier fall under the former CPC (not checked). The text states the prohibition without spelling out the sanction; nullity of the clause (contract otherwise standing) is the natural reading. Which matters are 'd'ordre public' is left to the judge. loi 22-13 (amending loi 08-09) is listed in the corpus but has no parsed articles; whether it touched these articles is unverified. "
+  },
+  {
+    "rule_id": "arbitration.public_entities.limited_capacity",
+    "area": "arbitration",
+    "title": "Public-law legal persons may arbitrate only in international economic relations or public procurement",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [
+        "personne_publique"
+      ],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": "a party is the State, a wilaya, a commune, a public administrative establishment or another public-law legal person"
+    },
+    "requirement": "Public-law legal persons cannot agree to arbitration, except in their international economic relations and in public procurement (marchés publics). Before the administrative courts, the State, wilaya, commune and public administrative establishments (art. 800) may not compromise except in the cases provided by international conventions ratified by Algeria and in public procurement.",
+    "check_hint": "If a public-law person signs a contract with an arbitration clause, check that the contract is a public procurement contract or an international economic relation (or covered by a ratified convention). Otherwise flag the clause. For public procurement with a foreign partner and international arbitration, also see public.disputes.algerian_law_and_arbitration (prior Government approval).",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:08-09",
+        "article": "1006"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "975"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "800"
+      }
+    ],
+    "in_force_from": "2009-04-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "in_force_from is computed, not the text date: art. 1062 of loi 08-09 defers entry into force to one year after publication in JO n° 21 of 23 April 2008. Clauses signed earlier fall under the former CPC (not checked). Art. 1006 says 'relations économiques internationales'; art. 975 says 'conventions internationales ratifiées'; a lawyer should reconcile the two exceptions. Art. 976: the arbitration is initiated by the minister(s) (State), the wali (wilaya), the APC president (commune) or the legal representative/supervisory authority (EPA). Public economic enterprises (EPE, commercial companies) are not public-law legal persons: confirm they are outside this restriction. loi 22-13 (amending loi 08-09) is listed in the corpus but has no parsed articles; whether it touched these articles is unverified. "
+  },
+  {
+    "rule_id": "arbitration.clause.written_and_arbitrators",
+    "area": "arbitration",
+    "title": "Arbitration clause must be written and designate the arbitrators or how they are chosen",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": "arbitration clause covering future disputes in a contract (domestic arbitration; for international arbitration see arbitration.international.agreement_validity)"
+    },
+    "requirement": "On pain of nullity, the arbitration clause must be stipulated in writing in the main contract or in a document to which the contract refers, and must either designate the arbitrator(s) or provide the method of their designation. If the clause is manifestly void or insufficient to constitute the tribunal, the president of the court declares that there is no ground for designation.",
+    "check_hint": "Check that the clause is in the signed contract or in a document expressly incorporated by reference (general conditions, rules of an institution). Check that it names the arbitrator(s) or sets a designation method (e.g. each party appoints one, or an institution/its rules appoints). A bare 'disputes will be settled by arbitration' with no designation mechanism is void.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:08-09",
+        "article": "1007"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1008"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1009"
+      }
+    ],
+    "in_force_from": "2009-04-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "in_force_from is computed, not the text date: art. 1062 of loi 08-09 defers entry into force to one year after publication in JO n° 21 of 23 April 2008. Clauses signed earlier fall under the former CPC (not checked). Art. 1033: a domestic award is open to appeal within one month unless the parties waived appeal in the arbitration agreement, so note any appeal waiver. Reference to institutional rules that contain an appointment mechanism should satisfy 'modalités de désignation' (confirm). loi 22-13 (amending loi 08-09) is listed in the corpus but has no parsed articles; whether it touched these articles is unverified. "
+  },
+  {
+    "rule_id": "arbitration.compromis.content",
+    "area": "arbitration",
+    "title": "A compromis must be written and state the dispute and the arbitrators",
+    "applies_to": {
+      "contract_types": [
+        "arbitrage"
+      ],
+      "parties": [],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": "agreement submitting an already existing dispute to arbitration (compromis), possibly during court proceedings"
+    },
+    "requirement": "The compromis is the agreement by which parties to an existing dispute submit it to arbitration; it may be concluded even during pending court proceedings. It is recorded in writing and must, on pain of nullity, state the subject-matter of the dispute and the names of the arbitrators or the method of their designation. It is valid without a time limit, in which case the arbitrators' mission lasts four months from their designation or from referral, extendable by agreement, by the arbitration rules or by the court president.",
+    "check_hint": "Check that the document identifies the dispute submitted (its object) and names the arbitrators or sets how they are appointed; missing either makes the compromis void. Note the time limit for the award, or apply the 4-month default.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "loi:08-09",
+        "article": "1011"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1012"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1013"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1018"
+      }
+    ],
+    "in_force_from": "2009-04-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "in_force_from is computed, not the text date: art. 1062 of loi 08-09 defers entry into force to one year after publication in JO n° 21 of 23 April 2008. Clauses signed earlier fall under the former CPC (not checked). Nullity is express for the object and the arbitrators; the written form ('constaté par écrit') is not expressly sanctioned and may be a proof requirement. Art. 1024: arbitration ends on expiry of the agreed or 4-month time limit, death of a party, etc. loi 22-13 (amending loi 08-09) is listed in the corpus but has no parsed articles; whether it touched these articles is unverified. "
+  },
+  {
+    "rule_id": "arbitration.tribunal.composition",
+    "area": "arbitration",
+    "title": "Odd number of arbitrators; a natural-person arbitrator must enjoy civic rights",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": "arbitration clause or compromis that fixes the number or identity of the arbitrators"
+    },
+    "requirement": "The arbitral tribunal is made up of a single arbitrator or several arbitrators in odd number. Only a natural person enjoying civic rights may be entrusted with the mission of arbitrator; if the agreement designates a legal person, that legal person appoints one or more of its members as arbitrator.",
+    "check_hint": "Flag clauses providing for two (or another even number of) arbitrators with no umpire/presiding arbitrator. If a named arbitrator is a legal person (e.g. a chamber of commerce), check that it appoints natural persons.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:08-09",
+        "article": "1014"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1017"
+      }
+    ],
+    "in_force_from": "2009-04-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "in_force_from is computed, not the text date: art. 1062 of loi 08-09 defers entry into force to one year after publication in JO n° 21 of 23 April 2008. Clauses signed earlier fall under the former CPC (not checked). The text does not state nullity of the clause; the risk is an irregularly constituted tribunal (for international awards, ground for appeal/annulment under art. 1056 2° and 1058). Arts. 1015-1016: an arbitrator must disclose grounds for challenge (independence, links with a party). loi 22-13 (amending loi 08-09) is listed in the corpus but has no parsed articles; whether it touched these articles is unverified. "
+  },
+  {
+    "rule_id": "arbitration.international.agreement_validity",
+    "area": "arbitration",
+    "title": "International arbitration agreement: written form and independent validity",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": "international arbitration, i.e. the dispute concerns the economic interests of at least two States"
+    },
+    "requirement": "An arbitration is international when it concerns disputes relating to the economic interests of at least two States. The arbitration agreement may cover existing or future disputes; as to form it must, on pain of nullity, be made in writing or by any other means of communication allowing proof in writing; as to substance it is valid if it meets the conditions of the law chosen by the parties, the law governing the subject-matter of the dispute, or the law the arbitrator considers appropriate. Its validity cannot be challenged on the ground that the main contract is invalid.",
+    "check_hint": "Check the agreement exists in writing (signed contract, exchange of emails or letters). Do not treat a defect of the main contract as voiding the arbitration clause. The court has no jurisdiction on the merits once arbitral proceedings are pending, or when it finds an arbitration agreement exists and a party invokes it (art. 1045).",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:08-09",
+        "article": "1039"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1040"
+      },
+      {
+        "text_key": "loi:08-09",
+        "article": "1045"
+      }
+    ],
+    "in_force_from": "2009-04-23",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "in_force_from is computed, not the text date: art. 1062 of loi 08-09 defers entry into force to one year after publication in JO n° 21 of 23 April 2008. Clauses signed earlier fall under the former CPC (not checked). Arts. 1044-1045 sit in the international-arbitration section; whether they apply to domestic arbitration should be confirmed. Recognition/exequatur of the award requires no breach of international public order (art. 1051); appeal/annulment grounds in art. 1056 include an award made without, or on a void or expired, agreement. loi 22-13 (amending loi 08-09) is listed in the corpus but has no parsed articles; whether it touched these articles is unverified. "
+  },
+  {
+    "rule_id": "public.scope.who_is_bound",
+    "area": "public",
+    "title": "Who is bound by the public procurement law",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Public procurement contracts are written contracts for consideration concluded by a public buyer (service contractant) with one or more economic operators for works, supplies, services or studies. The law applies to procurement expenditure of the State (institutions and administrations), local authorities, public-law establishments, public establishments and public economic enterprises acting as delegated project owner, and commercial public establishments for operations financed in whole or part by the State or local budgets. Excluded: contracts between public institutions/administrations/public-law establishments, public service delegation and PPP, acquisition or lease of land and buildings, contracts with the Banque d'Algérie, conciliation and arbitration services, lawyers' services, among others. Public economic enterprises (EPE) are not subject to the award rules but must adopt their own procedures based on freedom of access, equal treatment and transparency.",
+    "check_hint": "Identify the buyer. If it is a State body, local authority, public-law establishment or a budget-financed operation of a commercial public establishment, the public.* rules apply. If it is an EPE or a self-financed EPIC, only its internal procurement procedures (arts. 12-14) apply. Check the art. 11 exclusions.",
+    "sanction": "information",
+    "severity": "info",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "2"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "9"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "11"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "13"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 110: procedures launched (notice sent for publication or consultation launched) before entry into force stay governed by décret présidentiel 15-247 for award, and contracts notified before entry into force stay under it for performance. Art. 109: defence procurement partly excluded. Corpus parse: the stored text of art. 11 ends with a fragment that belongs to art. 16 (needs/technical specifications)."
+  },
+  {
+    "rule_id": "public.validity.approval",
+    "area": "public",
+    "title": "A public contract is valid only after approval by the competent authority",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Public procurement contracts are valid and final only after approval by the competent authority: the head of the public institution, the minister, the wali, the president of the communal people's assembly, or the director general/director of the public establishment, as the case may be. Each may delegate this power to officials under its authority.",
+    "check_hint": "Look for the approval signature of the competent authority (or a delegate with a delegation reference). A contract signed only by a subordinate official without delegation, or not yet approved, is not valid.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "10"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Wording is 'ne sont valables et définitifs qu'après leur approbation': until approval the contract has no binding force (reported as absolute nullity). Contracts within the thresholds also need the visa of the competent procurement commission (art. 98: external a priori control; the visa may be refused or overridden by a reasoned 'passer outre')."
+  },
+  {
+    "rule_id": "public.content.form_and_mandatory_clauses",
+    "area": "public",
+    "title": "Written form, prior conclusion and mandatory clauses of a public contract",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique"
+      ],
+      "features": [
+        "price_revision"
+      ],
+      "conditions": ""
+    },
+    "requirement": "A public contract is a written contract and, except in cases expressly provided by the law, must be concluded before any performance begins. It must refer to loi 23-12 and the related legislation and regulations. The price may be firm, revisable or updatable; a revisable-price contract must state the revision formula(s) and how they apply. No updating or revision is allowed for contracts awarded by consultation (below the thresholds), contracts with a duration under three months, or for the period covered by the validity of the offer. The specifications and/or the contract must include a clause obliging the contractor to supply all information needed to check cost prices.",
+    "check_hint": "Check: written signed contract; date of contract before the start of works/supplies; reference to loi 23-12; price type stated and, if revisable, a formula; no revision clause in a consultation contract or one lasting under 3 months; a cost-control information clause.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "2"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "6"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "72"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "74"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "75"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "79"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Loi 23-12 lists few mandatory mentions itself (art. 72); detailed mandatory mentions are left to regulations (art. 111, 112) not reviewed here. No express civil sanction is attached; irregularities expose the contract to control refusal and the officials to liability. Guarantees and their release are set in the specifications or the contract (art. 83); late-performance penalties apply (art. 84)."
+  },
+  {
+    "rule_id": "public.award.procedure",
+    "area": "public",
+    "title": "Tender is the rule; negotiated award only in the listed cases; no negotiation in tenders",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Public contracts are awarded by call for tenders as the general rule, or by negotiated procedure as the exception. Direct negotiated award (gré à gré simple) is allowed exclusively in the cases listed: sole operator (monopoly, exclusive right, technical, cultural or artistic reasons), labelled start-ups with unique innovative solutions, unforeseeable urgency, urgent essential supplies, priority national projects and promotion of national production (with prior approval of the Council of Ministers or Government meeting), and certain in-house public establishments. No negotiation with bidders is allowed in a call for tenders except written clarification; post-award fine-tuning may not affect competition. Splitting needs to escape tender procedures or control thresholds is prohibited.",
+    "check_hint": "Find the award mode stated in the recitals. If direct negotiated, check that one of the art. 41 cases is invoked and, where required, the prior Council of Ministers/Government approval is referenced. Watch for several small contracts for the same need (splitting).",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "16"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "37"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "41"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "54"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The law does not state a civil sanction for a wrong award mode; consequences are control refusal, annulment of the procedure and criminal liability under anti-corruption law (not reviewed). Publicity is mandatory for tenders (art. 46). Ordonnance 03-03 also applies to public procurement from the notice to final award (see competition.agreements.prohibited)."
+  },
+  {
+    "rule_id": "public.probity.eligibility_and_integrity",
+    "area": "public",
+    "title": "Excluded operators, former employees, corruption and conflicts of interest",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Public contracts may not be concluded with persons subject to exclusion measures, and may only be awarded to operators able to perform them. A contracting service may not award a contract, in any form, to its former employees for five years after they leave, save as provided by law. Discovery of evidence of partiality or corruption before, during or after the award is sufficient ground for the contracting service to take any coercive measure, notably to terminate or annul the contract or amendment, and the operator is provisionally listed as barred; the contractor must sign a declaration of probity. A bidder in a conflict of interest regarding the contract must inform the contracting service.",
+    "check_hint": "Check for an annexed declaration of probity signed by the contractor. Check the contractor is not on the list of excluded operators and is not a former employee of the buyer within 5 years. Look for undisclosed links between the contractor and officials of the buyer.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "51"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "66"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "69"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "70"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Annulment/termination under art. 66 is at the initiative of the contracting service (closest vocabulary: nullite_relative). For arts. 51 and 69 the law states a prohibition without an express civil sanction; a court might treat a contract concluded in breach as void: lawyer to confirm. Officials with a conflict of interest must declare it and withdraw (art. 67)."
+  },
+  {
+    "rule_id": "public.subcontracting.limits",
+    "area": "public",
+    "title": "Subcontracting capped at 40%; foreign sole bidders must subcontract 30% locally",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique",
+        "etranger"
+      ],
+      "features": [],
+      "conditions": "the contractor subcontracts part of the contract, or is a foreign company bidding alone"
+    },
+    "requirement": "The contractor may subcontract part of the performance, but no more than 40% of the contract amount. Foreign companies bidding alone must, unless duly justified impossibility, subcontract at least 30% of the initial contract amount to companies under Algerian law.",
+    "check_hint": "Sum the subcontracted share stated in the contract or annexes; flag over 40%. If the contractor is a foreign company bidding alone, look for a commitment to subcontract at least 30% to Algerian-law companies or a justification of impossibility.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "82"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "No express sanction in the law for exceeding the cap; consequences are regulatory (subcontractor approval, payment rules) and contractual."
+  },
+  {
+    "rule_id": "public.disputes.algerian_law_and_arbitration",
+    "area": "public",
+    "title": "Execution disputes under Algerian law; international arbitration needs prior Government approval",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique",
+        "etranger"
+      ],
+      "features": [
+        "arbitration_clause"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Disputes arising from the performance of a public contract are settled under Algerian law. The contracting service must seek an amicable solution and must provide in the specifications for recourse to the amicable dispute-settlement mechanism (committees exist at each ministry and wilaya for contracts with national partners). Recourse to an international arbitral body for disputes with foreign contractors requires, on the proposal of the minister concerned, the prior approval of the Government in meeting (for Parliament's contracts, of the bureaus of its two chambers).",
+    "check_hint": "Flag a governing-law clause choosing a foreign law for performance disputes. If the contract has an international arbitration clause with a foreign contractor, look for the reference to the prior Government approval. Check that an amicable-settlement step is provided.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "87"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "88"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "89"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Clause nullity is an inference: the text states the rules imperatively but names no sanction. Arbitration by a public-law person is allowed in public procurement under loi 08-09 art. 1006 (see arbitration.public_entities.limited_capacity). Whether missing Government approval voids the clause or only engages officials' responsibility should be confirmed."
+  },
+  {
+    "rule_id": "public.termination.unilateral_rights",
+    "area": "public",
+    "title": "Public buyer's unilateral termination rights",
+    "applies_to": {
+      "contract_types": [
+        "marche_public"
+      ],
+      "parties": [
+        "personne_publique"
+      ],
+      "features": [
+        "resolution_clause"
+      ],
+      "conditions": ""
+    },
+    "requirement": "If the contractor fails to perform, the contracting service serves a formal notice with a deadline and, if the failure is not remedied and a second notice goes unanswered, may terminate the contract unilaterally, wholly or partly. It may also terminate unilaterally for reasons of general interest even without fault of the contractor. Contractual termination is possible for circumstances beyond the contractor's control in conditions expressly provided. Termination does not bar the buyer from calling guarantees or claiming damages, and extra costs of a replacement contract fall on the defaulting contractor; an amicable termination document must provide a settlement of accounts.",
+    "check_hint": "Note clauses that purport to exclude or restrict these termination rights, and check that any amicable termination agreement includes the settlement of accounts (works done, remaining, application of clauses).",
+    "sanction": "information",
+    "severity": "info",
+    "basis": [
+      {
+        "text_key": "loi:23-12",
+        "article": "90"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "91"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "92"
+      },
+      {
+        "text_key": "loi:23-12",
+        "article": "93"
+      }
+    ],
+    "in_force_from": "2023-08-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Whether a clause waiving the general-interest termination right is void is not stated; it is generally considered a public-law prerogative (lawyer to confirm)."
+  },
+  {
+    "rule_id": "data.consent.express",
+    "area": "data",
+    "title": "Processing personal data requires the data subject's express, withdrawable consent",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract provides for collection, use, communication or other processing of a natural person's personal data"
+    },
+    "requirement": "Personal data may be processed only with the express consent of the data subject (an informed expression of will by the person or their legal representative). Consent may be withdrawn at any time. Data may be communicated to a third party only for purposes directly linked to the functions of the controller and recipient and with the subject's prior consent. Consent is not required where processing is necessary for a legal obligation, to protect the person's life or vital interests, to perform a contract to which the person is party or pre-contractual steps at their request, for a public-interest mission, or for a legitimate interest of the controller that does not override the person's rights. Data of a child may be processed only with the consent of the legal representative or authorisation of the judge.",
+    "check_hint": "Look for an express consent clause separate from acceptance of the contract where processing goes beyond what the contract itself needs (marketing, sharing with partners, profiling). Flag: consent declared irrevocable, blanket authorisation to share with 'any third party', processing of minors' data without the legal representative's consent.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-07",
+        "article": "3"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "7"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "8"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "55"
+      }
+    ],
+    "in_force_from": "2018-06-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 55: processing in breach of art. 7 is punishable by 1-3 years' imprisonment and DA 100,000-300,000 fine. A clause making consent irrevocable contradicts art. 7 al. 3; its nullity is an inference. Loi 25-11 (2025) dispenses with consent only for criminal-justice processing (art. 45 bis), not relevant to private contracts. Direct marketing by automated calls, fax or email needs prior consent (art. 37). Drafting ambiguity: the exceptions open with 'ledit consentement n'est pas exigé' right after the sentence on communication to third parties; read here as exceptions to the consent requirement in general (lawyer to confirm)."
+  },
+  {
+    "rule_id": "data.principles.purpose_and_information",
+    "area": "data",
+    "title": "Lawful, limited processing and prior information of the data subject",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract provides for processing of personal data"
+    },
+    "requirement": "Personal data must be processed lawfully and fairly, collected for specified, explicit and legitimate purposes and not further processed incompatibly, adequate, relevant and not excessive, accurate and kept up to date, and kept identifiable no longer than needed for the purposes. Before collection the person must be informed expressly and unambiguously of the controller's identity, the purposes, and other useful information such as recipients, whether answering is compulsory, their rights and any transfer abroad.",
+    "check_hint": "Check that data clauses state the purposes, the categories of data, the recipients, the retention period and the data subject's rights (access, rectification, objection), and whether data go abroad. Flag open-ended purposes ('any purpose') or unlimited retention.",
+    "sanction": "obligation",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:18-07",
+        "article": "9"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "32"
+      }
+    ],
+    "in_force_from": "2018-06-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Related sanctions: art. 58 (use for purposes other than declared), art. 59 (unfair or illicit collection), art. 64 and 47 (refusal of information, access, rectification or objection rights), art. 65 (retention beyond the declared period)."
+  },
+  {
+    "rule_id": "data.prior_declaration",
+    "area": "data",
+    "title": "Processing must be declared to or authorised by the national authority",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "a party (controller) carries out processing of personal data under or for the contract"
+    },
+    "requirement": "Notwithstanding any contrary legislation, every processing of personal data is subject to prior declaration to the national data protection authority or to its authorisation, as provided by loi 18-07. Processing without meeting this condition is a criminal offence.",
+    "check_hint": "For contracts whose object is processing (outsourcing, CRM, payroll, hosting, marketing), look for the controller's declaration receipt or authorisation reference. Absence in the contract is not proof of absence of declaration; flag as a point to verify.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-07",
+        "article": "12"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "56"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "75"
+      }
+    ],
+    "in_force_from": "2018-06-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 56: 2-5 years' imprisonment and DA 200,000-500,000 fine. Art. 75: those already processing when the law was promulgated had one year from the installation of the national authority to comply (members appointed by décret présidentiel 22-187 of 18 May 2022, title in corpus). Low-risk categories listed by the authority use a simplified declaration (art. 15); processing whose sole object is a register open to the public is exempt but needs a publicly identified controller (art. 16)."
+  },
+  {
+    "rule_id": "data.sensitive.prohibited",
+    "area": "data",
+    "title": "Processing of sensitive data is prohibited save listed exceptions",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract involves data revealing racial or ethnic origin, political opinions, religious or philosophical beliefs, trade-union membership, or health (including genetic) data"
+    },
+    "requirement": "Processing of sensitive data is prohibited. It may be authorised for an indispensable public-interest reason, with the express consent of the person, where a legal provision so provides, or with the authorisation of the national authority; and in listed cases (vital interests where the person cannot consent, non-profit bodies for their members with consent, data manifestly made public by the person, defence of a right in court, certain genetic data processing by doctors or biologists).",
+    "check_hint": "Flag clauses involving health data (insurance, employment medical files, clinics), biometric or genetic data, religious or union data, and check for an express, specific consent or another listed basis.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-07",
+        "article": "3"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "18"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "57"
+      }
+    ],
+    "in_force_from": "2018-06-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 57: processing sensitive data without express consent and outside the cases of the law is punishable by 2-5 years and DA 200,000-500,000. Loi 25-11 added a definition of biometric data to art. 3 but the corpus shows no change to the sensitive-data list."
+  },
+  {
+    "rule_id": "data.processor.written_contract",
+    "area": "data",
+    "title": "Processing on behalf of a controller must be governed by a contract with security terms",
+    "applies_to": {
+      "contract_types": [
+        "prestation_services",
+        "any"
+      ],
+      "parties": [],
+      "features": [],
+      "conditions": "one party processes personal data on behalf of the other (outsourcing, hosting, payroll, call centre, IT services)"
+    },
+    "requirement": "The controller must implement appropriate technical and organisational measures against accidental or unlawful destruction, loss, alteration, disclosure or access. When processing is carried out on its behalf, it must choose a processor offering sufficient security guarantees and ensure they are respected. Processing by a processor must be governed by a contract or legal act binding the processor to the controller that provides, in particular, that the processor acts only on the controller's instructions and complies with the art. 38 security obligations. For evidence, the data-protection terms and security requirements are recorded in writing or an equivalent form.",
+    "check_hint": "In a service contract involving the client's personal data, look for a data-processing clause: processor acts only on instructions, security measures, confidentiality. Flag service contracts that hand over personal data with no such clause.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-07",
+        "article": "38"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "39"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "65"
+      }
+    ],
+    "in_force_from": "2018-06-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 65: breach of arts. 38-39 by the controller is fined DA 200,000-500,000. Art. 40: professional secrecy. Loi 25-11 (24 July 2025, art. 5 in corpus) adds art. 41 bis 2 requiring both controller and processor to keep a register of processing activities, and art. 41 bis appoints a data protection officer."
+  },
+  {
+    "rule_id": "data.transfer.abroad",
+    "area": "data",
+    "title": "Transfer of personal data abroad needs authority authorisation and adequate protection",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [
+        "etranger"
+      ],
+      "features": [],
+      "conditions": "the contract provides for hosting, access or communication of personal data outside Algeria (foreign provider, parent company, cloud)"
+    },
+    "requirement": "A controller may transfer personal data to a foreign State only with the authorisation of the national authority and if that State ensures a sufficient level of protection; transfer is prohibited in all cases where it may harm public security or the vital interests of the State. By derogation, transfer to a State without adequate protection is allowed if the person expressly consented, if it is necessary (among others) to protect the person's life, for the public interest, for legal claims, to perform a contract between the controller and the person or pre-contractual steps at their request, or a contract concluded in the person's interest with a third party, under a bilateral or multilateral agreement to which Algeria is party, or with the authority's authorisation.",
+    "check_hint": "Look for clauses on data location, foreign subprocessors or group transfers. Check for the authority's authorisation reference or a listed derogation (express consent of the person, necessity for the contract).",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:18-07",
+        "article": "44"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "45"
+      },
+      {
+        "text_key": "loi:18-07",
+        "article": "67"
+      }
+    ],
+    "in_force_from": "2018-06-10",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 67: transfer in breach of art. 44 is punishable by 1-5 years and DA 500,000-1,000,000. Whether the art. 45 derogations dispense with the authority's authorisation required by art. 44 should be confirmed (art. 45 opens 'par dérogation aux dispositions de l'article 44')."
+  },
+  {
+    "rule_id": "competition.agreements.prohibited",
+    "area": "competition",
+    "title": "Anti-competitive agreements and clauses are void",
+    "applies_to": {
+      "contract_types": [
+        "any"
+      ],
+      "parties": [
+        "agent_economique",
+        "commercant"
+      ],
+      "features": [],
+      "conditions": "agreement or clause between undertakings (production, distribution, services, importation; public bodies included) liable to restrict competition on a market"
+    },
+    "requirement": "Concerted practices, agreements and express or tacit arrangements are prohibited when their object or possible effect is to prevent, restrict or distort competition in a market or a substantial part of it, in particular when they tend to limit market access or the exercise of commercial activity, limit or control production, outlets, investment or technical progress, share markets or sources of supply, hinder free price setting, apply unequal conditions to equivalent transactions, tie contracts to unrelated supplementary services, or (since 2008) enable the award of a public contract to the authors of these practices. Any commitment, agreement or contractual clause relating to such a practice is void, subject to the art. 8-9 exemptions.",
+    "check_hint": "Look for price-fixing, market or customer sharing, bid-rigging or 'no-poach/no-compete between competitors' terms, quota or output limits. A contract whose object is such an arrangement is void; a single restrictive clause in a broader contract is void as a clause.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "6"
+      },
+      {
+        "text_key": "loi:08-12",
+        "article": "5"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "13"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "9"
+      },
+      {
+        "text_key": "loi:08-12",
+        "article": "26"
+      }
+    ],
+    "in_force_from": "2003-07-19",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Severity depends on scope: the whole agreement if it is the restrictive arrangement itself, otherwise the clause (art. 13 covers 'engagement, convention ou clause'). Non-compete covenants are not named; they fall here only if they restrict market access disproportionately (lawyer to assess). Art. 9: practices resulting from a law or regulation are outside, and practices bringing economic/technical progress, employment or SME competitiveness may be authorised by the Conseil de la concurrence. Scope (art. 2 as amended by loi 08-12 and loi 10-05): applies to production, distribution, services, importation, public legal persons, associations, and to public procurement from the tender notice to final award. Art. 56 as amended by loi 08-12: fine up to 12% of turnover in Algeria. The public-procurement tiret was added by loi 08-12 (2008-06-25). Corpus parse issue: in the French document of ordonnance 03-03, articles 12-24 of the zone-franche ordonnance 03-02 are stored under the same key, so 'ordonnance:03-03 art. 13' may display the zone-franche text; the competition art. 13 is the second row with that number."
+  },
+  {
+    "rule_id": "competition.exclusivity.prohibited",
+    "area": "competition",
+    "title": "Clauses granting an undertaking exclusivity in an activity are prohibited",
+    "applies_to": {
+      "contract_types": [
+        "distribution",
+        "franchise",
+        "any"
+      ],
+      "parties": [
+        "agent_economique",
+        "commercant"
+      ],
+      "features": [
+        "exclusivity"
+      ],
+      "conditions": ""
+    },
+    "requirement": "Any act and/or contract, whatever its nature and object, conferring on an undertaking an exclusivity in the exercise of an activity within the scope of the competition ordinance is considered to prevent, restrict or distort competition and is prohibited. Any commitment, agreement or clause relating to it is void, unless it results from a law or regulation or has been authorised by the Conseil de la concurrence.",
+    "check_hint": "Flag exclusive distribution, exclusive supply/purchase, exclusive territory or exclusive dealership clauses. Look for a reference to an authorisation of the Conseil de la concurrence (art. 9) or a negative clearance (art. 8), or a legal text imposing the exclusivity.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:08-12",
+        "article": "6"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "13"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "8"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "9"
+      }
+    ],
+    "in_force_from": "2008-06-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Wording of art. 10 as replaced by loi 08-12 (art. 6 of that law). The original 2003 art. 10 (still stored under ordonnance:03-03) only targeted exclusive purchase contracts giving a distribution monopoly; contracts from 2003-07-19 to 2008-06-24 should be checked against that narrower text. The breadth of the 2008 text is striking (any exclusivity): a lawyer should confirm how it is applied in practice. See the corpus parse note on art. 13 in competition.agreements.prohibited."
+  },
+  {
+    "rule_id": "competition.abuse.dominance_and_dependence",
+    "area": "competition",
+    "title": "Clauses imposed by abuse of dominance or of economic dependence are void",
+    "applies_to": {
+      "contract_types": [
+        "distribution",
+        "franchise",
+        "vente",
+        "prestation_services",
+        "any"
+      ],
+      "parties": [
+        "agent_economique",
+        "commercant"
+      ],
+      "features": [],
+      "conditions": "one party holds a dominant or monopoly position, or the other party has no comparable alternative (economic dependence)"
+    },
+    "requirement": "Abuse of a dominant or monopoly position tending to limit market access, control production or outlets, share markets, distort prices, apply unequal conditions or tie contracts to unrelated services is prohibited. Abusive exploitation of the economic dependence of a client or supplier is prohibited where it may affect competition, notably refusal to sell without legitimate reason, tied or discriminatory sales, sales conditioned on a minimum quantity, an obligation to resell at a minimum price, or breaking off a commercial relationship because the partner refuses unjustified conditions. Commitments, agreements or clauses relating to these practices are void.",
+    "check_hint": "In supplier/distributor contracts, flag minimum resale price clauses, minimum purchase quantity conditions, tying of unrelated products or services, discriminatory terms, and termination rights triggered by refusal of new unjustified conditions, especially where one party is dominant or the other depends on it.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "3"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "7"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "11"
+      },
+      {
+        "text_key": "ordonnance:03-03",
+        "article": "13"
+      }
+    ],
+    "in_force_from": "2003-07-19",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Economic dependence is defined in art. 3 d) (unchanged by loi 08-12). Dominance and dependence are factual; the text of the contract alone rarely proves them: flag the clause and the context. See the corpus parse note on art. 13 in competition.agreements.prohibited."
+  },
+  {
+    "rule_id": "banking.monopoly.credit_operations",
+    "area": "banking",
+    "title": "Only licensed banks and financial establishments may lend or give paid guarantees as a business",
+    "applies_to": {
+      "contract_types": [
+        "pret",
+        "cautionnement"
+      ],
+      "parties": [
+        "banque",
+        "particulier",
+        "commercant",
+        "agent_economique"
+      ],
+      "features": [
+        "interest"
+      ],
+      "conditions": "the lender or guarantor is not a licensed bank or financial establishment and grants credit (loans, paid guarantees, leasing with purchase option, factoring) on a habitual basis, or collects funds from the public"
+    },
+    "requirement": "Banking operations comprise receiving funds from the public, credit operations, Islamic-finance banking operations and providing and managing means of payment. A credit operation is any act for consideration by which a person makes or promises to make funds available to another, or gives in their interest a signature commitment such as an aval, surety or guarantee; factoring and leasing with purchase option are assimilated. Only banks may carry out all these operations as a habitual profession; financial establishments may do all except receive public funds and manage means of payment. Any other natural or legal person is prohibited from carrying them out habitually. Exceptions: the Treasury where authorised; non-profit bodies lending from own resources on preferential terms to members for social reasons; enterprises granting salary advances or exceptional loans to their employees for social reasons; any enterprise granting payment terms or advances to its contracting parties, treasury operations within a group under effective control, or issuing vouchers/cards for its own goods or services.",
+    "check_hint": "Identify the lender/guarantor. If it is neither a bank nor a financial establishment, check whether the operation is isolated or habitual (lending business, repeated loans, advertising) and whether an art. 84-86 exception applies (employer loan to employee, intra-group treasury, supplier credit to its own customer). Flag habitual lending at a price by an unlicensed person.",
+    "sanction": "sanction_penale",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:23-09",
+        "article": "68"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "70"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "75"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "78"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "83"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "84"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "86"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "151"
+      }
+    ],
+    "in_force_from": "2023-06-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 151: breach of art. 83 is punishable by 2-5 years and DA 200,000-500,000, with possible closure of the business. The law states no express civil nullity of the loan itself; a court may hold it void as contrary to a prohibitive rule (see civil.object.lawful_possible, civil.cause.lawful) and interest between individuals is in any case barred by civil.content.no_interest_between_individuals. Loi 23-09 replaced ordonnance 03-11 (art. 166); earlier loans fall under that text (not reviewed). Islamic-finance products need Charia-conformity certification and Banque d'Algérie approval before marketing (art. 73)."
+  },
+  {
+    "rule_id": "banking.security.pledge_and_assignment",
+    "area": "banking",
+    "title": "Simplified form for securities granted to banks",
+    "applies_to": {
+      "contract_types": [
+        "nantissement",
+        "pret"
+      ],
+      "parties": [
+        "banque"
+      ],
+      "features": [],
+      "conditions": "pledge of receivables, assignment of receivables or pledge of a business (fonds de commerce) in favour of a bank or financial establishment"
+    },
+    "requirement": "A pledge of receivables in favour of banks and financial establishments, and an assignment of receivables by or to them, are perfected by simple notification to the debtor by registered letter with acknowledgement of receipt, or by a private deed with a certain date constituting the pledge or assignment. A pledge of a business (fonds de commerce) in favour of banks and financial establishments may be made by a duly registered private deed, and is entered in the register as provided by the applicable law.",
+    "check_hint": "For a pledge of receivables to a bank, check notification of the debtor (AR letter) or a private deed with certain date. For a pledge of a business to a bank by private deed, check that the deed is registered and the pledge inscribed; otherwise the general notarial form applies (see civil.form.notarial_transfers).",
+    "sanction": "inopposabilite",
+    "severity": "minor",
+    "basis": [
+      {
+        "text_key": "loi:23-09",
+        "article": "140"
+      },
+      {
+        "text_key": "loi:23-09",
+        "article": "141"
+      }
+    ],
+    "in_force_from": "2023-06-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "'Parfaites' is read as effective against the debtor and third parties; confirm. An unregistered private deed for a business pledge does not benefit from the art. 141 derogation, which may make the pledge void for lack of the notarial form (inference). Banks also enjoy a general privilege (art. 139) and a summary sale procedure for pledged assets (art. 142)."
+  }
+]
