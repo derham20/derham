@@ -75,13 +75,14 @@ function FilePickAction({
 }
 
 const BUTTONS: { label: string; action: UploadAction; primary?: boolean }[] = [
-  { label: "Scan", action: actions[1] },
-  { label: "Create", action: actions[2] },
   { label: "Import", action: actions[0], primary: true },
+  { label: "Create", action: actions[2] },
+  { label: "Scan", action: actions[1] },
 ];
 
 /** The three key actions as header buttons (BoardUI template style); Import leads.
- *  Dark ink on orange, never white (DESIGN.md "orange rule": 9.05:1 vs 2.11:1). */
+ *  White on orange is the user's call (2026-12-04), though DESIGN.md's "orange
+ *  rule" measures it at 2.11:1; the bold weight helps but doesn't reach 4.5:1. */
 export function QuickActions({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
@@ -89,7 +90,7 @@ export function QuickActions({ className }: { className?: string }) {
         const cls = cn(
           "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           primary
-            ? "bg-primary text-foreground shadow-island hover:bg-primary/90"
+            ? "bg-primary font-semibold text-white shadow-island hover:bg-primary/90"
             : "border bg-card shadow-island hover:border-primary/40",
         );
         const content = (

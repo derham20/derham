@@ -12,7 +12,7 @@ import { QuickActions } from "@/components/dashboard/quick-actions";
 import { KpiRow, type AttentionTab } from "@/components/dashboard/kpi-row";
 import { LastContracts } from "@/components/dashboard/last-contracts";
 import { TreatedChart } from "@/components/dashboard/treated-chart";
-import { ContributionsGrid } from "@/components/dashboard/contributions-grid";
+import { LifecycleFunnel } from "@/components/dashboard/lifecycle-funnel";
 
 export const Route = createFileRoute("/(app)/dashboard")({
   component: RouteComponent,
@@ -64,7 +64,7 @@ function RouteComponent() {
           <KpiRow insights={insights} onSelect={openTab} />
           <div className="grid gap-4 lg:grid-cols-2">
             <TreatedChart treatedDates={insights.treatedDates} />
-            <ContributionsGrid createdDates={insights.createdDates} treatedDates={insights.treatedDates} />
+            <LifecycleFunnel contracts={insights.all} />
           </div>
           <LastContracts insights={insights} tab={tab} onTabChange={setTab} />
         </>
