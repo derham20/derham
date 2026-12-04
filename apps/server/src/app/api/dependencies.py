@@ -14,7 +14,8 @@ from app.modules.auth.service import session_user_id
 
 DbConn = Annotated[AsyncConnection, Depends(get_conn)]
 
-ROLE_RANK = {"viewer": 0, "editor": 1, "admin": 2}
+# The review rights of `legal` (edit, request changes, approve, reject) are not wired yet: for now it acts as a member.
+ROLE_RANK = {"member": 0, "legal": 1, "owner": 2}
 
 
 @dataclass
@@ -67,7 +68,7 @@ def check_role(user: AuthUser, minimum: str) -> OrgUser:
 
 
 def require_role(minimum: str):
-    """Dependency: the user belongs to an org with at least `minimum` role (viewer < editor < admin)."""
+    """Dependency: the user belongs to an org with at least `minimum` role (member < legal < owner)."""
 
     async def dep(user: CurrentUser) -> OrgUser:
         return check_role(user, minimum)
@@ -75,13 +76,12 @@ def require_role(minimum: str):
     return dep
 
 
-async def stream_viewer(session: Annotated[str | None, Cookie(alias=settings.session_cookie)] = None) -> OrgUser:
-    """Like Viewer, but releases its DB connection at once: streams stay open for minutes."""
+async def stream_member(session: Annotated[str | None, Cookie(alias=settings.session_cookie)] = None) -> OrgUser:
+    """Like Member, but releases its DB connection at once: streams stay open for minutes."""
     async with engine.connect() as conn:
-        return check_role(await load_user(conn, session), "viewer")
+        return check_role(await load_user(conn, session), "member")
 
 
-Viewer = Annotated[OrgUser, Depends(require_role("viewer"))]
-Editor = Annotated[OrgUser, Depends(require_role("editor"))]
-Admin = Annotated[OrgUser, Depends(require_role("admin"))]
-StreamViewer = Annotated[OrgUser, Depends(stream_viewer)]
+Member = Annotated[OrgUser, Depends(require_role("member"))]
+Owner = Annotated[OrgUser, Depends(require_role("owner"))]
+StreamMember = Annotated[OrgUser, Depends(stream_member)]

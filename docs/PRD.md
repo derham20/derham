@@ -46,11 +46,11 @@ Users sign up with email and password, create or join one **organisation**, and 
 
 | Org role | Can do |
 |---|---|
-| **admin** | Everything, including approving a contract, managing members and invites, organisation settings, integrations, and purging the activity log |
-| **editor** | Upload, write, edit and analyse contracts, comment, submit for review, review when assigned, manage policies |
-| **viewer** | Read contracts, findings, comments and activity |
+| **owner** | Everything, including approving a contract, managing members and invites (invite, change role, remove, cancel an invite), organisation settings, integrations, and purging the activity log. An organisation always keeps at least one owner. The creator of the organisation is its first owner |
+| **legal** | Everything a member can do. In review (planned, not enforced yet): edit the contract, request changes, approve or reject |
+| **member** | Upload, write, edit and analyse contracts, comment, submit for review, manage policies |
 
-Approval of a contract (`under_review → approved`) requires **admin** (`requiresAdmin` in `treatment-banner.tsx`). The assigned reviewer records their decision in the approval panel. The backend must enforce every permission. The UI hiding a button is not enough.
+Approval of a contract (`under_review → approved`) requires **owner** for now (`requiresAdmin` in `contract-action-bar.tsx`). The review rights of **legal** come next. The assigned reviewer records their decision in the approval panel. The backend must enforce every permission. The UI hiding a button is not enough.
 
 ---
 

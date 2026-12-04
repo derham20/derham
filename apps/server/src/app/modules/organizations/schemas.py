@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
-OrgRole = Literal["admin", "editor", "viewer"]
+OrgRole = Literal["owner", "legal", "member"]
 
 
 class OrganizationCreate(BaseModel):
@@ -17,7 +17,7 @@ class OrganizationOut(BaseModel):
 
 class InviteIn(BaseModel):
     emails: Annotated[list[EmailStr], Field(min_length=1, max_length=50)]
-    role: OrgRole = "editor"
+    role: OrgRole = "member"
 
 
 class InviteResult(BaseModel):

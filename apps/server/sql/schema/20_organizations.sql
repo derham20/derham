@@ -8,7 +8,7 @@ CREATE TABLE organizations (
 CREATE TABLE memberships (
     user_id    UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     org_id     UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    role       TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
+    role       TEXT NOT NULL CHECK (role IN ('owner', 'legal', 'member')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX memberships_org_id_idx ON memberships (org_id);
@@ -18,7 +18,7 @@ CREATE TABLE invites (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     org_id      UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     email       TEXT NOT NULL,
-    role        TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
+    role        TEXT NOT NULL CHECK (role IN ('owner', 'legal', 'member')),
     invited_by  UUID REFERENCES users(id) ON DELETE SET NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     accepted_at TIMESTAMPTZ

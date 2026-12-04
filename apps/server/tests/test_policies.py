@@ -131,14 +131,11 @@ def test_bulk_create_skips_names_already_in_the_library(client):
     assert "Loi 90-11 (https://x/1)" in created["description"]
 
 
-def test_policies_are_isolated_per_org_and_viewers_only_read(client):
+def test_policies_are_shared_in_the_org_and_isolated_from_others(client):
     signup(client)
     p = new_policy(client)
-    add_member(client, "viewer@acme.dz", "viewer")
+    add_member(client, "member@acme.dz", "member")
     assert len(client.get("/policies").json()) == 1
-    assert client.post("/policies", json={"name": "x", "policy_type": "y"}).status_code == 403
-    assert client.patch(f"/policies/{p['id']}", json={"name": "x"}).status_code == 403
-    assert client.delete(f"/policies/{p['id']}").status_code == 403
     client.post("/auth/logout")
     signup(client, "other@corp.dz", org="Corp")
     assert client.get("/policies").json() == []

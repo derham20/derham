@@ -7,7 +7,7 @@ def register(client, email, name="User"):
     return res.json()
 
 
-def test_create_org_makes_creator_admin(client):
+def test_create_org_makes_creator_owner(client):
     register(client, "admin@acme.dz")
     assert client.get("/organizations/me").status_code == 404
     assert client.get("/auth/me").json()["org_id"] is None
@@ -15,7 +15,7 @@ def test_create_org_makes_creator_admin(client):
     res = client.post("/organizations", json={"name": "  Acme  "})
     assert res.status_code == 201
     org = res.json()
-    assert org["name"] == "Acme" and org["role"] == "admin"
+    assert org["name"] == "Acme" and org["role"] == "owner"
     assert client.get("/organizations/me").json() == org
     assert client.get("/auth/me").json()["org_id"] == org["id"]
     assert client.post("/organizations", json={"name": "Second"}).status_code == 409
@@ -38,7 +38,7 @@ def test_invite_then_register_auto_joins(client):
     user = register(client, "new@acme.dz")
     assert user["joined_org"] is True
     me_org = client.get("/organizations/me").json()
-    assert me_org["id"] == org["id"] and me_org["role"] == "editor"
+    assert me_org["id"] == org["id"] and me_org["role"] == "member"
 
 
 def test_invite_existing_orgless_user_adds_them(client):
@@ -46,16 +46,16 @@ def test_invite_existing_orgless_user_adds_them(client):
     client.post("/auth/logout")
     register(client, "admin@acme.dz")
     client.post("/organizations", json={"name": "Acme"})
-    res = client.post("/organizations/invites", json={"emails": ["solo@acme.dz"], "role": "viewer"})
+    res = client.post("/organizations/invites", json={"emails": ["solo@acme.dz"], "role": "member"})
     assert res.json()["results"] == [{"email": "solo@acme.dz", "status": "added"}]
 
 
-def test_only_admins_invite(client):
+def test_only_owners_invite(client):
     register(client, "admin@acme.dz")
     client.post("/organizations", json={"name": "Acme"})
-    client.post("/organizations/invites", json={"emails": ["viewer@acme.dz"], "role": "viewer"})
+    client.post("/organizations/invites", json={"emails": ["member@acme.dz"], "role": "member"})
     client.post("/auth/logout")
-    register(client, "viewer@acme.dz")
+    register(client, "member@acme.dz")
     res = client.post("/organizations/invites", json={"emails": ["x@acme.dz"]})
     assert res.status_code == 403
 
@@ -91,13 +91,13 @@ def test_invites_email_the_people_invited_or_added(client, outbox, monkeypatch):
     outbox.clear()
 
     res = client.post("/organizations/invites", json={
-        "emails": ["new@acme.dz", "solo@acme.dz", "old@acme.dz", "admin@acme.dz"], "role": "viewer"})
+        "emails": ["new@acme.dz", "solo@acme.dz", "old@acme.dz", "admin@acme.dz"], "role": "member"})
     assert [r["status"] for r in res.json()["results"]] == ["invited", "added", "already_invited", "already_member"]
     assert [m["to"] for m in outbox] == ["new@acme.dz", "solo@acme.dz"]  # nothing new for the other two
 
     invited, added = outbox
     assert invited["subject"] == "Amina Bensalem invited you to Acme <SARL> on Derham"
-    assert "join Acme <SARL> on Derham as a viewer" in invited["text"]
+    assert "join Acme <SARL> on Derham as a member" in invited["text"]
     assert "Amina Bensalem (admin@acme.dz)" in invited["text"] and "(new@acme.dz)" in invited["text"] and "https://app.derham.dz/register" in invited["text"]
     assert "Acme &lt;SARL&gt;" in invited["html"] and "Acme <SARL>" not in invited["html"]
     assert added["subject"] == "Amina Bensalem added you to Acme <SARL> on Derham"

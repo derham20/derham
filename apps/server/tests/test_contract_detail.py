@@ -126,7 +126,7 @@ def test_only_admins_approve(client):
     signup(client)
     c = create_contract(client)
     client.patch(f"/contract/{c['_id']}/status", json={"status": "under_review"})
-    add_member(client, "editor@acme.dz", "editor")
+    add_member(client, "member@acme.dz", "member")
     res = client.patch(f"/contract/{c['_id']}/status", json={"status": "approved"})
     assert res.status_code == 403
 

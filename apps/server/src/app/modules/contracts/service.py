@@ -100,7 +100,7 @@ TRANSITIONS = {
     "rejected": {"under_review"},
     "approved": {"signed"},
 }
-ADMIN_ONLY = {"approved", "rejected"}
+OWNER_ONLY = {"approved", "rejected"}
 
 REGENERATE_PROMPT = """You redraft one clause of a contract governed by Algerian law so it resolves the listed compliance findings. Keep the clause's original language (French, Arabic or English), legal register and intent; change only what the findings require. Return JSON:
 {"text": str, "rationale": str, "addressed_finding_ids": [str]}
@@ -343,8 +343,8 @@ class ContractService:
         old = await self.get_row(user, contract_id)
         if data.status not in TRANSITIONS.get(old.status, set()):
             raise AppError(409, f"A contract can't go from {old.status.replace('_', ' ')} to {data.status.replace('_', ' ')}")
-        if data.status in ADMIN_ONLY and user.role != "admin":
-            raise AppError(403, "Only admins can approve or reject a contract")
+        if data.status in OWNER_ONLY and user.role != "owner":
+            raise AppError(403, "Only the owner can approve or reject a contract")
         signature = None
         if data.status == "signed":
             if not data.signature_image:

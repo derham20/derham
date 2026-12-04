@@ -7,7 +7,7 @@ from fastapi import APIRouter, Query
 from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel, Field
 
-from app.api.dependencies import DbConn, StreamViewer, Viewer
+from app.api.dependencies import DbConn, StreamMember, Member
 from app.core.errors import AppError
 from app.modules.chat.repository import ChatRepository
 from app.modules.chat.service import answer
@@ -61,14 +61,14 @@ class DeletedOut(BaseModel):
 
 
 @router.post("/chat/stream", response_class=EventSourceResponse)
-async def chat_stream(data: ChatIn, user: StreamViewer) -> AsyncIterable[dict[str, Any]]:
+async def chat_stream(data: ChatIn, user: StreamMember) -> AsyncIterable[dict[str, Any]]:
     """FR-AI-10: SSE of ChatEvent ({type: session|token|tool_call|error|done, ...}), one answer per request."""
     async for event in answer(user, data.message, data.contract_id, data.session_id):
         yield event
 
 
 @router.get("/chat/sessions")
-async def list_chat_sessions(user: Viewer, conn: DbConn,
+async def list_chat_sessions(user: Member, conn: DbConn,
                              limit: Annotated[int, Query(ge=1, le=100)] = 50) -> list[ChatSessionOut]:
     """The user's own conversations, most recently active first."""
     rows = await ChatRepository(conn).sessions(user.org_id, user.id, limit)
@@ -76,7 +76,7 @@ async def list_chat_sessions(user: Viewer, conn: DbConn,
 
 
 @router.get("/chat/sessions/{session_id}")
-async def get_chat_session(session_id: UUID, user: Viewer, conn: DbConn) -> ChatSessionDetail:
+async def get_chat_session(session_id: UUID, user: Member, conn: DbConn) -> ChatSessionDetail:
     repo = ChatRepository(conn)
     session = await repo.session(user.org_id, user.id, session_id)
     if session is None:
@@ -88,7 +88,7 @@ async def get_chat_session(session_id: UUID, user: Viewer, conn: DbConn) -> Chat
 
 
 @router.patch("/chat/sessions/{session_id}")
-async def rename_chat_session(session_id: UUID, data: ChatSessionRename, user: Viewer,
+async def rename_chat_session(session_id: UUID, data: ChatSessionRename, user: Member,
                               conn: DbConn) -> ChatSessionOut:
     title = " ".join(data.title.split())
     if not title:
@@ -101,7 +101,7 @@ async def rename_chat_session(session_id: UUID, data: ChatSessionRename, user: V
 
 
 @router.delete("/chat/sessions/{session_id}")
-async def delete_chat_session(session_id: UUID, user: Viewer, conn: DbConn) -> DeletedOut:
+async def delete_chat_session(session_id: UUID, user: Member, conn: DbConn) -> DeletedOut:
     if not await ChatRepository(conn).delete_session(user.org_id, user.id, session_id):
         raise AppError(404, "Conversation not found")
     return DeletedOut(detail="deleted")

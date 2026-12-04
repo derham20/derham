@@ -11,7 +11,7 @@ from app.modules.organizations.schemas import InviteResult
 
 log = logging.getLogger(__name__)
 
-ROLES = {"admin": "an admin", "editor": "an editor", "viewer": "a viewer"}
+ROLES = {"owner": "an owner", "legal": "a legal reviewer", "member": "a member"}
 ABOUT = ("Derham checks your contracts against your policies and Algerian law, and keeps reviews, comments and "
          "approvals in one place.")
 

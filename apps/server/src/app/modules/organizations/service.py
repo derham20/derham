@@ -21,12 +21,12 @@ class OrganizationService:
             raise AppError(409, "You already belong to an organisation")
         org = await self.repo.create_org(name)
         assert org is not None
-        await self.repo.add_member(user.id, org.id, "admin")
+        await self.repo.add_member(user.id, org.id, "owner")
         await log_activity(
             self.repo.conn, org_id=org.id, actor_id=user.id, action_type="org.created",
             target_type="organization", target_id=str(org.id), metadata={"name": name},
         )
-        return OrganizationOut(id=str(org.id), name=org.name, role="admin")
+        return OrganizationOut(id=str(org.id), name=org.name, role="owner")
 
     async def invite(self, user: OrgUser, data: InviteIn) -> InviteOut:
         results: list[InviteResult] = []
