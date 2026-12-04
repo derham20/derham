@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { format } from "date-fns";
 import {
   ArrowCounterClockwiseIcon,
@@ -13,6 +14,7 @@ import {
   TableRow,
   TableCell,
 } from "@/components/base/table/table";
+import { Pagination } from "@/components/base/pagination/pagination";
 import { useContractVersions } from "@/actions/hooks/use-contracts";
 import type { ContractVersionEntry } from "@/actions/contracts";
 
@@ -36,6 +38,8 @@ function DiffBadge({ diff }: { diff: ContractVersionEntry["diff_summary"] }) {
   );
 }
 
+const PAGE_SIZE = 10;
+
 interface ContractVersionsProps {
   contractId: string;
   // Set when an Activity entry's "v{N}" link is clicked (#47 follow-up) —
@@ -46,6 +50,18 @@ interface ContractVersionsProps {
 
 export function ContractVersions({ contractId, highlightedVersion }: ContractVersionsProps) {
   const { data: versions, isLoading, error, refetch } = useContractVersions(contractId);
+
+  // A jump from Activity ("v{N}") opens the page holding that version, so the
+  // parent's scrollIntoView finds its anchor. Render-time, no effect.
+  const [page, setPage] = useState(1);
+  const [jumpedTo, setJumpedTo] = useState<number | null>(null);
+  if ((highlightedVersion ?? null) !== jumpedTo) {
+    setJumpedTo(highlightedVersion ?? null);
+    const i = versions?.findIndex((v) => v.version === highlightedVersion) ?? -1;
+    if (i >= 0) setPage(Math.floor(i / PAGE_SIZE) + 1);
+  }
+  const totalPages = Math.max(1, Math.ceil((versions?.length ?? 0) / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
 
   return (
     <div className="p-6 border rounded-xl shadow-island bg-card">
@@ -90,7 +106,7 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
             <TableColumn>Author</TableColumn>
             <TableColumn>When</TableColumn>
           </TableHeader>
-          <TableBody items={versions}>
+          <TableBody items={versions.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)}>
             {(entry) => (
               <TableRow
                 id={entry.id}
@@ -124,6 +140,16 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
             )}
           </TableBody>
         </Table>
+      )}
+
+      {!isLoading && !error && !!versions?.length && (
+        <Pagination
+          page={current}
+          totalPages={totalPages}
+          onChange={setPage}
+          aria-label="Version pages"
+          className="mt-4"
+        />
       )}
     </div>
   );

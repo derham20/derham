@@ -2,19 +2,15 @@ import { useHeader } from "@/stores/header";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { CircleNotchIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
-import { useInfiniteContracts } from "@/actions/hooks/use-contracts";
 import { ContractStatus } from "@/actions/contracts";
 import { getStatusLabel, isTreated, STATUS_CHIP } from "@/lib/contract-status";
 import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { useAllContracts } from "@/actions/hooks/use-dashboard-insights";
 import {
   Table,
   TableHeader,
@@ -29,6 +25,8 @@ export const Route = createFileRoute("/(app)/contracts/" as any)({
   component: RouteComponent,
 });
 
+const PAGE_SIZE = 10;
+
 type ProcessingStep = "all" | "pending" | "completed" | "discarded";
 type TreatmentFilter = "all" | "treated" | "untreated";
 
@@ -39,20 +37,12 @@ function RouteComponent() {
   const [processingStep, setProcessingStep] = useState<ProcessingStep>("all");
   const [treatmentFilter, setTreatmentFilter] = useState<TreatmentFilter>("all");
 
-  const {
-    data,
-    isLoading,
-    error,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    refetch,
-  } = useInfiniteContracts();
+  // Every contract of the org, so filters and pages cover all of them, not just a loaded slice.
+  const { data, isLoading, error, refetch } = useAllContracts();
 
   const navigate = useNavigate();
 
-  // Flatten all pages into a single array
-  const contracts = data?.pages.flat() || [];
+  const contracts = data ?? [];
 
   const filteredContracts = contracts.filter((contract) => {
     const matchesSearch = contract.file_name
@@ -87,19 +77,30 @@ function RouteComponent() {
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
 
+  // Back to page 1 whenever a filter changes (render-time reset, no effect).
+  const [page, setPage] = useState(1);
+  const filterKey = [searchQuery, dateFilter, processingStep, treatmentFilter].join("|");
+  const [pageFilterKey, setPageFilterKey] = useState(filterKey);
+  if (pageFilterKey !== filterKey) {
+    setPageFilterKey(filterKey);
+    setPage(1);
+  }
+  const totalPages = Math.max(1, Math.ceil(sortedContracts.length / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+  const offset = (current - 1) * PAGE_SIZE;
+  const pageRows = sortedContracts.slice(offset, offset + PAGE_SIZE);
+
   return (
     <div className="space-y-4">
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search contracts..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchField
+          aria-label="Search contracts"
+          placeholder="Search contracts…"
+          value={searchQuery}
+          onChange={setSearchQuery}
+          className="flex-1"
+        />
         <Input
           type="date"
           value={dateFilter}
@@ -107,31 +108,33 @@ function RouteComponent() {
           className="w-full sm:w-auto"
         />
         <Select
-          value={processingStep}
-          onValueChange={(value) => setProcessingStep(value as ProcessingStep)}
+          aria-label="Processing step"
+          selectedKey={processingStep}
+          onSelectionChange={(key) => {
+            const value = String(key);
+            setProcessingStep(value as ProcessingStep);
+          }}
+          placeholder="Processing step"
+          className="w-full sm:w-[180px]"
         >
-          <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder="Processing step" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All steps</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="discarded">Discarded</SelectItem>
-          </SelectContent>
+          <SelectItem id="all">All steps</SelectItem>
+          <SelectItem id="pending">Pending</SelectItem>
+          <SelectItem id="completed">Completed</SelectItem>
+          <SelectItem id="discarded">Discarded</SelectItem>
         </Select>
         <Select
-          value={treatmentFilter}
-          onValueChange={(value) => setTreatmentFilter(value as TreatmentFilter)}
+          aria-label="Treatment"
+          selectedKey={treatmentFilter}
+          onSelectionChange={(key) => {
+            const value = String(key);
+            setTreatmentFilter(value as TreatmentFilter);
+          }}
+          placeholder="Treatment"
+          className="w-full sm:w-[160px]"
         >
-          <SelectTrigger className="w-full sm:w-[160px]">
-            <SelectValue placeholder="Treatment" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Treated & untreated</SelectItem>
-            <SelectItem value="treated">Treated</SelectItem>
-            <SelectItem value="untreated">Untreated</SelectItem>
-          </SelectContent>
+          <SelectItem id="all">Treated & untreated</SelectItem>
+          <SelectItem id="treated">Treated</SelectItem>
+          <SelectItem id="untreated">Untreated</SelectItem>
         </Select>
       </div>
       {/* Table */}
@@ -163,7 +166,7 @@ function RouteComponent() {
               <TableColumn>Version</TableColumn>
             </TableHeader>
             <TableBody
-              items={sortedContracts.map((contract, index) => ({ contract, index }))}
+              items={pageRows.map((contract, index) => ({ contract, index: offset + index }))}
               renderEmptyState={() => (
                 <p className="py-12 text-center text-sm text-muted-foreground">
                   No contracts found matching your filters.
@@ -199,24 +202,8 @@ function RouteComponent() {
         )}
       </div>
 
-      {/* Load More Button */}
-      {hasNextPage && (
-        <div className="flex justify-center mt-6">
-          <Button
-            onClick={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
-            variant="outline"
-          >
-            {isFetchingNextPage ? (
-              <>
-                <CircleNotchIcon className="size-4 mr-2 animate-spin" />
-                Loading...
-              </>
-            ) : (
-              "Load More"
-            )}
-          </Button>
-        </div>
+      {!isLoading && !error && (
+        <Pagination page={current} totalPages={totalPages} onChange={setPage} aria-label="Contracts pages" />
       )}
     </div>
   );

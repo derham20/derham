@@ -13,15 +13,15 @@ import {
   COMPLIANCE_TIPS,
 } from "@/lib/processing-steps";
 import ContractProcessingStage from "@/components/upload/contract-processing-stage";
-import { ArrowCounterClockwiseIcon, ChatCircleTextIcon, CircleNotchIcon, FileTextIcon, ListBulletsIcon, MagnifyingGlassIcon, MagnifyingGlassPlusIcon, ShieldCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, ChatCircleTextIcon, CircleNotchIcon, FileTextIcon, ListBulletsIcon, MagnifyingGlassPlusIcon, ShieldCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Tabs, useTabs, TabContent } from "@/components/ui/tabs";
+import { SearchField } from "@/components/base/search-field/search-field";
 import { CollabTextEditor, type CollabEditorHandle } from "@/components/editor/collab-text-editor";
 import { MetadataForm } from "@/components/editor/metadata-form";
 import { ClauseSuggestions } from "@/components/editor/clause-suggestions";
 import { TemplateDialog } from "@/components/editor/template-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AnimatePresence, motion } from "motion/react";
 import type { ClauseSuggestion } from "@/lib/mocks";
 import { getTemplateContent } from "@/lib/mocks";
@@ -513,15 +513,13 @@ function RouteComponent() {
                 Extracted Clauses
               </h3>
               {!!contract.clauses?.length && (
-                <div className="relative w-full sm:w-64">
-                  <MagnifyingGlassIcon className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                  <Input
-                    placeholder="Search clauses..."
-                    value={clauseSearch}
-                    onChange={(e) => setClauseSearch(e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
+                <SearchField
+                  aria-label="Search clauses"
+                  placeholder="Search clauses…"
+                  value={clauseSearch}
+                  onChange={setClauseSearch}
+                  className="w-full sm:w-64"
+                />
               )}
             </div>
             {(() => {

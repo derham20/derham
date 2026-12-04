@@ -18,6 +18,7 @@ import {
   TableRow,
   TableCell,
 } from "@/components/base/table/table";
+import { Pagination } from "@/components/base/pagination/pagination";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,6 +43,8 @@ const STATUS_STYLES: Record<string, string> = {
   disconnected: "bg-muted text-muted-foreground",
   error: "bg-destructive/10 text-destructive",
 };
+
+const LOG_PAGE_SIZE = 10;
 
 const LOG_STATUS_CHIP: Record<string, ChipColor> = {
   success: "lime",
@@ -203,6 +206,7 @@ function HubspotCard({ integration, isAdmin }: { integration?: Integration; isAd
 
 function SyncLogTable() {
   const { data: logs, isLoading, error, refetch } = useIntegrationLogs();
+  const [page, setPage] = useState(1);
 
   if (isLoading) {
     return (
@@ -230,33 +234,45 @@ function SyncLogTable() {
     return <p className="text-sm text-muted-foreground py-4">No delivery attempts yet.</p>;
   }
 
+  const totalPages = Math.max(1, Math.ceil(logs.length / LOG_PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+
   return (
-    <Table aria-label="Delivery log" size="sm">
-      <TableHeader>
-        <TableColumn isRowHeader>Provider</TableColumn>
-        <TableColumn>Event</TableColumn>
-        <TableColumn>Status</TableColumn>
-        <TableColumn>Attempt</TableColumn>
-        <TableColumn>When</TableColumn>
-      </TableHeader>
-      <TableBody items={logs}>
-        {(entry) => (
-          <TableRow id={entry.id}>
-            <TableCell className="capitalize">{entry.provider}</TableCell>
-            <TableCell>{entry.event_type}</TableCell>
-            <TableCell>
-              <Chip color={LOG_STATUS_CHIP[entry.status] ?? "gray"} className="capitalize">
-                {entry.status}
-              </Chip>
-            </TableCell>
-            <TableCell className="tabular-nums text-muted-foreground">{entry.attempt}</TableCell>
-            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-              {format(new Date(entry.created_at), "MMM d, h:mm a")}
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+    <>
+      <Table aria-label="Delivery log" size="sm">
+        <TableHeader>
+          <TableColumn isRowHeader>Provider</TableColumn>
+          <TableColumn>Event</TableColumn>
+          <TableColumn>Status</TableColumn>
+          <TableColumn>Attempt</TableColumn>
+          <TableColumn>When</TableColumn>
+        </TableHeader>
+        <TableBody items={logs.slice((current - 1) * LOG_PAGE_SIZE, current * LOG_PAGE_SIZE)}>
+          {(entry) => (
+            <TableRow id={entry.id}>
+              <TableCell className="capitalize">{entry.provider}</TableCell>
+              <TableCell>{entry.event_type}</TableCell>
+              <TableCell>
+                <Chip color={LOG_STATUS_CHIP[entry.status] ?? "gray"} className="capitalize">
+                  {entry.status}
+                </Chip>
+              </TableCell>
+              <TableCell className="tabular-nums text-muted-foreground">{entry.attempt}</TableCell>
+              <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                {format(new Date(entry.created_at), "MMM d, h:mm a")}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      <Pagination
+        page={current}
+        totalPages={totalPages}
+        onChange={setPage}
+        aria-label="Delivery log pages"
+        className="mt-4"
+      />
+    </>
   );
 }
 
