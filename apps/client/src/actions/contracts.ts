@@ -1,3 +1,4 @@
+import { api, query } from "./api";
 import { jobsActions, runMockJob, type JobUpdate } from "./jobs";
 import {
   findContract,
@@ -8,7 +9,6 @@ import {
   newId,
   now,
   pending,
-  removeWhere,
   SAMPLE_CONTENT,
 } from "./mock-data";
 
@@ -254,6 +254,8 @@ export interface DashboardStats {
   completedContracts: number;
   discardedContracts: number;
   untreatedContracts: number;
+  // Contracts the current user created (profile page).
+  myContracts: number;
 }
 
 export interface DiffSummary {
@@ -278,14 +280,7 @@ export const contractActions = {
   async listContracts(
     params?: ContractsListParams
   ): Promise<ContractDocument[]> {
-    const key = (params?.sort_by ?? "created_at") as keyof ContractDocument;
-    const dir = params?.sort_order === "asc" ? 1 : -1;
-    const skip = params?.skip ?? 0;
-    const list = mockContracts
-      .filter((c) => !params?.status || c.status === params.status)
-      .sort((a, b) => String(a[key] ?? "").localeCompare(String(b[key] ?? "")) * dir)
-      .slice(skip, skip + (params?.limit ?? 1000));
-    return mock(list);
+    return api.get<ContractDocument[]>(`/contracts${query(params)}`);
   },
 
   async getContract(id: string): Promise<ContractDocument> {
@@ -338,7 +333,7 @@ export const contractActions = {
     fileName: string,
     category?: string
   ): Promise<ContractDocument> {
-    return createMockContract(fileName, content, category);
+    return api.post<ContractDocument>("/contract/content", { content, file_name: fileName, category });
   },
 
   async updateContractStatus(
@@ -420,8 +415,7 @@ export const contractActions = {
   },
 
   async deleteContract(id: string): Promise<{ message: string }> {
-    removeWhere(mockContracts, (c) => c._id === id);
-    return mock({ message: "Contract deleted" });
+    return api.delete<{ message: string }>(`/contract/${id}`);
   },
 
   async startExtraction(id: string): Promise<{ job_id: string }> {
@@ -474,37 +468,8 @@ export const contractActions = {
     return mock({ job_id: newId("job") });
   },
 
-  // Get dashboard statistics
+  // Counted in SQL by the backend (FR-PIPE-08 "untreated" = not both stages done).
   async getDashboardStats(): Promise<DashboardStats> {
-    const contracts = await this.listContracts({ limit: 1000 });
-
-    const totalContracts = contracts.length;
-    const pendingContracts = contracts.filter(
-      (c) =>
-        c.status === ContractStatus.UNDER_REVIEW ||
-        c.status === ContractStatus.DRAFT
-    ).length;
-    const completedContracts = contracts.filter(
-      (c) =>
-        c.status === ContractStatus.APPROVED ||
-        c.status === ContractStatus.SIGNED
-    ).length;
-    const discardedContracts = contracts.filter(
-      (c) => c.status === ContractStatus.REJECTED
-    ).length;
-    // FR-PIPE-08: derived from the real per-stage state, not a null check
-    // (kept inline — lib/contract-status.ts's isTreated already imports
-    // ContractDocument from this file, so importing back would cycle).
-    const untreatedContracts = contracts.filter(
-      (c) => !(c.extraction?.status === "done" && c.compliance?.status === "done")
-    ).length;
-
-    return {
-      totalContracts,
-      pendingContracts,
-      completedContracts,
-      discardedContracts,
-      untreatedContracts,
-    };
+    return api.get<DashboardStats>("/contracts/stats");
   },
 };

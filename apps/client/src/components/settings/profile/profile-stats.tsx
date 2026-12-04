@@ -8,16 +8,11 @@ import { currentUserQueryOptions } from "@/routes/(app)/route";
 export function ProfileStats() {
   const { data: user } = useQuery(currentUserQueryOptions);
 
-  // Same "fetch the org's contracts, count client-side" pattern as
-  // getDashboardStats (actions/contracts.ts) — there's no dedicated
-  // stats endpoint yet.
-  const { data: contracts, isLoading: contractsLoading } = useQuery({
-    queryKey: ["contracts", "mine-stat"],
-    queryFn: () => contractActions.listContracts({ limit: 1000 }),
+  const { data: contractStats, isLoading: contractsLoading } = useQuery({
+    queryKey: ["contracts", "stats"],
+    queryFn: () => contractActions.getDashboardStats(),
   });
-  const contractsManaged = contracts?.filter(
-    (c) => c.created_by === user?.id
-  ).length;
+  const contractsManaged = contractStats?.myContracts;
 
   const { data: policies, isLoading: policiesLoading } = usePolicies(
     { status: PolicyStatus.ACTIVE, created_by: user?.email },
