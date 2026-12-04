@@ -13,18 +13,20 @@ const ConfirmDialog = ({
   description,
   handleConfirm,
   destructive,
+  confirmLabel = "Confirm",
 }: {
   isOpen: boolean;
   title: string;
-  description: string;
+  description: React.ReactNode;
   handleConfirm: (value: boolean) => void;
   destructive?: boolean;
+  confirmLabel?: string;
 }) => {
   return (
     <Dialog
       open={isOpen}
       onOpenChange={(open) => {
-        // Esc or an overlay click means Cancel (DESIGN.md G-6).
+        // Escape or a click outside means "no", never "yes".
         if (!open) {
           handleConfirm(false);
         }
@@ -32,7 +34,7 @@ const ConfirmDialog = ({
     >
       <DialogContent className="max-w-md!">
         <DialogTitle>{title}</DialogTitle>
-        <p className="text-muted-foreground">{description}</p>
+        <div className="text-sm text-muted-foreground">{description}</div>
         <DialogFooter>
           <Button variant="outline" onClick={() => handleConfirm(false)}>
             Cancel
@@ -41,13 +43,20 @@ const ConfirmDialog = ({
             variant={destructive ? "destructive" : "default"}
             onClick={() => handleConfirm(true)}
           >
-            Confirm
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
+
+interface ConfirmOverrides {
+  title?: string;
+  description?: React.ReactNode;
+  destructive?: boolean;
+  confirmLabel?: string;
+}
 
 export const useConfirm = ({
   title,
@@ -59,12 +68,15 @@ export const useConfirm = ({
   destructive?: boolean;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  // Per-call wording, e.g. a warning that lists what's at stake.
+  const [overrides, setOverrides] = useState<ConfirmOverrides>({});
 
   const promiseRef = useRef<
     ((value: boolean | PromiseLike<boolean>) => void) | null
   >(null);
 
-  const confirm = () => {
+  const confirm = (next: ConfirmOverrides = {}) => {
+    setOverrides(next);
     setIsOpen(true);
     return new Promise((resolve) => {
       promiseRef.current = resolve;
@@ -85,9 +97,10 @@ export const useConfirm = ({
       <ConfirmDialog
         isOpen={isOpen}
         handleConfirm={handleConfirm}
-        title={title}
-        description={description}
-        destructive={destructive}
+        title={overrides.title ?? title}
+        description={overrides.description ?? description}
+        destructive={overrides.destructive ?? destructive}
+        confirmLabel={overrides.confirmLabel}
       />
     ),
     confirm,

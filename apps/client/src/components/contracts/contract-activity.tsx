@@ -47,7 +47,7 @@ export function ContractActivity({ contractId, onViewVersion }: ContractActivity
     <div className="p-6 border rounded-xl shadow-island bg-card">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
-          <PulseIcon className="size-5 text-primary" />
+          <PulseIcon className="size-5 text-orange-700" />
           Activity
         </h3>
         <Button
@@ -85,7 +85,7 @@ export function ContractActivity({ contractId, onViewVersion }: ContractActivity
                 {version !== null && onViewVersion && (
                   <button
                     onClick={() => onViewVersion(version)}
-                    className="flex items-center gap-1 text-xs text-primary hover:underline"
+                    className="flex items-center gap-1 text-xs text-orange-700 hover:underline"
                   >
                     <ClockCounterClockwiseIcon className="size-3.5" />
                     v{version}

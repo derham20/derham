@@ -251,6 +251,12 @@ export const contractActions = {
     return api.get<ContractDocument>(`/contract/${id}`);
   },
 
+  // The uploaded original (PDF, image, DOCX, text), as stored. Contracts
+  // written in the app have none. Backend endpoint requested in an issue.
+  async getOriginalFile(id: string): Promise<Blob> {
+    return api.blob(`/contract/${id}/file`);
+  },
+
   async getTreatmentStatus(id: string): Promise<TreatmentStatus> {
     return api.get<TreatmentStatus>(`/contract/${id}/treatment-status`);
   },

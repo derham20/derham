@@ -289,3 +289,15 @@ export function useUpdateClause() {
     },
   });
 }
+
+/** The uploaded original file. Never retried: a 404 just means there is none to show. */
+export function useOriginalFile(id: string) {
+  return useQuery({
+    queryKey: [...contractKeys.detail(id), "original-file"],
+    queryFn: () => contractActions.getOriginalFile(id),
+    enabled: !!id,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
