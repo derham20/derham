@@ -29,18 +29,20 @@ import { cx, sortCx } from "@/utils/cx";
 type ChipVariant = "bold" | "subtle" | "caption";
 export type ChipColor = "orange" | "lime" | "rose" | "yellow" | "cyan" | "blue" | "purple" | "neutral" | "gray" | "soft";
 
-/** Background and text pair per colour, shared with Tag Group's tags. */
+/** Background and text pair per colour, shared with Tag Group's tags.
+ *  Derham recipe (DESIGN.md "Status and semantic colors"): a -500/10 tint with
+ *  -700 text, which passes AA on every tint (-600 fails for amber/green/orange). */
 export const CHIP_COLORS: Record<ChipColor, string> = {
-  orange: "bg-status-orange-background text-status-orange-text",
-  lime: "bg-status-lime-background text-status-lime-text",
-  rose: "bg-status-rose-background text-status-rose-text",
-  yellow: "bg-status-yellow-background text-status-yellow-text",
-  cyan: "bg-status-cyan-background text-status-cyan-text",
-  blue: "bg-status-blue-background text-status-blue-text",
-  purple: "bg-status-purple-background text-status-purple-text",
-  neutral: "bg-background-tertiary-default text-text-secondary",
-  gray: "bg-background-secondary-default text-text-primary",
-  soft: "bg-background-secondary-default text-text-secondary",
+  orange: "bg-orange-500/10 text-orange-700",
+  lime: "bg-green-500/10 text-green-700",
+  rose: "bg-red-500/10 text-red-700",
+  yellow: "bg-amber-500/10 text-amber-700",
+  cyan: "bg-cyan-500/10 text-cyan-700",
+  blue: "bg-blue-500/10 text-blue-700",
+  purple: "bg-purple-500/10 text-purple-700",
+  neutral: "bg-muted text-foreground",
+  gray: "bg-muted text-foreground",
+  soft: "bg-muted text-muted-foreground",
 };
 
 export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
@@ -50,11 +52,12 @@ export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const styles = sortCx({
-  base: "inline-flex items-center justify-center rounded-md px-1.5 whitespace-nowrap transition-[padding,font-size] duration-200 ease",
+  // DESIGN.md chip: a tinted pill, text-xs font-medium, 4px × 10px.
+  base: "inline-flex items-center justify-center rounded-full px-2.5 whitespace-nowrap text-xs font-medium",
   variant: {
-    bold: "py-0.5 text-body-medium",
-    subtle: "py-1 text-body-medium",
-    caption: "py-1 text-caption-1-medium",
+    bold: "py-1",
+    subtle: "py-1",
+    caption: "py-1",
   },
   color: CHIP_COLORS,
 });

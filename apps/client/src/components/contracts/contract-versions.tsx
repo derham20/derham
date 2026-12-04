@@ -5,6 +5,14 @@ import {
   HashIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@/components/base/table/table";
 import { useContractVersions } from "@/actions/hooks/use-contracts";
 import type { ContractVersionEntry } from "@/actions/contracts";
 
@@ -73,51 +81,49 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
       )}
 
       {!isLoading && !error && !!versions?.length && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-muted/60">
-                <th className="p-4 text-left font-semibold">Version</th>
-                <th className="p-4 text-left font-semibold">Change</th>
-                <th className="p-4 text-left font-semibold">Diff</th>
-                <th className="p-4 text-left font-semibold">Content hash</th>
-                <th className="p-4 text-left font-semibold">Author</th>
-                <th className="p-4 text-left font-semibold">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {versions.map((entry) => (
-                <tr
-                  key={entry.id}
-                  id={`version-${entry.version}`}
-                  className={`border-t transition-colors ${
-                    entry.version === highlightedVersion
-                      ? "border-primary bg-primary/5 ring-2 ring-primary/40 ring-inset"
-                      : "border-border/50"
-                  }`}
-                >
-                  <td className="p-4 font-medium">v{entry.version}</td>
-                  <td className="p-4">{describeChange(entry)}</td>
-                  <td className="p-4">
-                    <DiffBadge diff={entry.diff_summary} />
-                  </td>
-                  <td className="p-4 text-muted-foreground font-mono text-xs">
-                    <span className="inline-flex items-center gap-1" title={entry.content_hash}>
-                      <HashIcon className="size-3" />
-                      {entry.content_hash.slice(0, 10)}
-                    </span>
-                  </td>
-                  <td className="p-4 text-muted-foreground font-mono text-xs">
-                    {entry.author_id.slice(0, 8)}
-                  </td>
-                  <td className="p-4 text-muted-foreground text-xs">
-                    {format(new Date(entry.created_at), "MMM d, h:mm a")}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table aria-label="Version history">
+          <TableHeader>
+            <TableColumn isRowHeader>Version</TableColumn>
+            <TableColumn>Change</TableColumn>
+            <TableColumn>Diff</TableColumn>
+            <TableColumn>Content hash</TableColumn>
+            <TableColumn>Author</TableColumn>
+            <TableColumn>When</TableColumn>
+          </TableHeader>
+          <TableBody items={versions}>
+            {(entry) => (
+              <TableRow
+                id={entry.id}
+                className={
+                  entry.version === highlightedVersion
+                    ? "bg-primary/5 ring-2 ring-inset ring-primary/40"
+                    : undefined
+                }
+              >
+                <TableCell className="font-medium tabular-nums">
+                  {/* Scroll anchor for contracts.$id (?version=): React Aria keeps row ids as keys. */}
+                  <span id={`version-${entry.version}`}>v{entry.version}</span>
+                </TableCell>
+                <TableCell>{describeChange(entry)}</TableCell>
+                <TableCell>
+                  <DiffBadge diff={entry.diff_summary} />
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1" title={entry.content_hash}>
+                    <HashIcon className="size-3" />
+                    {entry.content_hash.slice(0, 10)}
+                  </span>
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {entry.author_id.slice(0, 8)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  {format(new Date(entry.created_at), "MMM d, h:mm a")}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       )}
     </div>
   );

@@ -13,43 +13,41 @@
   }
 }
 
-/* Table primitive (components/base/table): React Aria cells, styled via .bui-table. */
+/* Table primitive (components/base/table): React Aria cells, styled via .bui-table,
+ * adapted to DESIGN.md: header row bg-muted/60 with text-sm font-medium ink, 16px
+ * cells, row hover bg-muted/50, separators between rows only. Size sm (dashboard)
+ * keeps the compact 12px/8px rhythm. */
 .bui-table {
-  @apply w-full border-collapse text-start;
+  @apply w-full border-collapse text-start text-sm;
 }
-/* Header background + border-y live on the cells: with border-collapse the
- * browser doesn't paint backgrounds/borders set on the <thead> row group.
- * Backgrounds/borders are set with explicit CSS (theme vars) rather than
- * @apply, which drops border-width/bg on these row-group cells. */
 .bui-table th {
-  @apply px-3 py-2.5 text-start align-middle text-body-medium text-text-tertiary whitespace-nowrap outline-none;
-  background-color: var(--color-background-secondary-default);
-  border-top: 1px solid var(--color-separator-border);
-  border-bottom: 1px solid var(--color-separator-border);
-  transition: padding 200ms ease, font-size 200ms ease;
+  @apply p-4 text-start align-middle text-sm font-medium whitespace-nowrap text-foreground outline-none;
+  background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+  border-bottom: 1px solid var(--border);
 }
 .bui-table td {
-  @apply px-3 py-2.5 align-middle text-body-medium text-text-primary outline-none;
-  transition: padding 200ms ease, font-size 200ms ease;
+  @apply p-4 align-middle outline-none;
 }
-/* Separators sit *between* rows only: the trailing row's boundary is drawn by
- * whatever follows the table (the container's bottom edge, or the pagination
- * footer's own border-top), so a filtered-down table never doubles up lines. */
 .bui-table tbody tr:not(:last-child) {
-  border-bottom: 1px solid var(--color-separator-border);
+  border-bottom: 1px solid var(--border);
 }
 .bui-table tbody tr {
   @apply transition-colors duration-150;
 }
+.bui-table tbody tr[data-href],
+.bui-table tbody tr[data-hovered] {
+  @apply cursor-pointer;
+}
+.bui-table tbody tr[data-hovered] {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+}
 .bui-table tbody tr[data-focus-visible] {
-  @apply ring-2 ring-inset ring-border-focus-ring;
+  @apply ring-2 ring-inset ring-ring;
 }
 .bui-table.bui-table-sm th,
 .bui-table.bui-table-sm td {
-  @apply px-2.5 py-1.5 text-body-2-medium;
+  @apply px-3 py-2;
 }
-
-/* Agent Thinking (components/application/agent-thinking): the agent thinking state
 
 @keyframes bui-progress-sweep {
   from {

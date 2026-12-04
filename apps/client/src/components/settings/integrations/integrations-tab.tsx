@@ -9,6 +9,15 @@ import {
   WebhooksLogoIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import {
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@/components/base/table/table";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,10 +43,10 @@ const STATUS_STYLES: Record<string, string> = {
   error: "bg-destructive/10 text-destructive",
 };
 
-const LOG_STATUS_STYLES: Record<string, string> = {
-  success: "bg-green-500/10 text-green-700",
-  retrying: "bg-amber-500/10 text-amber-700",
-  failed: "bg-destructive/10 text-destructive",
+const LOG_STATUS_CHIP: Record<string, ChipColor> = {
+  success: "lime",
+  retrying: "yellow",
+  failed: "rose",
 };
 
 function StatusPill({ status }: { status: string }) {
@@ -222,36 +231,32 @@ function SyncLogTable() {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-muted/60">
-            <th className="p-3 text-left font-semibold">Provider</th>
-            <th className="p-3 text-left font-semibold">Event</th>
-            <th className="p-3 text-left font-semibold">Status</th>
-            <th className="p-3 text-left font-semibold">Attempt</th>
-            <th className="p-3 text-left font-semibold">When</th>
-          </tr>
-        </thead>
-        <tbody>
-          {logs.map((entry) => (
-            <tr key={entry.id} className="border-t border-border/50">
-              <td className="p-3 capitalize">{entry.provider}</td>
-              <td className="p-3">{entry.event_type}</td>
-              <td className="p-3">
-                <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${LOG_STATUS_STYLES[entry.status]}`}>
-                  {entry.status}
-                </span>
-              </td>
-              <td className="p-3 text-muted-foreground">{entry.attempt}</td>
-              <td className="p-3 text-muted-foreground text-xs">
-                {format(new Date(entry.created_at), "MMM d, h:mm a")}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table aria-label="Delivery log" size="sm">
+      <TableHeader>
+        <TableColumn isRowHeader>Provider</TableColumn>
+        <TableColumn>Event</TableColumn>
+        <TableColumn>Status</TableColumn>
+        <TableColumn>Attempt</TableColumn>
+        <TableColumn>When</TableColumn>
+      </TableHeader>
+      <TableBody items={logs}>
+        {(entry) => (
+          <TableRow id={entry.id}>
+            <TableCell className="capitalize">{entry.provider}</TableCell>
+            <TableCell>{entry.event_type}</TableCell>
+            <TableCell>
+              <Chip color={LOG_STATUS_CHIP[entry.status] ?? "gray"} className="capitalize">
+                {entry.status}
+              </Chip>
+            </TableCell>
+            <TableCell className="tabular-nums text-muted-foreground">{entry.attempt}</TableCell>
+            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+              {format(new Date(entry.created_at), "MMM d, h:mm a")}
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
   );
 }
 

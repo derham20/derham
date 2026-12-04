@@ -13,13 +13,13 @@ import {
 } from "@/components/base/table/table";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { Pagination } from "@/components/base/pagination/pagination";
-import { ContractStatus, Severity, type ContractDocument } from "@/actions/contracts";
+import { Severity, type ContractDocument } from "@/actions/contracts";
 import {
   hasProcessingIssue,
   worstSeverity,
   type DashboardInsights,
 } from "@/actions/hooks/use-dashboard-insights";
-import { getStatusLabel } from "@/lib/contract-status";
+import { getStatusLabel, STATUS_CHIP } from "@/lib/contract-status";
 import type { AttentionTab } from "./kpi-row";
 
 const PAGE_SIZE = 8;
@@ -51,14 +51,6 @@ const SEVERITY_CHIP: Record<Severity, { color: ChipColor; label: string }> = {
   [Severity.INFO]: { color: "gray", label: "Info" },
 };
 
-const STATUS_CHIP: Record<ContractStatus, ChipColor> = {
-  [ContractStatus.DRAFT]: "gray",
-  [ContractStatus.UNDER_REVIEW]: "blue",
-  [ContractStatus.APPROVED]: "lime",
-  [ContractStatus.SIGNED]: "lime",
-  [ContractStatus.REJECTED]: "rose",
-  [ContractStatus.PROCESSING_FAILED]: "orange",
-};
 
 /** The one signal that explains why a row matters: a pipeline problem, else the worst finding. */
 function Signal({ contract }: { contract: ContractDocument }) {
@@ -113,7 +105,6 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
         {(c) => (
           <TableRow
             id={c._id}
-            className="cursor-pointer hover:bg-muted/40"
             onAction={() => navigate({ to: "/contracts/$id", params: { id: c._id } })}
           >
             <TableCell>
