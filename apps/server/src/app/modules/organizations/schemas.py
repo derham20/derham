@@ -13,6 +13,8 @@ class OrganizationOut(BaseModel):
     id: str
     name: str
     role: OrgRole
+    # Path of the organisation's picture on this API (changes with each new picture); None: no picture.
+    avatar_url: str | None = None
 
 
 class InviteIn(BaseModel):

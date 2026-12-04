@@ -1,6 +1,7 @@
 CREATE TABLE organizations (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name       TEXT NOT NULL,
+    avatar_key TEXT,  -- the organisation's picture in file storage; NULL: none (the UI shows its initial)
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

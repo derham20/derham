@@ -1,9 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Response, UploadFile
 
 from app.api.dependencies import CurrentUser, DbConn, Member, Owner
+from app.core.errors import AppError
 from app.modules.organizations.emails import send_invite_emails
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.schemas import (
@@ -15,7 +16,7 @@ from app.modules.organizations.schemas import (
     PendingInviteOut,
     RoleUpdate,
 )
-from app.modules.organizations.service import OrganizationService
+from app.modules.organizations.service import MAX_AVATAR_BYTES, OrganizationService
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
@@ -29,7 +30,27 @@ Service = Annotated[OrganizationService, Depends(get_org_service)]
 
 @router.get("/me")
 async def get_my_org(user: CurrentUser, service: Service) -> OrganizationOut:
-    return service.get_my_org(user)
+    return await service.get_my_org(user)
+
+
+@router.get("/me/avatar")
+async def get_avatar(user: Member, service: Service) -> Response:
+    data, content_type = await service.get_avatar(user)
+    # The URL carries the picture's version (?v=), so a new picture is a new URL: cache this one for good.
+    return Response(data, media_type=content_type, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@router.put("/me/avatar")
+async def set_avatar(file: Annotated[UploadFile, File()], user: Owner, service: Service) -> OrganizationOut:
+    data = await file.read(MAX_AVATAR_BYTES + 1)
+    if len(data) > MAX_AVATAR_BYTES:
+        raise AppError(413, "The picture is too large (max 2 MB)")
+    return await service.set_avatar(user, data)
+
+
+@router.delete("/me/avatar")
+async def remove_avatar(user: Owner, service: Service) -> OrganizationOut:
+    return await service.remove_avatar(user)
 
 
 @router.post("", status_code=201)

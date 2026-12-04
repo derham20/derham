@@ -49,7 +49,7 @@ export const mockUser: User = {
   created_at: daysAgo(90),
 };
 
-export const mockOrg: Organization = { id: "org-1", name: "Derham Demo", role: "owner" };
+export const mockOrg: Organization = { id: "org-1", name: "Derham Demo", role: "owner", avatar_url: null };
 
 export const mockFindings: ComplianceFinding[] = [
   {

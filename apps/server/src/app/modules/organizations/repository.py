@@ -14,6 +14,12 @@ class OrganizationRepository:
     async def create_org(self, name: str) -> models.Organization | None:
         return await self.q.create_organization(name=name)
 
+    async def get_org(self, org_id: UUID) -> models.Organization | None:
+        return await self.q.get_organization(id=org_id)
+
+    async def set_avatar(self, org_id: UUID, key: str | None) -> None:
+        await self.q.set_organization_avatar(id=org_id, avatar_key=key)
+
     async def add_member(self, user_id: UUID, org_id: UUID, role: str) -> None:
         await self.q.create_membership(user_id=user_id, org_id=org_id, role=role)
 

@@ -44,3 +44,9 @@ ORDER BY i.created_at;
 
 -- name: DeletePendingInvite :one
 DELETE FROM invites WHERE id = $1 AND org_id = $2 AND accepted_at IS NULL RETURNING *;
+
+-- name: GetOrganization :one
+SELECT * FROM organizations WHERE id = $1;
+
+-- name: SetOrganizationAvatar :exec
+UPDATE organizations SET avatar_key = $2 WHERE id = $1;

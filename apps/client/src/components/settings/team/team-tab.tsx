@@ -19,6 +19,7 @@ import { extractErrorMessage } from "@/actions/api";
 import { ListSkeleton } from "@/components/base/skeleton/presets";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { parseEmails, summarizeInvites } from "@/lib/invites";
+import { OrgAvatar } from "./org-avatar";
 
 const ROLE_LABELS: Record<OrgRole, string> = {
   owner: "Owner",
@@ -225,12 +226,14 @@ export function TeamTab() {
     <div className="space-y-6">
       <div className="p-6 border rounded-xl shadow-island bg-card">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <UsersIcon className="size-5" />
-            <h3 className="text-lg font-semibold">
-              {org?.name || "Team Members"}
-            </h3>
-          </div>
+          {org ? (
+            <OrgAvatar org={org} canEdit={isOwner} />
+          ) : (
+            <div className="flex items-center gap-3">
+              <UsersIcon className="size-5" />
+              <h3 className="text-lg font-semibold">Team Members</h3>
+            </div>
+          )}
           {isOwner && <InviteDialog onInvited={invalidate} />}
         </div>
 

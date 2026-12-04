@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, BASE_URL } from "./api";
 
 export type OrgRole = "owner" | "legal" | "member";
 
@@ -6,6 +6,13 @@ export interface Organization {
   id: string;
   name: string;
   role: OrgRole;
+  /** Path of the org's picture on the API (versioned, so it changes with each picture); null: none. */
+  avatar_url: string | null;
+}
+
+/** The org picture's full address, for an <img>; undefined when there's none. */
+export function orgAvatarSrc(org: Pick<Organization, "avatar_url"> | undefined): string | undefined {
+  return org?.avatar_url ? `${BASE_URL}${org.avatar_url}` : undefined;
 }
 
 export interface InviteResult {
@@ -35,6 +42,17 @@ export const organizationsActions = {
 
   createOrg(name: string): Promise<Organization> {
     return api.post<Organization>("/organizations", { name });
+  },
+
+  /** Owners only. PNG, JPEG or WebP, up to 2 MB. */
+  setAvatar(file: File): Promise<Organization> {
+    const form = new FormData();
+    form.set("file", file);
+    return api.put<Organization>("/organizations/me/avatar", form);
+  },
+
+  removeAvatar(): Promise<Organization> {
+    return api.delete<Organization>("/organizations/me/avatar");
   },
 
   inviteTeam(

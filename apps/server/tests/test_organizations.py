@@ -206,3 +206,45 @@ def test_another_orgs_members_and_invites_are_out_of_reach(client):
     assert client.delete(f"/organizations/members/{member_id}").status_code == 404
     assert client.delete(f"/organizations/invites/{invite_id}").status_code == 404
 
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+def test_owner_sets_the_org_picture_and_members_see_it(client):
+    owner_with_member(client)
+    assert client.get("/organizations/me").json()["avatar_url"] is None
+    assert client.get("/organizations/me/avatar").status_code == 404
+
+    res = client.put("/organizations/me/avatar", files={"file": ("logo.png", PNG, "image/png")})
+    assert res.status_code == 200
+    url = res.json()["avatar_url"]
+    assert url.startswith("/organizations/me/avatar?v=") and client.get("/organizations/me").json()["avatar_url"] == url
+    pic = client.get(url)
+    assert pic.content == PNG and pic.headers["content-type"] == "image/png"
+
+    again = client.put("/organizations/me/avatar", files={"file": ("logo.png", PNG, "image/png")}).json()["avatar_url"]
+    assert again != url  # a new picture is a new URL, so browsers don't show the cached one
+
+    client.post("/auth/logout")
+    client.post("/auth/login", json={"email": "member@acme.dz", "password": "password123"})
+    assert client.get("/organizations/me/avatar").content == PNG
+    assert client.put("/organizations/me/avatar", files={"file": ("x.png", PNG, "image/png")}).status_code == 403
+    assert client.delete("/organizations/me/avatar").status_code == 403
+
+
+def test_the_org_picture_must_be_a_small_image(client):
+    register(client, "owner@acme.dz")
+    client.post("/organizations", json={"name": "Acme"})
+    fake = client.put("/organizations/me/avatar", files={"file": ("logo.png", b"<svg onload=alert(1)>", "image/png")})
+    assert fake.status_code == 415  # judged by its bytes, not its name or declared type
+    big = client.put("/organizations/me/avatar", files={"file": ("big.png", PNG + b"\x00" * 2 * 1024 * 1024, "image/png")})
+    assert big.status_code == 413
+
+
+def test_owner_removes_the_org_picture(client):
+    register(client, "owner@acme.dz")
+    client.post("/organizations", json={"name": "Acme"})
+    client.put("/organizations/me/avatar", files={"file": ("logo.png", PNG, "image/png")})
+    assert client.delete("/organizations/me/avatar").json()["avatar_url"] is None
+    assert client.get("/organizations/me").json()["avatar_url"] is None
+    assert client.get("/organizations/me/avatar").status_code == 404
