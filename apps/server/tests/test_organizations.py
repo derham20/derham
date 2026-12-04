@@ -116,3 +116,91 @@ def test_a_mail_failure_never_fails_the_invite(client, monkeypatch):
     client.post("/organizations", json={"name": "Acme"})
     res = client.post("/organizations/invites", json={"emails": ["new@acme.dz"]})
     assert res.status_code == 200 and res.json()["results"][0]["status"] == "invited"
+
+
+def owner_with_member(client):
+    """Owner of Acme, with member@acme.dz joined. Leaves the owner logged in."""
+    register(client, "owner@acme.dz", "Owner")
+    client.post("/organizations", json={"name": "Acme"})
+    client.post("/organizations/invites", json={"emails": ["member@acme.dz"]})
+    client.post("/auth/logout")
+    register(client, "member@acme.dz", "Member")
+    client.post("/auth/logout")
+    client.post("/auth/login", json={"email": "owner@acme.dz", "password": "password123"})
+    return {m["email"]: m for m in client.get("/organizations/members").json()}
+
+
+def test_list_members(client):
+    members = owner_with_member(client)
+    assert {e: (m["role"], m["full_name"]) for e, m in members.items()} == {
+        "owner@acme.dz": ("owner", "Owner"), "member@acme.dz": ("member", "Member")}
+
+
+def test_owner_changes_a_role(client):
+    member = owner_with_member(client)["member@acme.dz"]
+    res = client.patch(f"/organizations/members/{member['user_id']}", json={"role": "legal"})
+    assert res.status_code == 200 and res.json()["role"] == "legal"
+    roles = {m["email"]: m["role"] for m in client.get("/organizations/members").json()}
+    assert roles["member@acme.dz"] == "legal"
+    assert client.patch(f"/organizations/members/{member['user_id']}", json={"role": "admin"}).status_code == 422
+
+
+def test_the_last_owner_cannot_be_demoted(client):
+    members = owner_with_member(client)
+    owner, member = members["owner@acme.dz"], members["member@acme.dz"]
+    assert client.patch(f"/organizations/members/{owner['user_id']}", json={"role": "member"}).status_code == 409
+    client.patch(f"/organizations/members/{member['user_id']}", json={"role": "owner"})
+    assert client.patch(f"/organizations/members/{owner['user_id']}", json={"role": "member"}).status_code == 200
+
+
+def test_owner_removes_a_member_but_not_themselves(client):
+    members = owner_with_member(client)
+    assert client.delete(f"/organizations/members/{members['owner@acme.dz']['user_id']}").status_code == 409
+    res = client.delete(f"/organizations/members/{members['member@acme.dz']['user_id']}")
+    assert res.json() == {"status": "removed"}
+    assert [m["email"] for m in client.get("/organizations/members").json()] == ["owner@acme.dz"]
+    assert client.delete(f"/organizations/members/{members['member@acme.dz']['user_id']}").status_code == 404
+
+    client.post("/auth/logout")
+    client.post("/auth/login", json={"email": "member@acme.dz", "password": "password123"})
+    assert client.get("/organizations/me").status_code == 404  # free to join or create another org
+
+
+def test_list_and_cancel_pending_invites(client):
+    register(client, "owner@acme.dz")
+    client.post("/organizations", json={"name": "Acme"})
+    client.post("/organizations/invites", json={"emails": ["a@acme.dz", "b@acme.dz"], "role": "legal"})
+    invites = client.get("/organizations/invites").json()
+    assert [(i["email"], i["role"], i["invited_by"]) for i in invites] == [
+        ("a@acme.dz", "legal", "owner@acme.dz"), ("b@acme.dz", "legal", "owner@acme.dz")]
+
+    assert client.delete(f"/organizations/invites/{invites[0]['id']}").json() == {"status": "cancelled"}
+    assert [i["email"] for i in client.get("/organizations/invites").json()] == ["b@acme.dz"]
+    assert client.delete(f"/organizations/invites/{invites[0]['id']}").status_code == 404
+
+    client.post("/auth/logout")
+    assert register(client, "a@acme.dz")["joined_org"] is False  # a cancelled invite no longer joins
+
+
+def test_only_owners_manage_the_team(client):
+    members = owner_with_member(client)
+    client.post("/auth/logout")
+    client.post("/auth/login", json={"email": "member@acme.dz", "password": "password123"})
+    owner_id = members["owner@acme.dz"]["user_id"]
+    assert client.get("/organizations/members").status_code == 200
+    assert client.get("/organizations/invites").status_code == 403
+    assert client.patch(f"/organizations/members/{owner_id}", json={"role": "member"}).status_code == 403
+    assert client.delete(f"/organizations/members/{owner_id}").status_code == 403
+
+
+def test_another_orgs_members_and_invites_are_out_of_reach(client):
+    members = owner_with_member(client)
+    client.post("/organizations/invites", json={"emails": ["x@acme.dz"]})
+    invite_id = client.get("/organizations/invites").json()[0]["id"]
+    client.post("/auth/logout")
+    register(client, "boss@corp.dz")
+    client.post("/organizations", json={"name": "Corp"})
+    member_id = members["member@acme.dz"]["user_id"]
+    assert client.patch(f"/organizations/members/{member_id}", json={"role": "owner"}).status_code == 404
+    assert client.delete(f"/organizations/members/{member_id}").status_code == 404
+    assert client.delete(f"/organizations/invites/{invite_id}").status_code == 404

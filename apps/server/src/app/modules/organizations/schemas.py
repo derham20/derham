@@ -28,3 +28,21 @@ class InviteResult(BaseModel):
 class InviteOut(BaseModel):
     org_id: str
     results: list[InviteResult]
+
+
+class MemberOut(BaseModel):
+    user_id: str
+    role: OrgRole
+    email: str
+    full_name: str
+
+
+class RoleUpdate(BaseModel):
+    role: OrgRole
+
+
+class PendingInviteOut(BaseModel):
+    id: str
+    email: str
+    role: OrgRole
+    invited_by: str | None
