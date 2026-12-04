@@ -1,41 +1,12 @@
 import { api, query } from "./api";
-import { jobsActions, runMockJob, type JobUpdate } from "./jobs";
+import { jobsActions, type JobUpdate } from "./jobs";
 import {
   findContract,
   mock,
-  mockContracts,
   mockError,
   mockUser,
-  newId,
   now,
-  pending,
-  SAMPLE_CONTENT,
 } from "./mock-data";
-
-function createMockContract(name: string, content: string, category?: string): Promise<ContractDocument> {
-  const contract: ContractDocument = {
-    _id: newId("ct"),
-    file_name: name,
-    file_id: newId("file"),
-    created_by: mockUser.id,
-    category,
-    content,
-    status: ContractStatus.DRAFT,
-    created_at: now(),
-    uploaded_at: now(),
-    last_updated: now(),
-    version: 1,
-    clauses: [],
-    findings: [],
-    risks: [],
-    extraction: pending(),
-    compliance: pending(),
-    active_job: null,
-    signature: null,
-  };
-  mockContracts.unshift(contract);
-  return mock(contract);
-}
 
 export enum ContractStatus {
   DRAFT = "draft",
@@ -322,10 +293,9 @@ export const contractActions = {
     name?: string,
     category?: string
   ): Promise<ContractDocument> {
-    // shortcut: the uploaded file isn't read (no OCR without a backend), the sample text stands in for it.
-    const file = formData.get("file");
-    const fileName = name || (file instanceof File ? file.name : "Uploaded contract");
-    return createMockContract(fileName, SAMPLE_CONTENT, category);
+    if (name) formData.set("name", name);
+    if (category) formData.set("category", category);
+    return api.post<ContractDocument>("/contract/upload", formData);
   },
 
   async uploadContractContent(
@@ -376,8 +346,6 @@ export const contractActions = {
     if (data.category !== undefined) c.category = data.category;
     c.version += 1;
     c.last_updated = now();
-    runMockJob(`/contract/${id}/extract-clauses`);
-    runMockJob(`/contract/${id}/compliance-check`);
     return mock(c);
   },
 
@@ -419,13 +387,13 @@ export const contractActions = {
   },
 
   async startExtraction(id: string): Promise<{ job_id: string }> {
-    runMockJob(`/contract/${id}/extract-clauses`);
-    return mock({ job_id: newId("job") });
+    return api.post<{ job_id: string }>(`/contract/${id}/extract-clauses`);
   },
 
-  async startComplianceCheck(id: string, _policyIds?: string[]): Promise<{ job_id: string }> {
-    runMockJob(`/contract/${id}/compliance-check`);
-    return mock({ job_id: newId("job") });
+  async startComplianceCheck(id: string, policyIds?: string[]): Promise<{ job_id: string }> {
+    return api.post<{ job_id: string }>(`/contract/${id}/compliance-check`, {
+      policy_ids: policyIds?.length ? policyIds : null,
+    });
   },
 
   async extractClauses(
@@ -448,7 +416,7 @@ export const contractActions = {
         required_actions: string[];
       }>
     ) => void,
-    _policyIds?: string[]
+    policyIds?: string[]
   ): Promise<{
     status: string;
     compliance_score: number;
@@ -458,14 +426,13 @@ export const contractActions = {
     recommendation: string;
     required_actions: string[];
   }> {
-    return jobsActions.runJob(`/contract/${id}/compliance-check`, onUpdate);
+    return jobsActions.runJob(`/contract/${id}/compliance-check`, onUpdate, undefined, {
+      policy_ids: policyIds?.length ? policyIds : null,
+    });
   },
 
   async retryProcessing(id: string): Promise<{ job_id: string }> {
-    const c = findContract(id);
-    runMockJob(`/contract/${id}/${c.extraction.status === "done" ? "compliance-check" : "extract-clauses"}`);
-    if (c.status === ContractStatus.PROCESSING_FAILED) c.status = ContractStatus.DRAFT;
-    return mock({ job_id: newId("job") });
+    return api.post<{ job_id: string }>(`/contract/${id}/retry`);
   },
 
   // Counted in SQL by the backend (FR-PIPE-08 "untreated" = not both stages done).

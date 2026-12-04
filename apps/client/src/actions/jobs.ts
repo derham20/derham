@@ -1,13 +1,4 @@
-import {
-  done,
-  findContract,
-  mock,
-  mockClausesFor,
-  mockError,
-  mockFindings,
-  mockMetrics,
-  newId,
-} from "./mock-data";
+import { api, BASE_URL } from "./api";
 
 export type JobStatus = "pending" | "running" | "completed" | "failed";
 
@@ -20,78 +11,58 @@ export interface JobUpdate<TResult = unknown> {
   error: string | null;
 }
 
-// Results of mock jobs, keyed by job id, so resumeJob can replay them.
-const jobResults = new Map<string, unknown>();
-
-/** Runs a mock job's work synchronously, keyed by the endpoint the real job used. */
-export function runMockJob(endpoint: string): unknown {
-  let m = endpoint.match(/^\/contract\/([^/]+)\/extract-clauses$/);
-  if (m) {
-    const contract = findContract(m[1]);
-    contract.clauses = mockClausesFor(contract.content ?? "");
-    contract.extraction = done();
-    return { clauses: contract.clauses };
-  }
-  m = endpoint.match(/^\/contract\/([^/]+)\/compliance-check$/);
-  if (m) {
-    const contract = findContract(m[1]);
-    Object.assign(contract, {
-      findings: mockFindings,
-      risks: mockFindings,
-      metrics: mockMetrics,
-      compliance_score: mockMetrics.overall_score,
-      executive_summary: "Mock analysis: payment terms and data protection need attention.",
-      recommendation: "Revise before approval.",
-      compliance: done(),
-    });
-    return {
-      status: "completed",
-      compliance_score: mockMetrics.overall_score,
-      findings: mockFindings,
-      metrics: mockMetrics,
-      executive_summary: contract.executive_summary,
-      recommendation: contract.recommendation,
-      required_actions: mockFindings.flatMap((f) => f.remediation_actions.map((a) => a.description)),
-    };
-  }
-  if (endpoint === "/templates/discover") {
-    return { candidates: [], sources: [] };
-  }
-  throw mockError(`No mock for job ${endpoint}`, 404);
-}
+const isTerminal = (u: JobUpdate) => u.status === "completed" || u.status === "failed";
 
 export const jobsActions = {
-  /** Yields a few mock progress updates, then the job's stored result. */
-  async *streamJob<TResult = unknown>(
-    jobId: string
-  ): AsyncGenerator<JobUpdate<TResult>> {
-    const base = { job_id: jobId, result: null, error: null };
-    for (const progress of [10, 40, 75]) {
-      yield await mock({ ...base, status: "running" as const, progress, stage_message: "Working…" }, 400);
-    }
-    if (!jobResults.has(jobId)) {
-      yield { ...base, status: "failed", progress: 100, stage_message: null, error: "Job not found" };
-      return;
-    }
-    yield {
-      ...base,
-      status: "completed",
-      progress: 100,
-      stage_message: "Done",
-      result: structuredClone(jobResults.get(jobId)) as TResult,
+  /**
+   * Live JobUpdates from the server (SSE, FR-PIPE-02). The server sends the
+   * current state first, so this also resumes a job after a page reload.
+   */
+  async *streamJob<TResult = unknown>(jobId: string): AsyncGenerator<JobUpdate<TResult>> {
+    const source = new EventSource(`${BASE_URL}/jobs/${jobId}/stream`, { withCredentials: true });
+    const queue: JobUpdate<TResult>[] = [];
+    let closed = false;
+    let wake: (() => void) | null = null;
+
+    source.onmessage = (e) => {
+      queue.push(JSON.parse(e.data));
+      wake?.();
     };
+    // EventSource retries transient drops by itself; CLOSED means it gave up (e.g. 404, 401).
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) {
+        closed = true;
+        wake?.();
+      }
+    };
+
+    try {
+      while (true) {
+        const update = queue.shift();
+        if (update) {
+          yield update;
+          if (isTerminal(update)) return;
+          continue;
+        }
+        if (closed) throw new Error("Lost the connection to this job. Reload to check its status.");
+        await new Promise<void>((resolve) => (wake = resolve));
+        wake = null;
+      }
+    } finally {
+      source.close();
+    }
   },
 
+  /** Starts a job (POST endpoint → { job_id }) and follows it to the end. */
   async runJob<TResult = unknown>(
     endpoint: string,
     onUpdate?: (update: JobUpdate<TResult>) => void,
     onJobId?: (jobId: string) => void,
-    _body?: unknown
+    body?: unknown
   ): Promise<TResult> {
-    const jobId = newId("job");
-    jobResults.set(jobId, runMockJob(endpoint));
-    onJobId?.(jobId);
-    return this.resumeJob(jobId, onUpdate);
+    const { job_id } = await api.post<{ job_id: string }>(endpoint, body);
+    onJobId?.(job_id);
+    return this.resumeJob(job_id, onUpdate);
   },
 
   async resumeJob<TResult = unknown>(
@@ -101,11 +72,8 @@ export const jobsActions = {
     let final: JobUpdate<TResult> | null = null;
     for await (const update of this.streamJob<TResult>(jobId)) {
       onUpdate?.(update);
-      if (update.status === "completed" || update.status === "failed") {
-        final = update;
-      }
+      if (isTerminal(update)) final = update;
     }
-
     if (!final || final.status === "failed") {
       throw new Error(final?.error || "Job failed");
     }
