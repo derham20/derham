@@ -16,7 +16,7 @@ class PolicyRepository:
     def __init__(self, conn: AsyncConnection):
         self.q = AsyncQuerier(conn)
 
-    async def list(self, org_id: UUID, *, country: str | None, policy_type: str | None, status: str | None,
+    async def list_policies(self, org_id: UUID, *, country: str | None, policy_type: str | None, status: str | None,
                    created_by: str | None, q: str | None, limit: int) -> list[models.Policy]:
         return [r async for r in self.q.list_policies(ListPoliciesParams(
             org_id=org_id, country=country, policy_type=policy_type, status=status, created_by=created_by, q=q,

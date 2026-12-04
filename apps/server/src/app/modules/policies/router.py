@@ -39,7 +39,7 @@ async def list_policies(user: Viewer, service: Service, country: Text = None, po
                         q: Text = None, status: PolicyStatus | None = None,
                         created_by: Text = None) -> list[PolicyOut]:
     """The org's own policies and the shared library. `created_by` (an email) narrows to one person's library."""
-    return await service.list(user, country=country, policy_type=policy_type, status=status,
+    return await service.list_policies(user, country=country, policy_type=policy_type, status=status,
                               created_by=created_by, q=q)
 
 

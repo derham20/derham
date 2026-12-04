@@ -53,9 +53,9 @@ class PolicyService:
     def __init__(self, repo: PolicyRepository):
         self.repo = repo
 
-    async def list(self, user: OrgUser, *, country: str | None, policy_type: str | None, status: str | None,
+    async def list_policies(self, user: OrgUser, *, country: str | None, policy_type: str | None, status: str | None,
                    created_by: str | None, q: str | None) -> list[PolicyOut]:
-        rows = await self.repo.list(user.org_id, country=country or None, policy_type=policy_type or None,
+        rows = await self.repo.list_policies(user.org_id, country=country or None, policy_type=policy_type or None,
                                     status=status, created_by=created_by or None, q=(q or "").strip() or None,
                                     limit=LIST_LIMIT)
         return [to_out(r) for r in rows]
