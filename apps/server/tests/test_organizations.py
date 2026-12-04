@@ -146,12 +146,19 @@ def test_owner_changes_a_role(client):
     assert client.patch(f"/organizations/members/{member['user_id']}", json={"role": "admin"}).status_code == 422
 
 
-def test_the_last_owner_cannot_be_demoted(client):
+def test_owners_cannot_change_their_own_role(client):
     members = owner_with_member(client)
     owner, member = members["owner@acme.dz"], members["member@acme.dz"]
-    assert client.patch(f"/organizations/members/{owner['user_id']}", json={"role": "member"}).status_code == 409
+    res = client.patch(f"/organizations/members/{owner['user_id']}", json={"role": "member"})
+    assert res.status_code == 409 and "your own role" in res.json()["error"]["message"]
+    # Not even once there is a second owner: that owner has to do it.
     client.patch(f"/organizations/members/{member['user_id']}", json={"role": "owner"})
+    assert client.patch(f"/organizations/members/{owner['user_id']}", json={"role": "member"}).status_code == 409
+    client.post("/auth/logout")
+    client.post("/auth/login", json={"email": "member@acme.dz", "password": "password123"})
     assert client.patch(f"/organizations/members/{owner['user_id']}", json={"role": "member"}).status_code == 200
+    roles = {m["email"]: m["role"] for m in client.get("/organizations/members").json()}
+    assert roles == {"owner@acme.dz": "member", "member@acme.dz": "owner"}
 
 
 def test_owner_removes_a_member_but_not_themselves(client):

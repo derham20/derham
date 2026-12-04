@@ -1,257 +1,107 @@
-import { useState, useEffect } from "react";
+import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useHeader } from "@/stores/header";
-import { Tabs, TabContent, useTabs } from "@/components/ui/tabs";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectItem } from "@/components/base/select/select";
-import { ClipboardTextIcon, PaletteIcon } from "@phosphor-icons/react";
-import { SecuritySettings } from "@/components/settings/account/security-settings";
-import { TwoFactorAuth } from "@/components/settings/account/two-factor-auth";
-import { TeamTab } from "@/components/settings/team/team-tab";
-import { ActivityTab } from "@/components/settings/activity/activity-tab";
-import { IntegrationsTab } from "@/components/settings/integrations/integrations-tab";
-import { NotificationPreferencesPanel } from "@/components/settings/notifications/notification-preferences-panel";
+import { AnimatePresence, motion } from "motion/react";
 import {
-  useOrgSettings,
-  useUpdateOrgSettings,
-  useUserSettings,
-  useUpdateUserSettings,
-} from "@/actions/hooks/use-settings";
-import { usePolicies } from "@/actions/hooks/use-policies";
-import { PolicyStatus } from "@/actions/policies";
+  BellIcon,
+  BuildingsIcon,
+  GlobeIcon,
+  LockIcon,
+  PlugsConnectedIcon,
+  PulseIcon,
+  UserIcon,
+  UsersIcon,
+} from "@phosphor-icons/react";
+import { useHeader } from "@/stores/header";
 import { organizationsActions } from "@/actions/organizations";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
-import { FormSkeleton } from "@/components/base/skeleton/presets";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { SettingsNav, initialsOf, type SettingsSection } from "@/components/settings/settings-ui";
+import { ProfileSettings } from "@/components/settings/profile/profile-settings";
+import { SecuritySettings } from "@/components/settings/account/security-settings";
+import { TwoFactorAuth } from "@/components/settings/account/two-factor-auth";
+import { OrganizationSettings } from "@/components/settings/organization/organization-settings";
+import { TeamTab } from "@/components/settings/team/team-tab";
+import { PreferencesSettings } from "@/components/settings/preferences/preferences-settings";
+import { NotificationPreferencesPanel } from "@/components/settings/notifications/notification-preferences-panel";
+import { ActivityTab } from "@/components/settings/activity/activity-tab";
+import { IntegrationsTab } from "@/components/settings/integrations/integrations-tab";
 
 export const Route = createFileRoute("/(app)/settings")({
+  validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
+    tab: typeof search.tab === "string" ? search.tab : undefined,
+  }),
   component: RouteComponent,
 });
 
-const tabs = [
-  { id: "account", label: "Account" },
-  { id: "notifications", label: "Notifications" },
-  { id: "preferences", label: "Preferences" },
-  { id: "contracts", label: "Contract Defaults" },
-  { id: "team", label: "Team" },
-  { id: "activity", label: "Activity" },
-  { id: "integrations", label: "Integrations" },
+const SECTIONS: (SettingsSection & { render: () => ReactNode })[] = [
+  { id: "profile", label: "Profile", icon: UserIcon, group: "Account", render: () => <ProfileSettings /> },
+  {
+    id: "security",
+    label: "Password and security",
+    icon: LockIcon,
+    group: "Account",
+    render: () => (
+      <>
+        <SecuritySettings />
+        <TwoFactorAuth />
+      </>
+    ),
+  },
+  { id: "organization", label: "Organization", icon: BuildingsIcon, group: "Organization", render: () => <OrganizationSettings /> },
+  { id: "team", label: "Team", icon: UsersIcon, group: "Organization", render: () => <TeamTab /> },
+  { id: "preferences", label: "Language and region", icon: GlobeIcon, group: "Preferences", render: () => <PreferencesSettings /> },
+  { id: "notifications", label: "Notifications", icon: BellIcon, group: "Preferences", render: () => <NotificationPreferencesPanel /> },
+  { id: "activity", label: "Activity", icon: PulseIcon, group: "Workspace", render: () => <ActivityTab /> },
+  { id: "integrations", label: "Integrations", icon: PlugsConnectedIcon, group: "Workspace", render: () => <IntegrationsTab /> },
 ];
+
+/** Tabs from before the side menu, so old links still land in the right place. */
+const MOVED: Record<string, string> = { account: "security", contracts: "organization" };
 
 function RouteComponent() {
   useHeader("Settings");
-  const { activeTab, setActiveTab } = useTabs({ tabs, defaultTab: "account" });
+  const { tab } = Route.useSearch();
+  const wanted = tab ? (MOVED[tab] ?? tab) : undefined;
+  const section = SECTIONS.find((s) => s.id === wanted) ?? SECTIONS[0];
 
-  const { data: currentUser } = useQuery(currentUserQueryOptions);
-  const { data: userSettings, isLoading: userSettingsLoading } = useUserSettings();
-  const updateUserSettings = useUpdateUserSettings();
-  const [language, setLanguage] = useState("en");
-  const [timezone, setTimezone] = useState("utc");
-  useEffect(() => {
-    if (userSettings) {
-      setLanguage(userSettings.language);
-      setTimezone(userSettings.timezone);
-    }
-  }, [userSettings]);
-  const preferencesDirty =
-    !!userSettings &&
-    (language !== userSettings.language || timezone !== userSettings.timezone);
-
-  const { data: orgSettings, isLoading: orgSettingsLoading } = useOrgSettings();
-  const updateOrgSettings = useUpdateOrgSettings();
-  const { data: org } = useQuery({
-    queryKey: ["org", "me"],
-    queryFn: organizationsActions.getMyOrg,
-  });
-  const isAdmin = org?.role === "owner";
-  const { data: policies } = usePolicies(
-    { status: PolicyStatus.ACTIVE, created_by: currentUser?.email },
-    { enabled: !!currentUser?.email }
-  );
-  const [defaultPolicyId, setDefaultPolicyId] = useState("none");
-  const [approvalWorkflow, setApprovalWorkflow] = useState("standard");
-  const [retentionDays, setRetentionDays] = useState("365");
-  useEffect(() => {
-    if (orgSettings) {
-      setDefaultPolicyId(orgSettings.default_policy_id || "none");
-      setApprovalWorkflow(orgSettings.approval_workflow);
-      setRetentionDays(String(orgSettings.retention_days));
-    }
-  }, [orgSettings]);
-  const defaultsDirty =
-    !!orgSettings &&
-    ((defaultPolicyId === "none" ? null : defaultPolicyId) !==
-      orgSettings.default_policy_id ||
-      approvalWorkflow !== orgSettings.approval_workflow ||
-      String(orgSettings.retention_days) !== retentionDays);
+  const { data: user } = useQuery(currentUserQueryOptions);
+  const { data: org } = useQuery({ queryKey: ["org", "me"], queryFn: organizationsActions.getMyOrg });
 
   return (
-    <>
-      <Tabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab}>
-        <TabContent value="account" activeTab={activeTab}>
-          <div className="space-y-6">
-            <SecuritySettings />
-            <TwoFactorAuth />
-          </div>
-        </TabContent>
-
-        <TabContent value="notifications" activeTab={activeTab}>
-          <div className="space-y-6">
-            <NotificationPreferencesPanel />
-          </div>
-        </TabContent>
-
-        <TabContent value="preferences" activeTab={activeTab}>
-          <div className="space-y-6">
-            <div className="p-6 border rounded-xl shadow-island bg-card">
-              <div className="flex items-center gap-3 mb-6">
-                <PaletteIcon className="size-5" />
-                <h3 className="text-lg font-semibold">Appearance & Display</h3>
-              </div>
-              {userSettingsLoading ? (
-                <FormSkeleton label="Loading preferences" fields={2} />
-              ) : (
-                <div className="space-y-6">
-                  <div>
-                    <Label className="mb-2 block">Language</Label>
-                    <Select
-                      aria-label="Language"
-                      selectedKey={language}
-                      onSelectionChange={(key) => setLanguage(String(key))}
-                      className="md:min-w-64"
-                    >
-                      <SelectItem id="en">English</SelectItem>
-                      <SelectItem id="es">Spanish</SelectItem>
-                      <SelectItem id="fr">French</SelectItem>
-                      <SelectItem id="de">German</SelectItem>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="mb-2 block">Timezone</Label>
-                    <Select
-                      aria-label="Timezone"
-                      selectedKey={timezone}
-                      onSelectionChange={(key) => setTimezone(String(key))}
-                      className="md:min-w-64"
-                    >
-                      <SelectItem id="utc">UTC</SelectItem>
-                      <SelectItem id="est">Eastern Time (ET)</SelectItem>
-                      <SelectItem id="pst">Pacific Time (PT)</SelectItem>
-                      <SelectItem id="cet">Central European Time</SelectItem>
-                    </Select>
-                  </div>
-                  <div className="flex justify-end pt-4">
-                    <Button
-                      disabled={!preferencesDirty || updateUserSettings.isPending}
-                      onClick={() =>
-                        updateUserSettings.mutate({ language, timezone })
-                      }
-                    >
-                      {updateUserSettings.isPending ? "Saving…" : "Save Preferences"}
-                    </Button>
-                  </div>
-                </div>
-              )}
+    // The menu comes first for keyboard and screen-reader order, and sits on the right from lg up.
+    <div className="grid items-start gap-4 pb-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
+      <SettingsNav
+        className="lg:col-start-2 lg:row-start-1"
+        sections={SECTIONS}
+        active={section.id}
+        header={
+          <div className="flex items-center gap-3 border-b px-2 pt-1 pb-4">
+            <Avatar size="lg" className="size-10 bg-primary/10 text-sm text-orange-700" initials={initialsOf(user?.full_name)} />
+            <div className="flex min-w-0 flex-col">
+              <span dir="auto" className="truncate text-sm font-semibold">
+                {user?.full_name ?? "…"}
+              </span>
+              <span dir="auto" className="truncate text-xs text-muted-foreground">
+                {org?.name ?? user?.email ?? ""}
+              </span>
             </div>
           </div>
-        </TabContent>
+        }
+      />
 
-        <TabContent value="contracts" activeTab={activeTab}>
-          <div className="space-y-6">
-            <div className="p-6 border rounded-xl shadow-island bg-card">
-              <div className="flex items-center gap-3 mb-6">
-                <ClipboardTextIcon className="size-5" />
-                <h3 className="text-lg font-semibold">Default Settings</h3>
-                {!isAdmin && (
-                  <span className="text-xs text-muted-foreground ml-auto">
-                    Read-only — Owner role required to change
-                  </span>
-                )}
-              </div>
-              {orgSettingsLoading ? (
-                <FormSkeleton label="Loading contract defaults" fields={2} />
-              ) : (
-                <div className="space-y-6">
-                  <div>
-                    <Label className="mb-2 block">Default Policy</Label>
-                    <Select
-                      aria-label="Default policy"
-                      selectedKey={defaultPolicyId}
-                      onSelectionChange={(key) => setDefaultPolicyId(String(key))}
-                      isDisabled={!isAdmin}
-                      className="md:min-w-64"
-                    >
-                      <SelectItem id="none">None</SelectItem>
-                      {policies?.map((p) => (
-                        <SelectItem key={p.id} id={p.id}>
-                          {p.name}
-                        </SelectItem>
-                      ))}
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="mb-2 block">
-                      Default Approval Workflow
-                    </Label>
-                    <Select
-                      aria-label="Approval workflow"
-                      selectedKey={approvalWorkflow}
-                      onSelectionChange={(key) => setApprovalWorkflow(String(key))}
-                      isDisabled={!isAdmin}
-                      className="md:min-w-64"
-                    >
-                      <SelectItem id="standard">Standard Review</SelectItem>
-                      <SelectItem id="expedited">Expedited</SelectItem>
-                      <SelectItem id="detailed">Detailed Review</SelectItem>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="mb-2 block">Retention Period (days)</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={retentionDays}
-                      disabled={!isAdmin}
-                      onChange={(e) => setRetentionDays(e.target.value)}
-                    />
-                  </div>
-                  {isAdmin && (
-                    <div className="flex justify-end pt-4">
-                      <Button
-                        disabled={!defaultsDirty || updateOrgSettings.isPending}
-                        onClick={() =>
-                          updateOrgSettings.mutate({
-                            default_policy_id:
-                              defaultPolicyId === "none" ? null : defaultPolicyId,
-                            approval_workflow: approvalWorkflow,
-                            retention_days: Number(retentionDays),
-                          })
-                        }
-                      >
-                        {updateOrgSettings.isPending ? "Saving…" : "Save Defaults"}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </TabContent>
-
-        <TabContent value="team" activeTab={activeTab}>
-          <TeamTab />
-        </TabContent>
-
-        <TabContent value="activity" activeTab={activeTab}>
-          <ActivityTab />
-        </TabContent>
-
-        <TabContent value="integrations" activeTab={activeTab}>
-          <IntegrationsTab />
-        </TabContent>
-      </Tabs>
-    </>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={section.id}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, transition: { duration: 0.1 } }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1"
+        >
+          {section.render()}
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }

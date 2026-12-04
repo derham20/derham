@@ -17,7 +17,8 @@ class LLMError(Exception):
 async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeout: float = 240) -> str:
     if not (settings.llm_base_url and settings.llm_api_key and settings.llm_model):
         raise LLMError("No LLM is configured (set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env)")
-    body: dict[str, Any] = {"model": settings.llm_model, "messages": messages, "temperature": 0.1}
+    body: dict[str, Any] = {"model": settings.llm_model, "messages": messages, "temperature": 0.1,
+                            "max_tokens": settings.llm_max_tokens}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
     try:
@@ -66,7 +67,8 @@ async def chat_stream(messages: list[dict[str, Any]], *, tools: list[dict[str, A
     arguments}]} if it chose to call tools instead of (or after) answering. tool_choice "none" makes it answer."""
     if not (settings.llm_base_url and settings.llm_api_key and settings.llm_model):
         raise LLMError("No LLM is configured (set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env)")
-    body: dict[str, Any] = {"model": settings.llm_model, "messages": messages, "temperature": 0.2, "stream": True}
+    body: dict[str, Any] = {"model": settings.llm_model, "messages": messages, "temperature": 0.2, "stream": True,
+                            "max_tokens": settings.llm_max_tokens}
     if tools:
         body |= {"tools": tools, "tool_choice": tool_choice}
     calls: dict[int, dict[str, str]] = {}

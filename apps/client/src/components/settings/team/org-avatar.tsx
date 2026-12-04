@@ -43,39 +43,43 @@ export function OrgAvatar({ org, canEdit }: { org: Organization; canEdit: boolea
   };
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-4">
       <Avatar
         size="lg"
-        className="size-12 text-lg bg-primary text-foreground"
+        className="size-16 bg-primary text-2xl text-foreground"
         src={orgAvatarSrc(org)}
         alt={`${org.name} picture`}
         initials={org.name.trim().charAt(0).toUpperCase() || "?"}
       />
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold leading-tight">{org.name}</h3>
-        {canEdit && (
-          <div className="flex items-center gap-1">
-            <input
-              ref={inputRef}
-              type="file"
-              accept={TYPES.join(",")}
-              className="hidden"
-              onChange={(e) => {
-                pick(e.target.files?.[0]);
-                e.target.value = ""; // picking the same file again still uploads it
-              }}
-            />
-            <Button variant="ghost" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-              {upload.isPending ? <CircleNotchIcon className="size-4 animate-spin" /> : <CameraIcon className="size-4" />}
-              {org.avatar_url ? "Change picture" : "Add picture"}
-            </Button>
-            {org.avatar_url && (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => remove.mutate()}>
-                {remove.isPending ? <CircleNotchIcon className="size-4 animate-spin" /> : <TrashIcon className="size-4" />}
-                Remove
+      <div className="flex min-w-0 flex-col gap-1.5">
+        {canEdit ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={inputRef}
+                type="file"
+                accept={TYPES.join(",")}
+                className="hidden"
+                onChange={(e) => {
+                  pick(e.target.files?.[0]);
+                  e.target.value = ""; // picking the same file again still uploads it
+                }}
+              />
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
+                {upload.isPending ? <CircleNotchIcon className="animate-spin" /> : <CameraIcon />}
+                {org.avatar_url ? "Change picture" : "Add picture"}
               </Button>
-            )}
-          </div>
+              {org.avatar_url && (
+                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => remove.mutate()}>
+                  {remove.isPending ? <CircleNotchIcon className="animate-spin" /> : <TrashIcon />}
+                  Remove
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">PNG, JPEG or WebP, up to 2 MB.</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground text-pretty">Only owners can change the picture.</p>
         )}
       </div>
     </div>

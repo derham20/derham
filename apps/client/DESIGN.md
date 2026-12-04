@@ -384,7 +384,8 @@ max-w-[1600px] mx-auto · p-6 · gap-6 · h-screen · grid-cols-[auto_1fr]
 | Collection | `/contracts` | Filter bar (search pill, date input, select) above an island that contains a table |
 | Document + rail | `/contracts/$id` | Action bar and verdict islands, then `grid lg:grid-cols-[minmax(0,1fr)_400px]`: the contract as a paper island, and a sticky rail whose tab is synced to `?tab=`. Edit is `?mode=edit` with a sticky save bar |
 | Wizard | `/contracts/create/upload`, `/write` | `useHeader` layer 1 = the step, with `ContractProcessingStepper` on top |
-| Settings | `/settings`, `/policies` | Tabs, then stacked setting islands (`p-6`, a card title with an icon, `mb-6`) |
+| Settings | `/settings` | `grid lg:grid-cols-[minmax(0,1fr)_15rem] gap-4`: one section of `SettingsCard`s filling the width, and on the right a sticky menu island (identity on top, grouped links synced to `?tab=`, the gliding `bg-primary/10` pill on the current one; first in the DOM, placed with `lg:col-start-2`). A card is an icon tile + title + description, `divide-y` rows, and an optional `bg-muted/40` footer holding Cancel + the primary save. Rows are `SettingRow` (name and what it does in the left third, the control filling the right two thirds); on/off options are `ToggleTile`s. All in `components/settings/settings-ui.tsx` |
+| Tabbed library | `/policies` | Tabs, then stacked islands (`p-6`, a card title with an icon, `mb-6`) |
 | Auth | `/login`, `/register`, `/onboarding` | `AuthLayout`: 50/50 split, orange brand panel on the left (`md+`, dark ink text), the form in an island card on the right (`max-w-md`, `p-6 sm:p-8`: title, form, then the switch link under a divider) |
 | Marketing | `/` | Centered `max-w-3xl` hero and sections; Phosphor duotone allowed |
 
@@ -510,7 +511,7 @@ Use what exists (`src/components/ui/*`, restyled shadcn "new-york"). Add new pri
 | Button size | `sm` h-8 · `default` h-9 · `lg` h-10 · `icon`/`icon-sm`/`icon-lg` | Custom heights |
 | Button loading | Keep the label, prepend `CircleNotchIcon animate-spin`, set `disabled` | Swapping the button for a spinner |
 | Text field | `Input` (pill) · `AuthField` for prominent single-column forms · `Textarea` · `InputGroup` for addons | Unlabeled inputs |
-| Choice | `Select` (Radix, pill trigger) · `Checkbox` | Native `<select>` |
+| Choice | `Select` (Radix, pill trigger) · `Checkbox` · `Switch` for an option that applies at once (orange when on), inside a `ToggleTile` in settings | Native `<select>`, a checkbox that saves on click |
 | Container | Island `p-6 border rounded-xl shadow-island bg-card` | Borderless cards, `shadow-2xl` |
 | Metric | `StatsCard` (compact island, `size-12` round icon disc, label over a `text-lg font-semibold` value) | Big-number hero blocks |
 | Action card | `rounded-xl border bg-muted/20 hover:bg-primary/5 hover:border-primary/40`, a `size-16 rounded-2xl bg-primary/10` tile that turns solid orange on `group-hover`, and an `ArrowRightIcon` that nudges `translate-x-1` | — |

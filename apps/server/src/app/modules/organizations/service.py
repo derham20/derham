@@ -125,6 +125,9 @@ class OrganizationService:
         ]
 
     async def change_role(self, user: OrgUser, member_id: UUID, role: str) -> MemberOut:
+        # Like removing yourself: another owner has to do it, so nobody locks themselves out by mistake.
+        if member_id == user.id:
+            raise AppError(409, "You can't change your own role. Ask another owner.")
         member = await self._member(user, member_id)
         if member.role == "owner" and role != "owner" and await self.repo.count_owners(user.org_id) <= 1:
             raise AppError(409, "The organisation needs at least one owner")
