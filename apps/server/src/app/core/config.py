@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +30,22 @@ class Settings(BaseSettings):
     embed_api_key: str = ""
     embed_model: str = ""
     embed_dim: int = 1024
+
+    # Outgoing email (team invites). Off while smtp_host is empty: nothing is sent, and dev and tests need no
+    # mail server. smtp_security: "ssl" (implicit TLS, usually port 465), "starttls" (port 587) or "none".
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_security: Literal["ssl", "starttls", "none"] = "ssl"
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""  # the sender address; defaults to smtp_username
+    smtp_from_name: str = "Derham"
+    # The web app's address, for links in emails.
+    app_url: str = "http://localhost:3000"
+
+    @property
+    def smtp_sender(self) -> str:
+        return self.smtp_from or self.smtp_username
 
 
 settings = Settings()

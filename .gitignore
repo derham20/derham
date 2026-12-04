@@ -2,6 +2,8 @@
 node_modules
 dist
 sample.pdf
+# make data-export: a whole database (accounts included), shared by hand, never committed
+derham-data*.tar
 # python
 __pycache__/
 *.pyc

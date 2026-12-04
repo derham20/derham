@@ -1,4 +1,6 @@
-.PHONY: up down reset logs test check-frontend seed-law
+.PHONY: up down reset logs test check-frontend seed-law data-export data-import mail-test
+
+FILE ?= derham-data.tar
 
 up: ## Build and start everything (client, server, postgres, redis)
 	@test -f .env || cp .env.example .env
@@ -22,9 +24,20 @@ seed-law: ## Load the Algerian law corpus + seed policies, embed new articles (c
 	docker compose up -d postgres
 	cd apps/server && PYTHONPATH=src uv run python -m app.modules.legal.seed
 
+data-export: ## Save the database (law corpus + embeddings, policies, accounts, contracts, chats) and uploaded files to derham-data.tar
+	bash scripts/data.sh export $(FILE)
+
+data-import: ## Load a data-export on this machine (replaces its database): make data-import FILE=derham-data.tar
+	@test -f .env || cp .env.example .env
+	YES=$(YES) bash scripts/data.sh import $(FILE)
+
 test: ## Backend tests (needs postgres, redis and rustfs)
 	docker compose up -d postgres redis rustfs
 	cd apps/server && uv run pytest -q
 
 check-frontend: ## Install, type-check and build the client
 	cd apps/client && pnpm install --frozen-lockfile && pnpm exec tsc --noEmit && pnpm exec vite build
+
+mail-test: ## Send one test email with the SMTP settings in .env: make mail-test TO=you@example.com
+	@test -n "$(TO)" || (echo "Usage: make mail-test TO=you@example.com" && exit 1)
+	cd apps/server && PYTHONPATH=src uv run python -m app.core.mail $(TO)

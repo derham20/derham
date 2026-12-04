@@ -125,6 +125,7 @@ Approval of a contract (`under_review → approved`) requires **admin** (`requir
 - **FR-COL-01** Comments on a contract, optionally tied to a clause. Comments can be resolved or deleted.
 - **FR-COL-02** Live co-editing of the contract text with Yjs over WebSocket, with presence. Connection states: `connecting | live | reconnecting | denied | closed`.
 - **FR-NOT-01** In-app notifications (approval requests, comments, …) with unread count and mark read/all. Preferences: contract updates, policy changes, approval requests, weekly summary.
+- **FR-NOT-02** Inviting teammates sends email over SMTP (settings in `.env`; off while `SMTP_HOST` is empty). Someone with no account gets an invitation to create one with the invited address (they join on sign-up); someone with an account gets a "you were added" email. Mail goes out after the invite is saved and never fails it: a send error is logged. `make mail-test TO=…` checks the settings.
 
 ### Audit
 

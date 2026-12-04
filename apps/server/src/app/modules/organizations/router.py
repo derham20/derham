@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 
 from app.api.dependencies import Admin, CurrentUser, DbConn
+from app.modules.organizations.emails import send_invite_emails
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.schemas import InviteIn, InviteOut, OrganizationCreate, OrganizationOut
 from app.modules.organizations.service import OrganizationService
@@ -28,5 +29,9 @@ async def create_org(data: OrganizationCreate, user: CurrentUser, service: Servi
 
 
 @router.post("/invites")
-async def invite(data: InviteIn, user: Admin, service: Service) -> InviteOut:
-    return await service.invite(user, data)
+async def invite(data: InviteIn, user: Admin, service: Service, background: BackgroundTasks) -> InviteOut:
+    """Records the invites, then emails each person invited or added (after the response: mail is slow and
+    may be down, and never fails the invite)."""
+    out = await service.invite(user, data)
+    background.add_task(send_invite_emails, user, data.role, out.results)
+    return out
