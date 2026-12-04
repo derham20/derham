@@ -151,7 +151,10 @@ Rules:
 - Only cite clause_id values that appear in the contract clauses. Only cite policies that appear in the policies list.
 - policy_violations is empty when a finding isn't about a listed policy.
 - Scores are 0-100 (100 = fully compliant / complete). priority is 1 (urgent) to 5.
-- Findings support a human decision; they are not legal advice. Don't invent facts that aren't in the text."""
+- Findings support a human decision; they are not legal advice. Don't invent facts that aren't in the text.
+- Report at most 8 findings, most important first. Keep it short (output length is what makes this slow): \
+description and business_consequence one sentence each, at most 2 remediation_actions per finding, \
+executive_summary at most 3 sentences, required_actions at most 5."""
 
 
 # ---------- helpers ----------
