@@ -2,22 +2,19 @@ import {
   ArrowsClockwiseIcon,
   HourglassMediumIcon,
   ShieldWarningIcon,
-  SignatureIcon,
   GaugeIcon,
 } from "@phosphor-icons/react";
 import { PlainStatCard, type Stat } from "@/components/application/dashboard/stat-cards";
 import type { DashboardInsights } from "@/actions/hooks/use-dashboard-insights";
 import { cn } from "@/lib/utils";
 
-export type AttentionTab = "attention" | "review" | "processing" | "recent";
+export type AttentionTab = "all" | "attention" | "review" | "processing";
 
 interface Kpi {
   stat: Stat;
   /** Table tab this KPI opens; informational KPIs have none. */
   tab?: AttentionTab;
   description: string;
-  /** Grid spans: lead card is full width on phones, wide on tablets. */
-  span: string;
 }
 
 // Base card: BoardUI's plain stat card, re-skinned as a Derham island.
@@ -32,7 +29,7 @@ export function KpiRow({
 }) {
   const { avgComplianceScore: avg, scoreBands } = insights;
 
-  // Ordered by importance, left to right: act now → waiting → broken → health → progress.
+  // Ordered by importance, left to right: act now → waiting → broken → health.
   const kpis: Kpi[] = [
     {
       stat: {
@@ -46,7 +43,6 @@ export function KpiRow({
       },
       tab: "attention",
       description: "Open contracts with at least one critical or high finding",
-      span: "col-span-2 md:col-span-2 xl:col-span-1",
     },
     {
       stat: {
@@ -56,7 +52,6 @@ export function KpiRow({
       },
       tab: "review",
       description: "Contracts under review, waiting for a decision",
-      span: "",
     },
     {
       stat: {
@@ -70,7 +65,6 @@ export function KpiRow({
       },
       tab: "processing",
       description: "Analysis failed, or is out of date after an edit",
-      span: "",
     },
     {
       stat: {
@@ -86,24 +80,12 @@ export function KpiRow({
         avg === null
           ? "No analysed contracts yet"
           : `${scoreBands.high} above 80, ${scoreBands.medium} between 50 and 80, ${scoreBands.low} below 50`,
-      span: "md:col-span-2 xl:col-span-1",
-    },
-    {
-      stat: {
-        icon: SignatureIcon,
-        label: "Signed",
-        value: String(insights.signed),
-        delta: `of ${insights.total}`,
-        deltaColor: "neutral",
-      },
-      description: `${insights.signed} of ${insights.total} contracts are signed`,
-      span: "md:col-span-2 xl:col-span-1",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
-      {kpis.map(({ stat, tab, description, span }) =>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {kpis.map(({ stat, tab, description }) =>
         tab ? (
           <button
             key={stat.label}
@@ -111,10 +93,7 @@ export function KpiRow({
             title={description}
             aria-label={`${stat.label}: ${stat.value}. ${description}. Show in table.`}
             onClick={() => onSelect(tab)}
-            className={cn(
-              "group rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              span,
-            )}
+            className="group rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <PlainStatCard
               stat={stat}
@@ -122,7 +101,7 @@ export function KpiRow({
             />
           </button>
         ) : (
-          <div key={stat.label} title={description} className={span}>
+          <div key={stat.label} title={description}>
             <PlainStatCard stat={stat} className={island} />
           </div>
         ),

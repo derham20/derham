@@ -30,13 +30,15 @@ export interface DashboardInsights {
   needsAttention: ContractDocument[];
   awaitingReview: ContractDocument[];
   processingIssues: ContractDocument[];
-  recent: ContractDocument[];
-  signed: number;
+  /** Every contract, most recently updated first ("Last contracts" table). */
+  all: ContractDocument[];
+  /** When each treated contract's compliance check finished (chart + activity grid). */
+  treatedDates: Date[];
+  /** When each contract was uploaded or written (activity grid). */
+  createdDates: Date[];
   avgComplianceScore: number | null;
   scoreBands: { low: number; medium: number; high: number };
   criticalCount: number;
-  topRiskDomains: { domain: string; count: number }[];
-  missingClauses: { clause: string; count: number }[];
 }
 
 const findingsOf = (c: ContractDocument) => c.findings ?? c.risks ?? [];
@@ -57,15 +59,6 @@ export const hasProcessingIssue = (c: ContractDocument) =>
   c.status === ContractStatus.PROCESSING_FAILED ||
   [c.extraction?.status, c.compliance?.status].some((s) => s === "failed" || s === "stale");
 
-function topCounts(values: string[], limit: number) {
-  const counts = new Map<string, number>();
-  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([key, count]) => ({ key, count }));
-}
-
 export function computeInsights(contracts: ContractDocument[]): DashboardInsights {
   const byNewest = [...contracts].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
@@ -83,19 +76,20 @@ export function computeInsights(contracts: ContractDocument[]): DashboardInsight
     .map((c) => c.compliance_score)
     .filter((s): s is number => typeof s === "number");
 
-  // Clause names come from the LLM, so group them case-insensitively.
-  const missing = topCounts(
-    live.flatMap((c) => (c.metrics?.missing_critical_clauses ?? []).map((m) => m.trim().toLowerCase())),
-    5,
-  );
-
   return {
     total: contracts.length,
     needsAttention,
     awaitingReview: byNewest.filter((c) => c.status === ContractStatus.UNDER_REVIEW),
     processingIssues: byNewest.filter(hasProcessingIssue),
-    recent: byNewest.slice(0, 8),
-    signed: contracts.filter((c) => c.status === ContractStatus.SIGNED).length,
+    all: [...contracts].sort(
+      (a, b) => new Date(b.last_updated).getTime() - new Date(a.last_updated).getTime(),
+    ),
+    // "Treated" = the compliance stage really finished (FR-PIPE-08); its
+    // updated_at is when that last run completed.
+    treatedDates: contracts
+      .filter((c) => c.compliance?.status === "done" && c.compliance.updated_at)
+      .map((c) => new Date(c.compliance.updated_at)),
+    createdDates: contracts.map((c) => new Date(c.created_at)),
     avgComplianceScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
     scoreBands: {
       low: scores.filter((s) => s < 50).length,
@@ -103,10 +97,6 @@ export function computeInsights(contracts: ContractDocument[]): DashboardInsight
       high: scores.filter((s) => s > 80).length,
     },
     criticalCount: needsAttention.filter((c) => worstSeverity(c) === Severity.CRITICAL).length,
-    topRiskDomains: topCounts(live.flatMap((c) => findingsOf(c).map((f) => f.domain)), 6).map(
-      ({ key, count }) => ({ domain: key, count }),
-    ),
-    missingClauses: missing.map(({ key, count }) => ({ clause: key, count })),
   };
 }
 
