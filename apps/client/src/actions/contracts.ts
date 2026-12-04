@@ -194,9 +194,19 @@ export interface ContractSignature {
   signed_at: string;
 }
 
+/** Someone an owner gave access to a contract (FR-ACC-01). Owners and the uploader always have it. */
+export interface Assignee {
+  id: string;
+  full_name: string;
+  email: string;
+  assigned_at: string;
+}
+
 export interface ContractDocument {
   _id: string;
   file_name: string;
+  /** Who else may open it (FR-ACC-01): members only see what they uploaded or were assigned. */
+  assignees?: Assignee[];
   file_id: string;
   created_by?: string;
   category?: string;
@@ -332,6 +342,11 @@ export const contractActions = {
 
   async getContract(id: string): Promise<ContractDocument> {
     return api.get<ContractDocument>(`/contract/${id}`);
+  },
+
+  /** Owners only: who else may open the contract. The list replaces the current one; newly added people are notified. */
+  async setAssignees(id: string, userIds: string[]): Promise<Assignee[]> {
+    return api.put<Assignee[]>(`/contract/${id}/assignees`, { user_ids: userIds });
   },
 
   // The uploaded original (PDF, image, DOCX, text), as stored. Contracts

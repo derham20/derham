@@ -2,7 +2,7 @@ import pytest
 
 from app.core.llm import LLMError
 from app.modules.contracts import service
-from helpers import add_member, create_contract, signup
+from helpers import add_member, create_contract, share_with, signup
 from test_pipeline import install_fake_llm, wait_for
 
 SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
@@ -124,6 +124,7 @@ def test_only_admins_approve(client):
     c = create_contract(client)
     client.patch(f"/contract/{c['_id']}/status", json={"status": "under_review"})
     add_member(client, "member@acme.dz", "member")
+    share_with(client, c["_id"], "member@acme.dz")  # they can open it; approving is still the owner's
     res = client.patch(f"/contract/{c['_id']}/status", json={"status": "approved"})
     assert res.status_code == 403
 

@@ -11,6 +11,7 @@ const TYPES: Record<string, { title: string; direct?: boolean; status?: Notifica
   "contract.approved": { title: "Contract approved", direct: true, status: "success" },
   "contract.rejected": { title: "Contract rejected", direct: true, status: "error" },
   "contract.signed": { title: "Contract signed", direct: true, status: "success" },
+  "contract.assigned": { title: "Contract shared with you", direct: true, status: "information" },
   "policy.published": { title: "Policy published" },
   "policy.discovery_done": { title: "Policies found", status: "success" },
   "policy.discovery_failed": { title: "Policy discovery stopped", status: "error" },

@@ -1,7 +1,7 @@
 """The live co-editing WebSocket (FR-COL-02): the Yjs sync and awareness protocol for one contract.
 
 Close codes the client shows as "denied": 4401 not signed in, 4403 not allowed (another site, or no organisation),
-4404 contract not found in the user's organisation.
+4404 contract not found in the user's organisation, or not one this user may open (FR-ACC-01).
 """
 
 import asyncio
@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.errors import AppError
 from app.modules.collab.rooms import Peer, rooms
+from app.modules.contracts.access import viewer_of
 from app.modules.contracts.repository import ContractRepository
 
 router = APIRouter(tags=["collab"])
@@ -23,7 +24,7 @@ router = APIRouter(tags=["collab"])
 async def save_now(contract_id: UUID, user: Member, conn: DbConn) -> dict[str, int]:
     """Saves what's been typed live right away (the Save button), instead of on the next pause. Each edit is still
     credited to whoever made it. Returns the contract's version after it."""
-    row = await ContractRepository(conn).get(contract_id, user.org_id)
+    row = await ContractRepository(conn).get_for(contract_id, user.org_id, viewer_of(user))
     if row is None:
         raise AppError(404, "Contract not found")
     room = rooms.get(contract_id)
@@ -45,8 +46,12 @@ async def collab(websocket: WebSocket, contract_id: UUID) -> None:
         # Its own short connection: the socket stays open for hours and must not hold one.
         async with engine.connect() as conn:
             user = check_role(await load_user(conn, websocket.cookies.get(settings.session_cookie)), "member")
+            allowed = await ContractRepository(conn).get_for(contract_id, user.org_id, viewer_of(user))
     except AppError as exc:
         await websocket.close(code=4401 if exc.status == 401 else 4403, reason=exc.message)
+        return
+    if allowed is None:  # checked on every join: an open room doesn't let in someone without access
+        await websocket.close(code=4404, reason="Contract not found")
         return
 
     peer = Peer(websocket, user)

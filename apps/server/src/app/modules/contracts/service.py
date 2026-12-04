@@ -25,9 +25,12 @@ from app.modules.activity.service import log_activity
 from app.modules.documents import richdoc
 from app.modules.jobs.store import active_job_for, create_job, spawn
 from app.modules.notifications.service import Note, members_except, notify
+from app.modules.organizations.repository import OrganizationRepository
+from app.modules.contracts.access import viewer_of
 from app.modules.contracts.repository import ContractRepository
 from app.modules.contracts.schemas import (
     ActiveJob,
+    AssigneeOut,
     ClauseUpdateIn,
     ContractOut,
     ContractUpdateIn,
@@ -137,16 +140,18 @@ class ContractService:
         self.repo = repo
 
     async def get_row(self, user: OrgUser, contract_id: UUID) -> models.Contract:
-        row = await self.repo.get(contract_id, user.org_id)
+        """The contract, if this user may open it (FR-ACC-01). Every per-contract action starts here."""
+        row = await self.repo.get_for(contract_id, user.org_id, viewer_of(user))
         if row is None:
             raise AppError(404, "Contract not found")
         return row
 
     async def list_contracts(self, user: OrgUser, status: str | None, sort: str, skip: int, limit: int) -> list[models.Contract]:
-        return await self.repo.list_contracts(ListContractsParams(org_id=user.org_id, status=status, sort=sort, off=skip, lim=limit))
+        return await self.repo.list_contracts(ListContractsParams(
+            org_id=user.org_id, status=status, viewer_id=viewer_of(user), sort=sort, off=skip, lim=limit))
 
     async def stats(self, user: OrgUser) -> DashboardStatsOut:
-        s = await self.repo.stats(user.org_id, user.id)
+        s = await self.repo.stats(user.org_id, user.id, viewer_of(user))
         assert s is not None
         return DashboardStatsOut(
             totalContracts=s.total, pendingContracts=s.pending, completedContracts=s.completed,
@@ -184,6 +189,9 @@ class ContractService:
 
     async def delete(self, user: OrgUser, contract_id: UUID) -> None:
         row = await self.get_row(user, contract_id)
+        # Being assigned a contract is to work on it, not to remove it for everyone.
+        if user.role != "owner" and row.created_by != user.id:
+            raise AppError(403, "Only an owner or whoever uploaded it can delete this contract")
         file = await self.repo.get_file(contract_id)
         await self.repo.delete(contract_id, user.org_id)
         if file:
@@ -195,7 +203,43 @@ class ContractService:
 
     async def out(self, row: models.Contract) -> ContractOut:
         job = await active_job_for(row.id)
-        return to_out(row, ActiveJob.model_validate(job) if job else None)
+        out = to_out(row, ActiveJob.model_validate(job) if job else None)
+        out.assignees = (await self.assignees_of([row.id])).get(row.id, [])
+        return out
+
+    # ---------- assignments (FR-ACC-01) ----------
+
+    async def assignees_of(self, contract_ids: list[UUID]) -> dict[UUID, list[AssigneeOut]]:
+        found: dict[UUID, list[AssigneeOut]] = {}
+        for a in await self.repo.assignees(contract_ids):
+            found.setdefault(a.contract_id, []).append(
+                AssigneeOut(id=str(a.user_id), full_name=a.full_name, email=a.email, assigned_at=a.created_at))
+        return found
+
+    async def set_assignees(self, user: OrgUser, contract_id: UUID, user_ids: list[UUID]) -> list[AssigneeOut]:
+        """Owners choose who else may open a contract: the list given replaces the current one. Each newly
+        assigned person is told; someone taken off just stops seeing it."""
+        if user.role != "owner":
+            raise AppError(403, "Only an owner can choose who works on a contract")
+        row = await self.get_row(user, contract_id)
+        members = {m.user_id: m for m in await OrganizationRepository(self.repo.conn).list_members(user.org_id)}
+        wanted = set(dict.fromkeys(user_ids))
+        if unknown := [str(u) for u in wanted if u not in members]:
+            raise AppError(422, f"Not a member of your organisation: {', '.join(unknown)}")
+        current = {UUID(a.id) for a in (await self.assignees_of([contract_id])).get(contract_id, [])}
+        added = wanted - current
+        for member_id in added:
+            await self.repo.assign(contract_id, member_id, user.id)
+        for member_id in current - wanted:
+            await self.repo.unassign(contract_id, member_id)
+        if added or current - wanted:
+            await self._log(user, "contract.assigned", contract_id, {
+                "added": sorted(members[m].email for m in added),
+                "removed": sorted(members[m].email for m in current - wanted if m in members)})
+        await notify(self.repo.conn, [
+            Note(m, "contract.assigned", f"{user.full_name} gave you access to {row.file_name}.",
+                 f"/contracts/{row.id}") for m in added if m != user.id])
+        return (await self.assignees_of([contract_id])).get(contract_id, [])
 
     async def upload(self, user: OrgUser, file_name: str, content_type: str, data: bytes,
                      name: str | None, category: str | None) -> models.Contract:

@@ -24,6 +24,10 @@ LEFT JOIN users u ON u.id = a.actor_id
 WHERE a.org_id = sqlc.arg(org_id)
   AND a.action_type IN ('contract.edited', 'contract.updated')
   AND (sqlc.narg(before_id)::bigint IS NULL OR a.id < sqlc.narg(before_id)::bigint)
+  -- FR-ACC-01: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
+  AND (sqlc.narg(viewer_id)::uuid IS NULL OR c.created_by = sqlc.narg(viewer_id)::uuid
+       OR EXISTS (SELECT 1 FROM contract_assignments ca
+                  WHERE ca.contract_id = c.id AND ca.user_id = sqlc.narg(viewer_id)::uuid))
 ORDER BY a.id DESC
 LIMIT sqlc.arg(max_rows);
 

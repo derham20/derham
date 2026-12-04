@@ -1,4 +1,4 @@
-from helpers import add_member, create_contract, signup
+from helpers import add_member, create_contract, share_with, signup
 
 
 def test_create_and_list_contracts(client):
@@ -35,13 +35,15 @@ def test_delete_contract(client):
     assert client.delete(f"/contract/{c['_id']}").status_code == 404
 
 
-def test_members_share_the_org_contracts(client):
+def test_members_see_what_they_uploaded_and_what_they_were_given(client):
     signup(client)
-    create_contract(client)
+    shared = create_contract(client, name="Shared")
+    create_contract(client, name="Owner only")
     add_member(client, "member@acme.dz", "member")
-    assert len(client.get("/contracts").json()) == 1
-    create_contract(client)
-    assert len(client.get("/contracts").json()) == 2
+    assert client.get("/contracts").json() == []  # nothing assigned yet
+    create_contract(client, name="Mine")
+    share_with(client, shared["_id"], "member@acme.dz")
+    assert sorted(c["file_name"] for c in client.get("/contracts").json()) == ["Mine", "Shared"]
 
 
 

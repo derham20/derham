@@ -10,6 +10,10 @@ SELECT * FROM contracts WHERE id = $1 AND org_id = $2;
 SELECT * FROM contracts
 WHERE org_id = sqlc.arg(org_id)
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)
+  -- FR-ACC-01: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
+  AND (sqlc.narg(viewer_id)::uuid IS NULL OR contracts.created_by = sqlc.narg(viewer_id)::uuid
+       OR EXISTS (SELECT 1 FROM contract_assignments ca
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = sqlc.narg(viewer_id)::uuid))
 ORDER BY
   CASE WHEN sqlc.arg(sort)::text = 'created_at_asc'    THEN created_at END ASC,
   CASE WHEN sqlc.arg(sort)::text = 'created_at_desc'   THEN created_at END DESC,
@@ -41,7 +45,11 @@ SELECT
   count(*) FILTER (WHERE NOT (extraction->>'status' = 'done' AND compliance->>'status' = 'done'))::int AS untreated,
   count(*) FILTER (WHERE created_by = sqlc.arg(user_id))::int AS mine
 FROM contracts
-WHERE org_id = sqlc.arg(org_id);
+WHERE org_id = sqlc.arg(org_id)
+  -- FR-ACC-01: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
+  AND (sqlc.narg(viewer_id)::uuid IS NULL OR contracts.created_by = sqlc.narg(viewer_id)::uuid
+       OR EXISTS (SELECT 1 FROM contract_assignments ca
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = sqlc.narg(viewer_id)::uuid));
 
 -- name: SetContractStages :exec
 UPDATE contracts
