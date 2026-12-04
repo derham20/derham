@@ -13,7 +13,7 @@ import {
 } from "@/actions/hooks/use-policies";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { ArrowSquareOutIcon, CircleNotchIcon, GlobeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { usePolicyFacets, usePolicies } from "@/actions/hooks/use-policies";
 import { PolicyStatus, type DiscoveredPolicy, type Policy } from "@/actions/policies";
@@ -152,34 +152,44 @@ export function PolicySearchDialog({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <Label className="mb-2 block">Field / Domain</Label>
-              <Select value={policyType || ANY_VALUE} onValueChange={(v) => setPolicyType(v === ANY_VALUE ? "" : v)}>
-                <SelectTrigger className="w-full bg-muted!">
-                  <SelectValue placeholder="Any field" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ANY_VALUE}>Any field</SelectItem>
-                  {(facets?.policy_types || []).map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+              <Select
+                aria-label="Field"
+                selectedKey={policyType || ANY_VALUE}
+                onSelectionChange={(key) => {
+                  const v = String(key);
+                  setPolicyType(v === ANY_VALUE ? "" : v);
+                }}
+                placeholder="Any field"
+                className="w-full"
+                triggerClassName="bg-muted"
+              >
+                <SelectItem id={ANY_VALUE}>Any field</SelectItem>
+                {(facets?.policy_types || []).map((type) => (
+                  <SelectItem key={type} id={type}>
+                    {type}
+                  </SelectItem>
+                ))}
               </Select>
             </div>
             <div>
               <Label className="mb-2 block">Country</Label>
-              <Select value={country || ANY_VALUE} onValueChange={(v) => setCountry(v === ANY_VALUE ? "" : v)}>
-                <SelectTrigger className="w-full bg-muted!">
-                  <SelectValue placeholder="Any country" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ANY_VALUE}>Any country</SelectItem>
-                  {(facets?.countries || []).map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+              <Select
+                aria-label="Country"
+                selectedKey={country || ANY_VALUE}
+                onSelectionChange={(key) => {
+                  const v = String(key);
+                  setCountry(v === ANY_VALUE ? "" : v);
+                }}
+                placeholder="Any country"
+                className="w-full"
+                triggerClassName="bg-muted"
+              >
+                <SelectItem id={ANY_VALUE}>Any country</SelectItem>
+                {(facets?.countries || []).map((c) => (
+                  <SelectItem key={c} id={c}>
+                    {c}
+                  </SelectItem>
+                ))}
               </Select>
             </div>
           </div>

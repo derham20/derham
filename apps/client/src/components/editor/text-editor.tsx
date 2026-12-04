@@ -1,15 +1,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { CodeIcon, LinkSimpleIcon, ListBulletsIcon, ParagraphIcon, QuotesIcon, TextBIcon, TextItalicIcon, TextUnderlineIcon } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
 import { MarkdownPreview } from "@/components/editor/markdown-preview";
 
 interface TextEditorProps {
@@ -151,32 +145,17 @@ export function TextEditor({
   return (
     <div className="p-3 border rounded-xl shadow-island bg-card">
       <div className="flex items-center gap-2 flex-wrap mb-2">
-        <div className="flex items-center rounded-lg border p-0.5 bg-muted/60">
-          <button
-            type="button"
-            onClick={() => setMode("write")}
-            className={cn(
-              "px-3 py-1 text-xs font-medium rounded-md transition-colors",
-              mode === "write"
-                ? "bg-card shadow-xs text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Write
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("preview")}
-            className={cn(
-              "px-3 py-1 text-xs font-medium rounded-md transition-colors",
-              mode === "preview"
-                ? "bg-card shadow-xs text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Preview
-          </button>
-        </div>
+        <SegmentedControl
+          aria-label="Editor mode"
+          selectedKeys={[mode]}
+          onSelectionChange={(keys) => {
+            const next = [...keys][0];
+            if (next === "write" || next === "preview") setMode(next);
+          }}
+        >
+          <SegmentedControlItem id="write">Write</SegmentedControlItem>
+          <SegmentedControlItem id="preview">Preview</SegmentedControlItem>
+        </SegmentedControl>
 
         {mode === "write" && (
           <>
@@ -219,25 +198,26 @@ export function TextEditor({
               <ListBulletsIcon className="size-4" />
             </Button>
             <div className="w-px h-6 bg-border" />
-            <Select value="paragraph" onValueChange={handleBlockTypeChange}>
-              <SelectTrigger className="bg-muted/80!">
-                <SelectValue placeholder="Select a template" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="title">Title</SelectItem>
-                <SelectItem value="paragraph">
-                  <ParagraphIcon /> Paragraph
-                </SelectItem>
-                <SelectItem value="blockquote">
-                  <QuotesIcon /> Blockquote
-                </SelectItem>
-                <SelectItem value="code">
-                  <CodeIcon /> Code
-                </SelectItem>
-                <SelectItem value="link">
-                  <LinkSimpleIcon /> Link
-                </SelectItem>
-              </SelectContent>
+            <Select
+              aria-label="Block type"
+              selectedKey="paragraph"
+              onSelectionChange={(key) => handleBlockTypeChange(String(key))}
+              placeholder="Select a template"
+              triggerClassName="bg-muted/80"
+            >
+              <SelectItem id="title">Title</SelectItem>
+              <SelectItem id="paragraph" textValue="Paragraph">
+                <ParagraphIcon /> Paragraph
+              </SelectItem>
+              <SelectItem id="blockquote" textValue="Blockquote">
+                <QuotesIcon /> Blockquote
+              </SelectItem>
+              <SelectItem id="code" textValue="Code">
+                <CodeIcon /> Code
+              </SelectItem>
+              <SelectItem id="link" textValue="Link">
+                <LinkSimpleIcon /> Link
+              </SelectItem>
             </Select>
           </>
         )}

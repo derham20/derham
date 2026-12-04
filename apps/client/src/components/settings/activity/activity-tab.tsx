@@ -12,13 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { useConfirm } from "@/components/ui/confirm";
 import { activityActions, type ActivityFilters } from "@/actions/activity";
 import { extractErrorMessage } from "@/actions/api";
@@ -186,23 +180,21 @@ export function ActivityTab() {
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Action</label>
           <Select
-            value={actionType}
-            onValueChange={(v) => {
+            aria-label="Action type"
+            selectedKey={actionType}
+            onSelectionChange={(key) => {
+              const v = String(key);
               setActionType(v);
-              setPage(0);
+                          setPage(0);
             }}
+            className="w-56"
           >
-            <SelectTrigger className="w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All actions</SelectItem>
-              {Object.keys(ACTION_LABELS).map((type) => (
-                <SelectItem key={type} value={type}>
-                  {ACTION_LABELS[type]}
-                </SelectItem>
-              ))}
-            </SelectContent>
+            <SelectItem id="all">All actions</SelectItem>
+            {Object.keys(ACTION_LABELS).map((type) => (
+              <SelectItem key={type} id={type}>
+                {ACTION_LABELS[type]}
+              </SelectItem>
+            ))}
           </Select>
         </div>
         <div>
