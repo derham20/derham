@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { setPendingUpload, type PendingUpload } from "@/stores/pending-upload";
 import { ArrowRightIcon, FileArrowUpIcon, NotePencilIcon, ScanIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 
@@ -14,8 +15,8 @@ interface UploadAction {
 
 const actions: UploadAction[] = [
   {
-    title: "Upload Document",
-    description: "Drop in a PDF, DOCX or TXT file and let AI read it for you.",
+    title: "Upload a document",
+    description: "PDF, DOCX, TXT or a photo. AI reads it for you.",
     icon: FileArrowUpIcon,
     pick: {
       mode: "upload",
@@ -23,30 +24,38 @@ const actions: UploadAction[] = [
     },
   },
   {
-    title: "Scan Document",
-    description: "Snap a photo of a paper contract — we'll OCR and extract it.",
+    title: "Scan a paper copy",
+    description: "Photograph each page. We assemble and read it.",
     icon: ScanIcon,
     pick: { mode: "scan", accept: "image/*" },
   },
   {
-    title: "Write From Scratch",
-    description: "Start with a blank contract and draft it clause by clause.",
+    title: "Write from scratch",
+    description: "Draft clause by clause, with templates and AI help.",
     icon: NotePencilIcon,
     to: "/contracts/create/write",
   },
 ];
 
-const actionClass =
-  "group relative flex-1 flex items-center gap-5 px-6 rounded-xl border bg-muted/20 hover:bg-primary/5 hover:border-primary/40 transition-colors overflow-hidden text-left";
+// Upload is the main way in, so it carries the brand colour; the other two are islands.
+// Dark ink on orange, never white (DESIGN.md "orange rule": 9.05:1 vs 2.11:1).
+const cardBase =
+  "group relative flex min-h-36 flex-col justify-between gap-6 rounded-2xl border p-5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+const cardTone = {
+  primary: "border-primary bg-primary text-foreground shadow-island hover:bg-primary/90",
+  default: "bg-card shadow-island hover:border-primary/40",
+};
 
 /** Opens the OS file explorer; once files are chosen, hands them to the upload page. */
 function FilePickAction({
   mode,
   accept,
+  className,
   children,
 }: {
   mode: PendingUpload["mode"];
   accept: string;
+  className: string;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -57,7 +66,7 @@ function FilePickAction({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className={actionClass}
+        className={className}
       >
         {children}
       </button>
@@ -82,50 +91,66 @@ function FilePickAction({
   );
 }
 
-export function UploadSection() {
+export function UploadSection({
+  title = "Start a new contract",
+  description = "Upload, scan or write it. Derham splits it into clauses and checks it against your policies.",
+}: {
+  title?: string;
+  description?: string;
+}) {
   return (
-    <div className="p-6 border rounded-xl shadow-island bg-card h-full flex flex-col">
-      <div className="flex items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-xl font-bold font-title mb-1">
-            Upload a new contract
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Get started by uploading, scanning, or writing a new contract.
-          </p>
-        </div>
-        <span className="hidden sm:inline-block shrink-0 text-xs font-medium text-primary bg-primary/10 rounded-full px-3 py-1.5">
-          AI-powered analysis
-        </span>
+    <section aria-labelledby="new-contract-title" className="space-y-3">
+      <div>
+        <h2 id="new-contract-title" className="text-lg font-semibold font-title">
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
 
-      <div className="flex-1 flex flex-col gap-4">
-        {actions.map((action) => {
+      <div className="grid gap-3 sm:grid-cols-3">
+        {actions.map((action, index) => {
+          const primary = index === 0;
+          const className = cn(cardBase, cardTone[primary ? "primary" : "default"]);
           const content = (
             <>
-              <div className="size-16 shrink-0 rounded-2xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-                <action.icon className="size-7" />
+              <div className="flex items-start justify-between">
+                <span
+                  className={cn(
+                    "flex size-11 items-center justify-center rounded-xl transition-colors",
+                    primary
+                      ? "bg-black/10 text-foreground"
+                      : "bg-primary/10 text-orange-700 group-hover:bg-primary group-hover:text-foreground",
+                  )}
+                >
+                  <action.icon className="size-6" weight="duotone" />
+                </span>
+                <ArrowRightIcon
+                  aria-hidden
+                  className={cn(
+                    "size-5 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none",
+                    primary ? "text-foreground" : "text-muted-foreground group-hover:text-orange-700",
+                  )}
+                />
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-base">{action.title}</div>
-                <p className="text-sm text-muted-foreground mt-0.5">
+              <div>
+                <div className="text-base font-semibold">{action.title}</div>
+                <p className={cn("mt-0.5 text-sm", primary ? "text-foreground/80" : "text-muted-foreground")}>
                   {action.description}
                 </p>
               </div>
-              <ArrowRightIcon className="size-5 text-muted-foreground shrink-0 group-hover:text-primary group-hover:translate-x-1 transition-all" />
             </>
           );
           return action.pick ? (
-            <FilePickAction key={action.title} {...action.pick}>
+            <FilePickAction key={action.title} {...action.pick} className={className}>
               {content}
             </FilePickAction>
           ) : (
-            <Link key={action.title} to={action.to} className={actionClass}>
+            <Link key={action.title} to={action.to} className={className}>
               {content}
             </Link>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
