@@ -11,6 +11,9 @@ from app.generated.db.contracts import (
     InsertContractVersionParams,
     ListContractsParams,
     SaveComplianceParams,
+    UpdateContractClausesParams,
+    UpdateContractFieldsParams,
+    UpdateContractStatusParams,
 )
 
 
@@ -80,3 +83,15 @@ class ContractRepository:
             return [p async for p in self.policies.get_policies_for_compliance(ids=policy_ids, org_id=org_id)]
         own = [p async for p in self.policies.list_active_org_policies(org_id=org_id)]
         return own or [p async for p in self.policies.list_active_seed_policies()]
+
+    async def update_fields(self, params: UpdateContractFieldsParams) -> models.Contract | None:
+        return await self.q.update_contract_fields(params)
+
+    async def update_clauses(self, params: UpdateContractClausesParams) -> models.Contract | None:
+        return await self.q.update_contract_clauses(params)
+
+    async def update_status(self, params: UpdateContractStatusParams) -> models.Contract | None:
+        return await self.q.update_contract_status(params)
+
+    async def versions(self, contract_id: UUID, limit: int, offset: int) -> list[models.ContractVersion]:
+        return [v async for v in self.q.list_contract_versions(contract_id=contract_id, limit=limit, offset=offset)]

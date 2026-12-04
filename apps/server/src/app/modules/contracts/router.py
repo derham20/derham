@@ -1,7 +1,9 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 
 from app.api.dependencies import DbConn, Editor, Viewer
 from app.modules.contracts.repository import ContractRepository
@@ -9,6 +11,12 @@ from app.core.errors import AppError
 from app.modules.contracts.files import MAX_UPLOAD_BYTES
 from app.modules.contracts.schemas import (
     Category,
+    ClauseUpdateIn,
+    ContractUpdateIn,
+    RegenerationOut,
+    StatusUpdateIn,
+    TreatmentStatusOut,
+    VersionOut,
     ComplianceCheckIn,
     ContractContentIn,
     ContractOut,
@@ -96,3 +104,55 @@ async def compliance_check(
 @router.post("/contract/{contract_id}/retry", status_code=202)
 async def retry_processing(contract_id: UUID, user: Editor, service: Service) -> JobStarted:
     return JobStarted(job_id=await service.retry(user, contract_id))
+
+
+@router.get("/contract/{contract_id}")
+async def get_contract(contract_id: UUID, user: Viewer, service: Service) -> ContractOut:
+    return await service.out(await service.get_row(user, contract_id))
+
+
+@router.get("/contract/{contract_id}/treatment-status")
+async def treatment_status(contract_id: UUID, user: Viewer, service: Service) -> TreatmentStatusOut:
+    return await service.treatment_status(user, contract_id)
+
+
+@router.patch("/contract/{contract_id}")
+async def update_contract(contract_id: UUID, data: ContractUpdateIn, user: Editor, service: Service) -> ContractOut:
+    return await service.out(await service.update(user, contract_id, data))
+
+
+@router.patch("/contract/{contract_id}/clauses/{clause_id}")
+async def update_clause(
+    contract_id: UUID, clause_id: str, data: ClauseUpdateIn, user: Editor, service: Service
+) -> ContractOut:
+    return await service.out(await service.update_clause(user, contract_id, clause_id, data))
+
+
+@router.post("/contract/{contract_id}/clauses/{clause_id}/regenerate")
+async def regenerate_clause(contract_id: UUID, clause_id: str, user: Editor, service: Service) -> RegenerationOut:
+    return await service.regenerate_clause(user, contract_id, clause_id)
+
+
+@router.patch("/contract/{contract_id}/status")
+async def update_status(contract_id: UUID, data: StatusUpdateIn, user: Editor, service: Service) -> ContractOut:
+    return await service.out(await service.update_status(user, contract_id, data))
+
+
+@router.get("/contract/{contract_id}/versions")
+async def list_versions(
+    contract_id: UUID,
+    user: Viewer,
+    service: Service,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[VersionOut]:
+    return await service.versions(user, contract_id, skip, limit)
+
+
+@router.get("/contract/{contract_id}/export.pdf")
+async def export_pdf(contract_id: UUID, user: Viewer, service: Service) -> Response:
+    name, data = await service.export_pdf(user, contract_id)
+    return Response(
+        data, media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}.pdf"},
+    )

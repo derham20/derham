@@ -50,9 +50,11 @@ SET extraction   = COALESCE(sqlc.narg(extraction)::jsonb, extraction),
 WHERE id = sqlc.arg(id);
 
 -- name: SaveExtraction :exec
+-- content is only filled when it was empty (OCR); a user's saved text is never overwritten.
 UPDATE contracts
-SET content = $2, clauses = $3, extraction = $4, last_updated = now()
-WHERE id = $1;
+SET content = CASE WHEN content = '' THEN sqlc.arg(content)::text ELSE content END,
+    clauses = sqlc.arg(clauses), extraction = sqlc.arg(extraction), last_updated = now()
+WHERE id = sqlc.arg(id);
 
 -- name: SaveCompliance :exec
 UPDATE contracts
@@ -65,3 +67,33 @@ INSERT INTO contract_files (contract_id, file_name, content_type, data) VALUES (
 
 -- name: GetContractFile :one
 SELECT * FROM contract_files WHERE contract_id = $1;
+
+-- name: UpdateContractFields :one
+-- FR-CON-03: only applies when expected_version still matches (optimistic concurrency).
+UPDATE contracts
+SET content      = COALESCE(sqlc.narg(content)::text, content),
+    file_name    = COALESCE(sqlc.narg(file_name)::text, file_name),
+    category     = COALESCE(sqlc.narg(category)::text, category),
+    extraction   = COALESCE(sqlc.narg(extraction)::jsonb, extraction),
+    compliance   = COALESCE(sqlc.narg(compliance)::jsonb, compliance),
+    version      = version + 1,
+    last_updated = now()
+WHERE id = sqlc.arg(id) AND org_id = sqlc.arg(org_id) AND version = sqlc.arg(expected_version)
+RETURNING *;
+
+-- name: UpdateContractClauses :one
+UPDATE contracts
+SET clauses = sqlc.arg(clauses), content = sqlc.arg(content), compliance = sqlc.arg(compliance),
+    version = version + 1, last_updated = now()
+WHERE id = sqlc.arg(id) AND org_id = sqlc.arg(org_id) AND version = sqlc.arg(expected_version)
+RETURNING *;
+
+-- name: UpdateContractStatus :one
+UPDATE contracts
+SET status = sqlc.arg(status), signature = COALESCE(sqlc.narg(signature)::jsonb, signature),
+    version = version + 1, last_updated = now()
+WHERE id = sqlc.arg(id) AND org_id = sqlc.arg(org_id) AND version = sqlc.arg(expected_version)
+RETURNING *;
+
+-- name: ListContractVersions :many
+SELECT * FROM contract_versions WHERE contract_id = $1 ORDER BY version DESC LIMIT $2 OFFSET $3;

@@ -81,5 +81,61 @@ class JobStarted(BaseModel):
     job_id: str
 
 
+class ContractUpdateIn(BaseModel):
+    content: Annotated[str, Field(max_length=MAX_CONTENT_CHARS)] | None = None
+    name: FileName | None = None
+    category: Category | None = None
+    expected_version: Annotated[int, Field(ge=1)]
+
+
+class ClauseUpdateIn(BaseModel):
+    text: Annotated[str, Field(min_length=1, max_length=50_000)]
+    heading: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    expected_version: Annotated[int, Field(ge=1)] | None = None
+
+
+# A drawn signature as a data URL from the signature pad (FR-SIGN-01). ~1 MB cap.
+SignatureImage = Annotated[str, StringConstraints(pattern=r"^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$", max_length=1_400_000)]
+
+
+class StatusUpdateIn(BaseModel):
+    status: ContractStatus
+    expected_version: Annotated[int, Field(ge=1)] | None = None
+    signature_image: SignatureImage | None = None
+
+
+TreatmentAction = Literal["extract_clauses", "compliance_check", "retry_extraction", "retry_compliance"]
+
+
+class TreatmentStatusOut(BaseModel):
+    extraction: StageState
+    compliance: StageState
+    treated: bool
+    next_action: TreatmentAction | None
+    active_job: ActiveJob | None
+
+
+class DiffSummary(BaseModel):
+    lines_added: int
+    lines_removed: int
+    changed: bool
+
+
+class VersionOut(BaseModel):
+    id: str
+    version: int
+    content_hash: str
+    author_id: str | None
+    diff_summary: DiffSummary
+    changed_fields: list[str]
+    created_at: datetime
+
+
+class RegenerationOut(BaseModel):
+    text: str
+    rationale: str
+    addressed_finding_ids: list[str]
+
+
 class MessageOut(BaseModel):
     message: str
