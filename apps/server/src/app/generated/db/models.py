@@ -50,7 +50,9 @@ class ContractFile:
     contract_id: uuid.UUID
     file_name: str
     content_type: str
-    data: memoryview
+    storage_key: str
+    size_bytes: int
+    needs_ocr: bool
     created_at: datetime.datetime
 
 

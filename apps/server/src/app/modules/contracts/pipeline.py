@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.core.database import engine
 from app.core.llm import LLMError, chat_json
+from app.core.storage import get_file
 from app.modules.activity.service import log_activity
 from app.modules.contracts.files import ocr
 from app.modules.contracts.repository import ContractRepository
@@ -205,6 +206,7 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
         await repo.set_stages(contract_id, extraction=stage("running"))
         row = await repo.get(contract_id, org_id)
         file = await repo.get_file(contract_id) if row and not row.content.strip() else None
+    file = file if file and file.needs_ocr else None
     if row is None:
         return await update_job(job_id, status="failed", progress=100, error="Contract was deleted")
 
@@ -212,7 +214,7 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
         content = row.content
         if not content.strip() and file is not None:
             await update_job(job_id, progress=15, stage_message="Running OCR on the scanned pages")
-            content = await ocr(file.file_name, bytes(file.data))
+            content = await ocr(file.file_name, await get_file(file.storage_key))
         if not content.strip():
             raise LLMError("The document has no readable text")
 

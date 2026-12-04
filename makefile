@@ -6,6 +6,7 @@ up: ## Build and start everything (client, server, postgres, redis)
 	@echo ""
 	@echo "  App:  http://localhost:3001"
 	@echo "  API:  http://localhost:8000/docs"
+	@echo "  Files (RustFS console): http://localhost:9001"
 
 down: ## Stop everything (keeps the database)
 	docker compose down
@@ -17,8 +18,8 @@ reset: ## Wipe the database and start fresh (needed after a schema change)
 logs: ## Follow the server logs
 	docker compose logs -f server
 
-test: ## Backend tests (needs postgres + redis)
-	docker compose up -d postgres redis
+test: ## Backend tests (needs postgres, redis and rustfs)
+	docker compose up -d postgres redis rustfs
 	cd apps/server && uv run pytest -q
 
 check-frontend: ## Install, type-check and build the client

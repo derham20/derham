@@ -16,6 +16,7 @@ ADMIN_DSN = os.environ.get("TEST_ADMIN_DSN", "postgresql://derham:derham@localho
 TEST_DB = "derham_test"
 os.environ["DATABASE_URL"] = f"postgresql+asyncpg://derham:derham@localhost:5432/{TEST_DB}"
 os.environ["REDIS_URL"] = "redis://localhost:6379/15"
+os.environ["S3_BUCKET"] = "derham-test"
 
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "sql" / "schema"
 

@@ -8,6 +8,7 @@ from typing import Any
 from app.generated.db import contracts, models, policies
 from app.generated.db.contracts import (
     CreateContractParams,
+    InsertContractFileParams,
     InsertContractVersionParams,
     ListContractsParams,
     SaveComplianceParams,
@@ -69,10 +70,8 @@ class ContractRepository:
             )
         )
 
-    async def add_file(self, contract_id: UUID, file_name: str, content_type: str, data: bytes) -> None:
-        await self.q.insert_contract_file(
-            contract_id=contract_id, file_name=file_name, content_type=content_type, data=memoryview(data)
-        )
+    async def add_file(self, params: InsertContractFileParams) -> None:
+        await self.q.insert_contract_file(params)
 
     async def get_file(self, contract_id: UUID) -> models.ContractFile | None:
         return await self.q.get_contract_file(contract_id=contract_id)

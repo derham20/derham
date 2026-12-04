@@ -1,12 +1,18 @@
+import asyncio
 import io
 import json
 import time
+import uuid
 
+import asyncpg
 import pytest
 from docx import Document
 
+from app.core import storage
+from app.core.errors import AppError
 from app.core.llm import LLMError
 from app.modules.contracts import pipeline
+from conftest import ADMIN_DSN, TEST_DB
 from helpers import create_contract, signup
 
 CLAUSES = {"clauses": [
@@ -204,7 +210,6 @@ def test_split_by_starts_keeps_text_verbatim():
 
 
 def test_ocr_runs_pages_in_parallel_and_keeps_order(monkeypatch):
-    import asyncio
     from app.modules.contracts import files
 
     running = peak = 0
@@ -223,3 +228,27 @@ def test_ocr_runs_pages_in_parallel_and_keeps_order(monkeypatch):
     out = asyncio.run(files.ocr("scan.pdf", b"%PDF"))
     assert out.split("\n\n") == ["AAAA", "AQEB"] * 3  # page order, even when later pages finish first
     assert peak == files.OCR_CONCURRENCY
+
+
+
+async def _file_row(contract_id):
+    conn = await asyncpg.connect(ADMIN_DSN.rsplit("/", 1)[0] + f"/{TEST_DB}")
+    try:
+        return await conn.fetchrow("SELECT * FROM contract_files WHERE contract_id = $1", uuid.UUID(contract_id))
+    finally:
+        await conn.close()
+
+
+def test_upload_stores_original_in_rustfs_and_delete_removes_it(client):
+    signup(client)
+    original = "Article 1 : prix en DZD".encode()
+    c = upload(client, "deal.txt", original).json()
+
+    row = asyncio.run(_file_row(c["_id"]))
+    assert row["needs_ocr"] is False and row["size_bytes"] == len(original)
+    assert row["storage_key"].endswith(".txt") and c["_id"] in row["storage_key"]
+    assert asyncio.run(storage.get_file(row["storage_key"])) == original
+
+    client.delete(f"/contract/{c['_id']}")
+    with pytest.raises(AppError):
+        asyncio.run(storage.get_file(row["storage_key"]))

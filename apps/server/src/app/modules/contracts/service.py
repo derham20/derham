@@ -3,15 +3,18 @@ import difflib
 import hashlib
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from app.api.dependencies import OrgUser
 from app.core.errors import AppError
 from app.generated.db import models
 from app.core.llm import LLMError, chat_json
+from app.core.storage import delete_file, put_file
 from app.generated.db.contracts import (
     CreateContractParams,
+    InsertContractFileParams,
     InsertContractVersionParams,
     ListContractsParams,
     UpdateContractClausesParams,
@@ -147,7 +150,10 @@ class ContractService:
 
     async def delete(self, user: OrgUser, contract_id: UUID) -> None:
         row = await self.get_row(user, contract_id)
+        file = await self.repo.get_file(contract_id)
         await self.repo.delete(contract_id, user.org_id)
+        if file:
+            await delete_file(file.storage_key)
         await log_activity(
             self.repo.conn, org_id=user.org_id, actor_id=user.id, action_type="contract.deleted",
             target_type="contract", target_id=str(contract_id), metadata={"file_name": row.file_name},
@@ -163,8 +169,14 @@ class ContractService:
 
         text = await asyncio.to_thread(quick_text, file_name, data)
         row = await self.create(user, name or file_name, category, text or "", "uploaded")
-        if text is None:  # scan or photo: the extraction job runs OCR on the stored file
-            await self.repo.add_file(row.id, file_name, content_type, data)
+        # Every original goes to object storage. If that fails the request fails and the
+        # transaction rolls back, so there's never a contract without its file.
+        key = f"{user.org_id}/{row.id}/{uuid4().hex}{Path(file_name).suffix.lower()}"
+        await put_file(key, data, content_type)
+        await self.repo.add_file(InsertContractFileParams(
+            contract_id=row.id, file_name=file_name, content_type=content_type, storage_key=key,
+            size_bytes=len(data), needs_ocr=text is None,  # scan or photo: the extraction job runs OCR
+        ))
         return row
 
     async def start_job(self, user: OrgUser, contract_id: UUID, kind: str,

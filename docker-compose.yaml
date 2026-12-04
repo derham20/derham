@@ -23,6 +23,20 @@ services:
       interval: 5s
       retries: 10
 
+  rustfs:
+    image: rustfs/rustfs:1.0.6
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-derham}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-derham-dev-secret}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports: ["9000:9000", "9001:9001"]  # S3 API, web console
+    volumes:
+      - rustfsdata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 5s
+      retries: 10
+
   server:
     build: ./apps/server
     env_file:
@@ -31,10 +45,12 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://derham:derham@postgres:5432/derham
       REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT_URL: http://rustfs:9000
     ports: ["8000:8000"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      rustfs: { condition: service_healthy }
 
   client:
     build:
@@ -47,3 +63,4 @@ services:
 
 volumes:
   pgdata:
+  rustfsdata:

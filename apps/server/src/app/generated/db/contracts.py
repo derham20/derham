@@ -41,7 +41,7 @@ SELECT id, org_id, created_by, file_name, category, content, status, version, cl
 
 
 GET_CONTRACT_FILE = """-- name: get_contract_file \\:one
-SELECT contract_id, file_name, content_type, data, created_at FROM contract_files WHERE contract_id = :p1
+SELECT contract_id, file_name, content_type, storage_key, size_bytes, needs_ocr, created_at FROM contract_files WHERE contract_id = :p1
 """
 
 
@@ -70,8 +70,19 @@ class GetContractStatsRow:
 
 
 INSERT_CONTRACT_FILE = """-- name: insert_contract_file \\:exec
-INSERT INTO contract_files (contract_id, file_name, content_type, data) VALUES (:p1, :p2, :p3, :p4)
+INSERT INTO contract_files (contract_id, file_name, content_type, storage_key, size_bytes, needs_ocr)
+VALUES (:p1, :p2, :p3, :p4, :p5, :p6)
 """
+
+
+@dataclasses.dataclass()
+class InsertContractFileParams:
+    contract_id: uuid.UUID
+    file_name: str
+    content_type: str
+    storage_key: str
+    size_bytes: int
+    needs_ocr: bool
 
 
 INSERT_CONTRACT_VERSION = """-- name: insert_contract_version \\:exec
@@ -301,8 +312,10 @@ class AsyncQuerier:
             contract_id=row[0],
             file_name=row[1],
             content_type=row[2],
-            data=row[3],
-            created_at=row[4],
+            storage_key=row[3],
+            size_bytes=row[4],
+            needs_ocr=row[5],
+            created_at=row[6],
         )
 
     async def get_contract_stats(self, *, user_id: Optional[uuid.UUID], org_id: uuid.UUID) -> Optional[GetContractStatsRow]:
@@ -318,12 +331,14 @@ class AsyncQuerier:
             mine=row[5],
         )
 
-    async def insert_contract_file(self, *, contract_id: uuid.UUID, file_name: str, content_type: str, data: memoryview) -> None:
+    async def insert_contract_file(self, arg: InsertContractFileParams) -> None:
         await self._conn.execute(sqlalchemy.text(INSERT_CONTRACT_FILE), {
-            "p1": contract_id,
-            "p2": file_name,
-            "p3": content_type,
-            "p4": data,
+            "p1": arg.contract_id,
+            "p2": arg.file_name,
+            "p3": arg.content_type,
+            "p4": arg.storage_key,
+            "p5": arg.size_bytes,
+            "p6": arg.needs_ocr,
         })
 
     async def insert_contract_version(self, arg: InsertContractVersionParams) -> None:

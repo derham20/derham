@@ -63,7 +63,8 @@ SET findings = $2, metrics = $3, compliance_score = $4, executive_summary = $5,
 WHERE id = $1;
 
 -- name: InsertContractFile :exec
-INSERT INTO contract_files (contract_id, file_name, content_type, data) VALUES ($1, $2, $3, $4);
+INSERT INTO contract_files (contract_id, file_name, content_type, storage_key, size_bytes, needs_ocr)
+VALUES ($1, $2, $3, $4, $5, $6);
 
 -- name: GetContractFile :one
 SELECT * FROM contract_files WHERE contract_id = $1;
