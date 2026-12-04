@@ -26,8 +26,11 @@ function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: login,
-    onSuccess: (user) => {
-      queryClient.setQueryData(currentUserQueryOptions.queryKey, user);
+    onSuccess: () => {
+      // The login/register response has no org_id (only /auth/me does), so
+      // caching it would send users who already have an org to onboarding.
+      // Drop the cached user and let the app shell load the real one.
+      queryClient.removeQueries({ queryKey: currentUserQueryOptions.queryKey });
       navigate({ to: redirectTo });
     },
     onError: (err) => setError(extractErrorMessage(err)),
