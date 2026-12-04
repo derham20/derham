@@ -12,16 +12,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { AuthField } from "@/components/auth/auth-layout";
 import { organizationsActions, type OrgRole } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ROLE_LABELS: Record<OrgRole, string> = {
   admin: "Admin",
@@ -122,15 +117,18 @@ function InviteDialog({ onInvited }: { onInvited: () => void }) {
 
           <div>
             <Label className="mb-2 block">Role</Label>
-            <Select value={role} onValueChange={(v) => setRole(v as OrgRole)}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="editor">Editor</SelectItem>
-                <SelectItem value="viewer">Viewer</SelectItem>
-              </SelectContent>
+            <Select
+              aria-label="Role"
+              selectedKey={role}
+              onSelectionChange={(key) => {
+                const v = String(key);
+                setRole(v as OrgRole);
+              }}
+              className="w-full"
+            >
+              <SelectItem id="admin">Admin</SelectItem>
+              <SelectItem id="editor">Editor</SelectItem>
+              <SelectItem id="viewer">Viewer</SelectItem>
             </Select>
           </div>
         </div>
@@ -212,9 +210,7 @@ export function TeamTab() {
         </div>
 
         <div className="space-y-3">
-          {membersLoading && (
-            <p className="text-sm text-muted-foreground">Loading members...</p>
-          )}
+          {membersLoading && <ListSkeleton label="Loading team members" rows={3} />}
 
           {members?.map((member) => (
             <div
@@ -228,22 +224,21 @@ export function TeamTab() {
               <div className="flex items-center gap-3">
                 {isAdmin ? (
                   <Select
-                    value={member.role}
-                    onValueChange={(v) =>
-                      changeRoleMutation.mutate({ userId: member.user_id, role: v as OrgRole })
-                    }
+                    aria-label={`Role for ${member.full_name || member.email}`}
+                    size="sm"
+                    selectedKey={member.role}
+                    onSelectionChange={(key) => {
+                      const v = String(key);
+                      changeRoleMutation.mutate({ userId: member.user_id, role: v as OrgRole });
+                    }}
+                    className="w-28"
                   >
-                    <SelectTrigger className="w-28 h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="editor">Editor</SelectItem>
-                      <SelectItem value="viewer">Viewer</SelectItem>
-                    </SelectContent>
+                    <SelectItem id="admin">Admin</SelectItem>
+                    <SelectItem id="editor">Editor</SelectItem>
+                    <SelectItem id="viewer">Viewer</SelectItem>
                   </Select>
                 ) : (
-                  <span className="text-sm px-3 py-1 rounded-full bg-primary/10 text-primary">
+                  <span className="text-sm px-3 py-1 rounded-full bg-primary/10 text-orange-700">
                     {ROLE_LABELS[member.role]}
                   </span>
                 )}

@@ -26,8 +26,11 @@ function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: login,
-    onSuccess: (user) => {
-      queryClient.setQueryData(currentUserQueryOptions.queryKey, user);
+    onSuccess: () => {
+      // The login/register response has no org_id (only /auth/me does), so
+      // caching it would send users who already have an org to onboarding.
+      // Drop the cached user and let the app shell load the real one.
+      queryClient.removeQueries({ queryKey: currentUserQueryOptions.queryKey });
       navigate({ to: redirectTo });
     },
     onError: (err) => setError(extractErrorMessage(err)),
@@ -40,7 +43,7 @@ function LoginPage() {
       footer={
         <>
           Don't have an account?{" "}
-          <Link to="/register" className="text-primary font-semibold hover:underline">
+          <Link to="/register" className="font-semibold text-orange-700 hover:underline">
             Create one
           </Link>
         </>
@@ -52,7 +55,7 @@ function LoginPage() {
           setError(null);
           loginMutation.mutate({ email, password });
         }}
-        className="space-y-3"
+        className="flex flex-col gap-4"
       >
         <AuthField
           id="email"
@@ -80,7 +83,7 @@ function LoginPage() {
         />
 
         {error && (
-          <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+          <p role="alert" className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
             {error}
           </p>
         )}
@@ -88,7 +91,7 @@ function LoginPage() {
         <Button
           type="submit"
           size="lg"
-          className="w-full h-11 rounded-xl font-bold text-black mt-2"
+          className="w-full h-11 rounded-xl font-bold text-foreground"
           disabled={loginMutation.isPending}
         >
           {loginMutation.isPending && <CircleNotchIcon className="animate-spin" />}

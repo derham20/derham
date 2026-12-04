@@ -1,5 +1,5 @@
 import { useContracts } from "@/actions/hooks/use-contracts";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 
 const ALL_POLICIES = "__all__";
 
@@ -16,21 +16,23 @@ export function ContractPicker({
 
   return (
     <Select
-      value={contractId || ALL_POLICIES}
-      onValueChange={(v) => onChange(v === ALL_POLICIES ? undefined : v)}
-      disabled={disabled}
+      aria-label="Ask about"
+      selectedKey={contractId || ALL_POLICIES}
+      onSelectionChange={(key) => {
+        const v = String(key);
+        onChange(v === ALL_POLICIES ? undefined : v);
+      }}
+      placeholder="All my policies"
+      className="w-56"
+      triggerClassName="bg-card"
+      isDisabled={disabled}
     >
-      <SelectTrigger className="w-56 bg-card!" aria-label="Ask about">
-        <SelectValue placeholder="All my policies" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL_POLICIES}>All my policies</SelectItem>
-        {(contracts || []).map((c) => (
-          <SelectItem key={c._id} value={c._id}>
-            {c.file_name}
-          </SelectItem>
-        ))}
-      </SelectContent>
+      <SelectItem id={ALL_POLICIES}>All my policies</SelectItem>
+      {(contracts || []).map((c) => (
+        <SelectItem key={c._id} id={c._id}>
+          {c.file_name}
+        </SelectItem>
+      ))}
     </Select>
   );
 }

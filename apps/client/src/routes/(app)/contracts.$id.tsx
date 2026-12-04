@@ -13,15 +13,15 @@ import {
   COMPLIANCE_TIPS,
 } from "@/lib/processing-steps";
 import ContractProcessingStage from "@/components/upload/contract-processing-stage";
-import { ArrowCounterClockwiseIcon, ChatCircleTextIcon, CircleNotchIcon, FileTextIcon, ListBulletsIcon, MagnifyingGlassIcon, MagnifyingGlassPlusIcon, ShieldCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, ChatCircleTextIcon, CircleNotchIcon, FileTextIcon, ListBulletsIcon, MagnifyingGlassPlusIcon, ShieldCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Tabs, useTabs, TabContent } from "@/components/ui/tabs";
+import { SearchField } from "@/components/base/search-field/search-field";
 import { CollabTextEditor, type CollabEditorHandle } from "@/components/editor/collab-text-editor";
 import { MetadataForm } from "@/components/editor/metadata-form";
 import { ClauseSuggestions } from "@/components/editor/clause-suggestions";
 import { TemplateDialog } from "@/components/editor/template-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AnimatePresence, motion } from "motion/react";
 import type { ClauseSuggestion } from "@/lib/mocks";
 import { getTemplateContent } from "@/lib/mocks";
@@ -42,6 +42,7 @@ import {
 import { useAiActionsDisabled } from "@/actions/hooks/use-health";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 export const Route = createFileRoute("/(app)/contracts/$id")({
   component: RouteComponent,
@@ -379,11 +380,17 @@ function RouteComponent() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <CircleNotchIcon className="size-8 animate-spin mx-auto mb-4 text-primary" />
-          <p className="text-muted-foreground">Loading contract...</p>
+      <div role="status" aria-busy="true" aria-label="Loading contract" className="space-y-4">
+        <div className="flex gap-2 border-b pb-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} shape="text" className="h-5 w-24" />
+          ))}
         </div>
+        <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+          <Skeleton className="h-72 rounded-2xl" />
+          <Skeleton className="h-72 rounded-2xl" />
+        </div>
+        <Skeleton className="h-48 rounded-2xl" />
       </div>
     );
   }
@@ -513,15 +520,13 @@ function RouteComponent() {
                 Extracted Clauses
               </h3>
               {!!contract.clauses?.length && (
-                <div className="relative w-full sm:w-64">
-                  <MagnifyingGlassIcon className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                  <Input
-                    placeholder="Search clauses..."
-                    value={clauseSearch}
-                    onChange={(e) => setClauseSearch(e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
+                <SearchField
+                  aria-label="Search clauses"
+                  placeholder="Search clauses…"
+                  value={clauseSearch}
+                  onChange={setClauseSearch}
+                  className="w-full sm:w-64"
+                />
               )}
             </div>
             {(() => {

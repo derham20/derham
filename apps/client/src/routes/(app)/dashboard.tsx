@@ -1,72 +1,91 @@
-import { useHeader } from "@/stores/header";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { StatsCard } from "@/components/dashboard/stats-card";
-import { UploadSection } from "@/components/dashboard/upload-section";
-import { RecentContracts } from "@/components/dashboard/recent-contracts";
-import { useDashboardStats } from "@/actions/hooks/use-contracts";
-import { CircleNotchIcon } from "@phosphor-icons/react";
-import { motion } from "motion/react";
+import { useQuery } from "@tanstack/react-query";
+import { WarningCircleIcon } from "@phosphor-icons/react";
+import { useHeader } from "@/stores/header";
+import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { useDashboardInsights } from "@/actions/hooks/use-dashboard-insights";
+import { extractErrorMessage } from "@/actions/api";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { QuickActions } from "@/components/dashboard/quick-actions";
+import { KpiRow, type AttentionTab } from "@/components/dashboard/kpi-row";
+import { LastContracts } from "@/components/dashboard/last-contracts";
+import { TreatedChart } from "@/components/dashboard/treated-chart";
+import { ContributionsGrid } from "@/components/dashboard/contributions-grid";
 
 export const Route = createFileRoute("/(app)/dashboard")({
   component: RouteComponent,
 });
 
-const statsTitles = [
-  "Total contracts",
-  "Pending contracts",
-  "Completed contracts",
-  "Discarded contracts",
-  "Untreated contracts",
-];
-
 function RouteComponent() {
-  useHeader("Welcome back");
-  const { data: stats, isLoading } = useDashboardStats();
+  const { data: user } = useQuery(currentUserQueryOptions);
+  const firstName = user?.full_name?.trim().split(/\s+/)[0];
+  useHeader(firstName ? `Welcome back, ${firstName}` : "Welcome back");
 
-  const statsData = stats
-    ? [
-        { title: statsTitles[0], value: stats.totalContracts },
-        { title: statsTitles[1], value: stats.pendingContracts },
-        { title: statsTitles[2], value: stats.completedContracts },
-        { title: statsTitles[3], value: stats.discardedContracts },
-        // FR-PIPE-08: pipeline state, not the business status buckets above.
-        { title: statsTitles[4], value: stats.untreatedContracts },
-      ]
-    : [];
+  const { data: insights, isLoading, error, refetch, isRefetching } = useDashboardInsights();
+  const [tab, setTab] = useState<AttentionTab>("all");
+
+  const openTab = (next: AttentionTab) => {
+    setTab(next);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document
+      .getElementById("dashboard-worklist")
+      ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        {isLoading
-          ? // Loading skeleton
-            Array.from({ length: 5 }).map((_, index) => (
-              <div
-                key={index}
-                className="p-4 pb-6 border rounded-xl shadow-island bg-card flex gap-4 items-center"
-              >
-                <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-                <div className="flex-1">
-                  <div className="h-4 bg-muted rounded w-3/4 mb-2" />
-                  <div className="h-6 bg-muted rounded w-1/2" />
-                </div>
-              </div>
-            ))
-          : statsData.map((item, index) => (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.2, delay: index * 0.05 }}
-                key={index}
-                className="size-full"
-              >
-                <StatsCard key={index} title={item.title} value={item.value} />
-              </motion.div>
-            ))}
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">Here's where your contracts stand today.</p>
+        <QuickActions />
       </div>
-      <div className="grid grid-cols-[5fr_3fr] gap-4 h-[calc(82vh-5rem)] min-h-48">
-        <UploadSection />
-        <RecentContracts />
+
+      {isLoading && <DashboardSkeleton />}
+
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-5 shadow-island sm:flex-row sm:items-center"
+        >
+          <WarningCircleIcon aria-hidden className="size-6 shrink-0 text-destructive" />
+          <div className="flex-1">
+            <p className="font-medium">Couldn't load your contract overview</p>
+            <p className="text-sm text-muted-foreground">{extractErrorMessage(error)}</p>
+          </div>
+          <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
+            {isRefetching ? "Retrying…" : "Retry"}
+          </Button>
+        </div>
+      )}
+
+      {insights && (
+        <>
+          <KpiRow insights={insights} onSelect={openTab} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TreatedChart treatedDates={insights.treatedDates} />
+            <ContributionsGrid closedDates={insights.closedDates} />
+          </div>
+          <LastContracts insights={insights} tab={tab} onTabChange={setTab} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading contract overview" className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-[132px] rounded-2xl" />
+        ))}
       </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Skeleton className="h-80 rounded-2xl" />
+        <Skeleton className="h-80 rounded-2xl" />
+      </div>
+      <Skeleton className="h-96 rounded-2xl" />
     </div>
   );
 }

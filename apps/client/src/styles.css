@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 @import "tw-animate-css";
+/* BoardUI tokens + type ramp, used by src/components/{base,application}.
+   Imported before Derham's tokens below so Derham wins on any overlap
+   (font-sans, chart-1..5). BoardUI's globals.css is intentionally not imported. */
+@import "./styles/theme.css";
+@import "./styles/typography.css";
+@import "./styles/components.css";
 
 
 :root {

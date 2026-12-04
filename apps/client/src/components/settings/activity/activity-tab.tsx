@@ -12,18 +12,13 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { useConfirm } from "@/components/ui/confirm";
 import { activityActions, type ActivityFilters } from "@/actions/activity";
 import { extractErrorMessage } from "@/actions/api";
 import { organizationsActions } from "@/actions/organizations";
 import { useOrgSettings } from "@/actions/hooks/use-settings";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ACTION_LABELS: Record<string, string> = {
   "contract.created": "created a contract",
@@ -186,23 +181,21 @@ export function ActivityTab() {
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Action</label>
           <Select
-            value={actionType}
-            onValueChange={(v) => {
+            aria-label="Action type"
+            selectedKey={actionType}
+            onSelectionChange={(key) => {
+              const v = String(key);
               setActionType(v);
-              setPage(0);
+                          setPage(0);
             }}
+            className="w-56"
           >
-            <SelectTrigger className="w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All actions</SelectItem>
-              {Object.keys(ACTION_LABELS).map((type) => (
-                <SelectItem key={type} value={type}>
-                  {ACTION_LABELS[type]}
-                </SelectItem>
-              ))}
-            </SelectContent>
+            <SelectItem id="all">All actions</SelectItem>
+            {Object.keys(ACTION_LABELS).map((type) => (
+              <SelectItem key={type} id={type}>
+                {ACTION_LABELS[type]}
+              </SelectItem>
+            ))}
           </Select>
         </div>
         <div>
@@ -248,7 +241,7 @@ export function ActivityTab() {
         </div>
       )}
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading activity...</p>}
+      {isLoading && <ListSkeleton label="Loading activity" rows={5} />}
 
       {!isLoading && feed?.items.length === 0 && (
         <p className="text-sm text-muted-foreground">No matching activity.</p>

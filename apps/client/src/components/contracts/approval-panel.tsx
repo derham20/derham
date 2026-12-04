@@ -12,17 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { approvalsActions } from "@/actions/approvals";
 import { organizationsActions } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-500/10 text-amber-700",
@@ -69,17 +64,18 @@ function AssignReviewerDialog({ contractId }: { contractId: string }) {
         <DialogHeader>
           <DialogTitle>Assign a reviewer</DialogTitle>
         </DialogHeader>
-        <Select value={reviewerId} onValueChange={setReviewerId}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select a team member" />
-          </SelectTrigger>
-          <SelectContent>
-            {members?.map((m) => (
-              <SelectItem key={m.user_id} value={m.user_id}>
-                {m.full_name || m.email}
-              </SelectItem>
-            ))}
-          </SelectContent>
+        <Select
+          aria-label="Reviewer"
+          selectedKey={reviewerId}
+          onSelectionChange={(key) => setReviewerId(String(key))}
+          placeholder="Select a team member"
+          className="w-full"
+        >
+          {members?.map((m) => (
+            <SelectItem key={m.user_id} id={m.user_id}>
+              {m.full_name || m.email}
+            </SelectItem>
+          ))}
         </Select>
         <DialogFooter>
           <Button
@@ -120,7 +116,9 @@ export function ApprovalPanel({ contractId }: ApprovalPanelProps) {
     onError: (err) => toast.error(extractErrorMessage(err)),
   });
 
-  if (isLoading) return null;
+  if (isLoading) {
+    return <Skeleton className="h-28 rounded-xl" />;
+  }
 
   const isReviewer = approval && currentUser?.id === approval.reviewer_id;
   const canDecide = isReviewer && approval.status === "pending";

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { format } from "date-fns";
 import {
   ArrowCounterClockwiseIcon,
@@ -5,6 +6,16 @@ import {
   HashIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@/components/base/table/table";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { TableSkeleton } from "@/components/base/skeleton/presets";
 import { useContractVersions } from "@/actions/hooks/use-contracts";
 import type { ContractVersionEntry } from "@/actions/contracts";
 
@@ -28,6 +39,8 @@ function DiffBadge({ diff }: { diff: ContractVersionEntry["diff_summary"] }) {
   );
 }
 
+const PAGE_SIZE = 10;
+
 interface ContractVersionsProps {
   contractId: string;
   // Set when an Activity entry's "v{N}" link is clicked (#47 follow-up) —
@@ -39,6 +52,18 @@ interface ContractVersionsProps {
 export function ContractVersions({ contractId, highlightedVersion }: ContractVersionsProps) {
   const { data: versions, isLoading, error, refetch } = useContractVersions(contractId);
 
+  // A jump from Activity ("v{N}") opens the page holding that version, so the
+  // parent's scrollIntoView finds its anchor. Render-time, no effect.
+  const [page, setPage] = useState(1);
+  const [jumpedTo, setJumpedTo] = useState<number | null>(null);
+  if (versions && (highlightedVersion ?? null) !== jumpedTo) {
+    setJumpedTo(highlightedVersion ?? null);
+    const i = versions.findIndex((v) => v.version === highlightedVersion);
+    if (i >= 0) setPage(Math.floor(i / PAGE_SIZE) + 1);
+  }
+  const totalPages = Math.max(1, Math.ceil((versions?.length ?? 0) / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+
   return (
     <div className="p-6 border rounded-xl shadow-island bg-card">
       <h3 className="text-lg font-semibold flex items-center gap-2 mb-4">
@@ -46,13 +71,7 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
         Versions
       </h3>
 
-      {isLoading && (
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-12 bg-muted rounded-lg animate-pulse" />
-          ))}
-        </div>
-      )}
+      {isLoading && <TableSkeleton label="Loading version history" rows={3} columns={6} />}
 
       {!isLoading && error && (
         <div className="text-center py-8">
@@ -73,51 +92,59 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
       )}
 
       {!isLoading && !error && !!versions?.length && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-muted/60">
-                <th className="p-4 text-left font-semibold">Version</th>
-                <th className="p-4 text-left font-semibold">Change</th>
-                <th className="p-4 text-left font-semibold">Diff</th>
-                <th className="p-4 text-left font-semibold">Content hash</th>
-                <th className="p-4 text-left font-semibold">Author</th>
-                <th className="p-4 text-left font-semibold">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {versions.map((entry) => (
-                <tr
-                  key={entry.id}
-                  id={`version-${entry.version}`}
-                  className={`border-t transition-colors ${
-                    entry.version === highlightedVersion
-                      ? "border-primary bg-primary/5 ring-2 ring-primary/40 ring-inset"
-                      : "border-border/50"
-                  }`}
-                >
-                  <td className="p-4 font-medium">v{entry.version}</td>
-                  <td className="p-4">{describeChange(entry)}</td>
-                  <td className="p-4">
-                    <DiffBadge diff={entry.diff_summary} />
-                  </td>
-                  <td className="p-4 text-muted-foreground font-mono text-xs">
-                    <span className="inline-flex items-center gap-1" title={entry.content_hash}>
-                      <HashIcon className="size-3" />
-                      {entry.content_hash.slice(0, 10)}
-                    </span>
-                  </td>
-                  <td className="p-4 text-muted-foreground font-mono text-xs">
-                    {entry.author_id.slice(0, 8)}
-                  </td>
-                  <td className="p-4 text-muted-foreground text-xs">
-                    {format(new Date(entry.created_at), "MMM d, h:mm a")}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table aria-label="Version history">
+          <TableHeader>
+            <TableColumn isRowHeader>Version</TableColumn>
+            <TableColumn>Change</TableColumn>
+            <TableColumn>Diff</TableColumn>
+            <TableColumn>Content hash</TableColumn>
+            <TableColumn>Author</TableColumn>
+            <TableColumn>When</TableColumn>
+          </TableHeader>
+          <TableBody items={versions.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)}>
+            {(entry) => (
+              <TableRow
+                id={entry.id}
+                className={
+                  entry.version === highlightedVersion
+                    ? "bg-primary/5 ring-2 ring-inset ring-primary/40"
+                    : undefined
+                }
+              >
+                <TableCell className="font-medium tabular-nums">
+                  {/* Scroll anchor for contracts.$id (?version=): React Aria keeps row ids as keys. */}
+                  <span id={`version-${entry.version}`}>v{entry.version}</span>
+                </TableCell>
+                <TableCell>{describeChange(entry)}</TableCell>
+                <TableCell>
+                  <DiffBadge diff={entry.diff_summary} />
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1" title={entry.content_hash}>
+                    <HashIcon className="size-3" />
+                    {entry.content_hash.slice(0, 10)}
+                  </span>
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {entry.author_id.slice(0, 8)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  {format(new Date(entry.created_at), "MMM d, h:mm a")}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
+
+      {!isLoading && !error && !!versions?.length && (
+        <Pagination
+          page={current}
+          totalPages={totalPages}
+          onChange={setPage}
+          aria-label="Version pages"
+          className="mt-4"
+        />
       )}
     </div>
   );

@@ -1,11 +1,5 @@
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { Button } from "@/components/ui/button";
 import { BrainIcon, ClockCounterClockwiseIcon, RobotIcon } from "@phosphor-icons/react";
 
@@ -50,23 +44,21 @@ export function MetadataForm({
         />
 
         <Select
-          value={metadata.category}
-          onValueChange={(value) =>
-            onMetadataChange({ ...metadata, category: value })
-          }
+          aria-label="Category"
+          selectedKey={metadata.category}
+          onSelectionChange={(key) => {
+            const value = String(key);
+            onMetadataChange({ ...metadata, category: value });
+          }}
+          placeholder="Category"
         >
-          <SelectTrigger>
-            <SelectValue placeholder="Category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Credit Facility">Credit Facility</SelectItem>
-            <SelectItem value="Security">Security</SelectItem>
-            <SelectItem value="Islamic Finance">Islamic Finance</SelectItem>
-            <SelectItem value="Real Estate">Real Estate</SelectItem>
-            <SelectItem value="Employment">Employment</SelectItem>
-            <SelectItem value="Commercial">Commercial</SelectItem>
-            <SelectItem value="Procurement">Procurement</SelectItem>
-          </SelectContent>
+          <SelectItem id="Credit Facility">Credit Facility</SelectItem>
+          <SelectItem id="Security">Security</SelectItem>
+          <SelectItem id="Islamic Finance">Islamic Finance</SelectItem>
+          <SelectItem id="Real Estate">Real Estate</SelectItem>
+          <SelectItem id="Employment">Employment</SelectItem>
+          <SelectItem id="Commercial">Commercial</SelectItem>
+          <SelectItem id="Procurement">Procurement</SelectItem>
         </Select>
 
         <Button

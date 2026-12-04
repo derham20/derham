@@ -6,14 +6,8 @@ import { Tabs, TabContent, useTabs } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ClipboardTextIcon, CircleNotchIcon, PaletteIcon } from "@phosphor-icons/react";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { ClipboardTextIcon, PaletteIcon } from "@phosphor-icons/react";
 import { SecuritySettings } from "@/components/settings/account/security-settings";
 import { TwoFactorAuth } from "@/components/settings/account/two-factor-auth";
 import { TeamTab } from "@/components/settings/team/team-tab";
@@ -30,6 +24,7 @@ import { usePolicies } from "@/actions/hooks/use-policies";
 import { PolicyStatus } from "@/actions/policies";
 import { organizationsActions } from "@/actions/organizations";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { FormSkeleton } from "@/components/base/skeleton/presets";
 
 export const Route = createFileRoute("/(app)/settings")({
   component: RouteComponent,
@@ -116,37 +111,35 @@ function RouteComponent() {
                 <h3 className="text-lg font-semibold">Appearance & Display</h3>
               </div>
               {userSettingsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-                </div>
+                <FormSkeleton label="Loading preferences" fields={2} />
               ) : (
                 <div className="space-y-6">
                   <div>
                     <Label className="mb-2 block">Language</Label>
-                    <Select value={language} onValueChange={setLanguage}>
-                      <SelectTrigger className="md:min-w-64">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="es">Spanish</SelectItem>
-                        <SelectItem value="fr">French</SelectItem>
-                        <SelectItem value="de">German</SelectItem>
-                      </SelectContent>
+                    <Select
+                      aria-label="Language"
+                      selectedKey={language}
+                      onSelectionChange={(key) => setLanguage(String(key))}
+                      className="md:min-w-64"
+                    >
+                      <SelectItem id="en">English</SelectItem>
+                      <SelectItem id="es">Spanish</SelectItem>
+                      <SelectItem id="fr">French</SelectItem>
+                      <SelectItem id="de">German</SelectItem>
                     </Select>
                   </div>
                   <div>
                     <Label className="mb-2 block">Timezone</Label>
-                    <Select value={timezone} onValueChange={setTimezone}>
-                      <SelectTrigger className="md:min-w-64">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="utc">UTC</SelectItem>
-                        <SelectItem value="est">Eastern Time (ET)</SelectItem>
-                        <SelectItem value="pst">Pacific Time (PT)</SelectItem>
-                        <SelectItem value="cet">Central European Time</SelectItem>
-                      </SelectContent>
+                    <Select
+                      aria-label="Timezone"
+                      selectedKey={timezone}
+                      onSelectionChange={(key) => setTimezone(String(key))}
+                      className="md:min-w-64"
+                    >
+                      <SelectItem id="utc">UTC</SelectItem>
+                      <SelectItem id="est">Eastern Time (ET)</SelectItem>
+                      <SelectItem id="pst">Pacific Time (PT)</SelectItem>
+                      <SelectItem id="cet">Central European Time</SelectItem>
                     </Select>
                   </div>
                   <div className="flex justify-end pt-4">
@@ -178,29 +171,24 @@ function RouteComponent() {
                 )}
               </div>
               {orgSettingsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-                </div>
+                <FormSkeleton label="Loading contract defaults" fields={2} />
               ) : (
                 <div className="space-y-6">
                   <div>
                     <Label className="mb-2 block">Default Policy</Label>
                     <Select
-                      value={defaultPolicyId}
-                      onValueChange={setDefaultPolicyId}
-                      disabled={!isAdmin}
+                      aria-label="Default policy"
+                      selectedKey={defaultPolicyId}
+                      onSelectionChange={(key) => setDefaultPolicyId(String(key))}
+                      isDisabled={!isAdmin}
+                      className="md:min-w-64"
                     >
-                      <SelectTrigger className="md:min-w-64">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        {policies?.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
+                      <SelectItem id="none">None</SelectItem>
+                      {policies?.map((p) => (
+                        <SelectItem key={p.id} id={p.id}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
                     </Select>
                   </div>
                   <div>
@@ -208,18 +196,15 @@ function RouteComponent() {
                       Default Approval Workflow
                     </Label>
                     <Select
-                      value={approvalWorkflow}
-                      onValueChange={setApprovalWorkflow}
-                      disabled={!isAdmin}
+                      aria-label="Approval workflow"
+                      selectedKey={approvalWorkflow}
+                      onSelectionChange={(key) => setApprovalWorkflow(String(key))}
+                      isDisabled={!isAdmin}
+                      className="md:min-w-64"
                     >
-                      <SelectTrigger className="md:min-w-64">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="standard">Standard Review</SelectItem>
-                        <SelectItem value="expedited">Expedited</SelectItem>
-                        <SelectItem value="detailed">Detailed Review</SelectItem>
-                      </SelectContent>
+                      <SelectItem id="standard">Standard Review</SelectItem>
+                      <SelectItem id="expedited">Expedited</SelectItem>
+                      <SelectItem id="detailed">Detailed Review</SelectItem>
                     </Select>
                   </div>
                   <div>

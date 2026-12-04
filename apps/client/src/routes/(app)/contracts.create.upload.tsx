@@ -1,6 +1,7 @@
 import { useHeader } from "@/stores/header";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { BrainIcon, CheckCircleIcon, FileMagnifyingGlassIcon, ListChecksIcon, ShieldCheckIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import UploadDropzone from "@/components/upload/upload-dropzone";
@@ -14,6 +15,10 @@ import { Button } from "@/components/ui/button";
 import { contractActions } from "@/actions/contracts";
 import { extractErrorMessage } from "@/actions/api";
 import { toast } from "sonner";
+import { takePendingUpload } from "@/stores/pending-upload";
+import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { policyActions, PolicyStatus } from "@/actions/policies";
+import { policyKeys } from "@/actions/hooks/use-policies";
 import {
   SEGMENTATION_CHECKLIST,
   COMPLIANCE_CHECKLIST,
@@ -81,6 +86,8 @@ function RouteComponent() {
   const [contractData, setContractData] = useState<any>(null);
   const [clausesData, setClausesData] = useState<any>(null);
   const [complianceData, setComplianceData] = useState<any>(null);
+  const queryClient = useQueryClient();
+  const { data: currentUser } = useQuery(currentUserQueryOptions);
 
   // Update header based on current step
   const currentStepLabel = steps.find((s) => s.id === currentStep)?.title;
@@ -156,8 +163,23 @@ function RouteComponent() {
         return;
       }
 
-      // Wait a bit before letting the user pick policies
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Nothing to choose from: skip the picker and run the check right away.
+      // Same query as PolicySelector, so its cache is reused. Only a
+      // successful empty result skips; a failed load still shows the picker
+      // with its retry (an error must never look like "no policies").
+      if (currentUser?.email) {
+        const params = { status: PolicyStatus.ACTIVE, created_by: currentUser.email };
+        const policies = await queryClient
+          .fetchQuery({
+            queryKey: policyKeys.list(params),
+            queryFn: () => policyActions.listPolicies(params),
+          })
+          .catch(() => null);
+        if (policies && policies.length === 0) {
+          await handleRunComplianceCheck([], contractId);
+          return;
+        }
+      }
 
       // Step 3: Let the user choose which saved policies to check against
       setCurrentStep("select-policies");
@@ -172,15 +194,28 @@ function RouteComponent() {
     }
   };
 
-  const handleRunComplianceCheck = async (policyIds: string[]) => {
-    if (!contractId) return;
+  useEffect(() => {
+    // A file already picked via the dashboard's "Upload Document" shortcut:
+    // skip the dropzone and start processing straight away.
+    const files = takePendingUpload("upload");
+    if (files) {
+      setSelectedFiles(files);
+      startUploadProcess(files);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // `id` is passed explicitly when called from inside startUploadProcess,
+  // where the contractId state is still stale.
+  const handleRunComplianceCheck = async (policyIds: string[], id = contractId) => {
+    if (!id) return;
 
     try {
       setCurrentStep("compliance");
       setProgress(0);
 
       const complianceResult = await contractActions.complianceCheck(
-        contractId,
+        id,
         (update) => setProgress(update.progress),
         policyIds
       );
@@ -228,7 +263,6 @@ function RouteComponent() {
         {currentStep === "upload" && mode === "scan" && (
           <ScanDocumentPages
             key="scan"
-            autoOpenCamera
             onReady={(pdfFile) => {
               setSelectedFiles([pdfFile]);
               startUploadProcess([pdfFile]);

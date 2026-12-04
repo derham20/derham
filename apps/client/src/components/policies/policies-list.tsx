@@ -1,5 +1,4 @@
 import { Accordion } from "@/components/ui/accordion";
-import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import {
   usePolicies,
@@ -14,13 +13,8 @@ import { PolicyStatusDialog } from "./policy-status-dialog";
 import { PolicyItem } from "./policy-item";
 import { motion } from "motion/react";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ANY_VALUE = "__any__";
 
@@ -88,47 +82,49 @@ export function PoliciesList({ onEdit }: { onEdit: (policyId: string) => void })
           <div className="w-48">
             <Label className="mb-2 block text-xs">Field / Domain</Label>
             <Select
-              value={policyType || ANY_VALUE}
-              onValueChange={(v) => setPolicyType(v === ANY_VALUE ? "" : v)}
+              aria-label="Field"
+              selectedKey={policyType || ANY_VALUE}
+              onSelectionChange={(key) => {
+                const v = String(key);
+                setPolicyType(v === ANY_VALUE ? "" : v);
+              }}
+              placeholder="Any field"
+              className="w-full"
+              triggerClassName="bg-muted"
             >
-              <SelectTrigger className="w-full bg-muted!">
-                <SelectValue placeholder="Any field" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ANY_VALUE}>Any field</SelectItem>
-                {(facets?.policy_types || []).map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>
-                ))}
-              </SelectContent>
+              <SelectItem id={ANY_VALUE}>Any field</SelectItem>
+              {(facets?.policy_types || []).map((type) => (
+                <SelectItem key={type} id={type}>
+                  {type}
+                </SelectItem>
+              ))}
             </Select>
           </div>
           <div className="w-48">
             <Label className="mb-2 block text-xs">Country</Label>
             <Select
-              value={country || ANY_VALUE}
-              onValueChange={(v) => setCountry(v === ANY_VALUE ? "" : v)}
+              aria-label="Country"
+              selectedKey={country || ANY_VALUE}
+              onSelectionChange={(key) => {
+                const v = String(key);
+                setCountry(v === ANY_VALUE ? "" : v);
+              }}
+              placeholder="Any country"
+              className="w-full"
+              triggerClassName="bg-muted"
             >
-              <SelectTrigger className="w-full bg-muted!">
-                <SelectValue placeholder="Any country" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ANY_VALUE}>Any country</SelectItem>
-                {(facets?.countries || []).map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
+              <SelectItem id={ANY_VALUE}>Any country</SelectItem>
+              {(facets?.countries || []).map((c) => (
+                <SelectItem key={c} id={c}>
+                  {c}
+                </SelectItem>
+              ))}
             </Select>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           {isLoading && (
-            <div className="flex items-center justify-center py-12">
-              <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-            </div>
+            <ListSkeleton label="Loading policies" rows={5} />
           )}
 
           {error && (

@@ -3,12 +3,21 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   ArrowCounterClockwiseIcon,
-  CircleNotchIcon,
   LinkSimpleIcon,
   PlugsConnectedIcon,
   WebhooksLogoIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import {
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@/components/base/table/table";
+import { Pagination } from "@/components/base/pagination/pagination";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,6 +31,8 @@ import {
   useIntegrationLogs,
   useIntegrations,
 } from "@/actions/hooks/use-integrations";
+import { TableSkeleton } from "@/components/base/skeleton/presets";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 const EVENT_LABELS: Record<string, string> = {
   "contract.approved": "Contract approved",
@@ -34,10 +45,12 @@ const STATUS_STYLES: Record<string, string> = {
   error: "bg-destructive/10 text-destructive",
 };
 
-const LOG_STATUS_STYLES: Record<string, string> = {
-  success: "bg-green-500/10 text-green-700",
-  retrying: "bg-amber-500/10 text-amber-700",
-  failed: "bg-destructive/10 text-destructive",
+const LOG_PAGE_SIZE = 10;
+
+const LOG_STATUS_CHIP: Record<string, ChipColor> = {
+  success: "lime",
+  retrying: "yellow",
+  failed: "rose",
 };
 
 function StatusPill({ status }: { status: string }) {
@@ -194,14 +207,11 @@ function HubspotCard({ integration, isAdmin }: { integration?: Integration; isAd
 
 function SyncLogTable() {
   const { data: logs, isLoading, error, refetch } = useIntegrationLogs();
+  const [page, setPage] = useState(1);
 
   if (isLoading) {
     return (
-      <div className="space-y-2">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-10 bg-muted rounded-lg animate-pulse" />
-        ))}
-      </div>
+      <TableSkeleton label="Loading delivery log" rows={3} columns={5} />
     );
   }
 
@@ -221,37 +231,45 @@ function SyncLogTable() {
     return <p className="text-sm text-muted-foreground py-4">No delivery attempts yet.</p>;
   }
 
+  const totalPages = Math.max(1, Math.ceil(logs.length / LOG_PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-muted/60">
-            <th className="p-3 text-left font-semibold">Provider</th>
-            <th className="p-3 text-left font-semibold">Event</th>
-            <th className="p-3 text-left font-semibold">Status</th>
-            <th className="p-3 text-left font-semibold">Attempt</th>
-            <th className="p-3 text-left font-semibold">When</th>
-          </tr>
-        </thead>
-        <tbody>
-          {logs.map((entry) => (
-            <tr key={entry.id} className="border-t border-border/50">
-              <td className="p-3 capitalize">{entry.provider}</td>
-              <td className="p-3">{entry.event_type}</td>
-              <td className="p-3">
-                <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${LOG_STATUS_STYLES[entry.status]}`}>
+    <>
+      <Table aria-label="Delivery log" size="sm">
+        <TableHeader>
+          <TableColumn isRowHeader>Provider</TableColumn>
+          <TableColumn>Event</TableColumn>
+          <TableColumn>Status</TableColumn>
+          <TableColumn>Attempt</TableColumn>
+          <TableColumn>When</TableColumn>
+        </TableHeader>
+        <TableBody items={logs.slice((current - 1) * LOG_PAGE_SIZE, current * LOG_PAGE_SIZE)}>
+          {(entry) => (
+            <TableRow id={entry.id}>
+              <TableCell className="capitalize">{entry.provider}</TableCell>
+              <TableCell>{entry.event_type}</TableCell>
+              <TableCell>
+                <Chip color={LOG_STATUS_CHIP[entry.status] ?? "gray"} className="capitalize">
                   {entry.status}
-                </span>
-              </td>
-              <td className="p-3 text-muted-foreground">{entry.attempt}</td>
-              <td className="p-3 text-muted-foreground text-xs">
+                </Chip>
+              </TableCell>
+              <TableCell className="tabular-nums text-muted-foreground">{entry.attempt}</TableCell>
+              <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                 {format(new Date(entry.created_at), "MMM d, h:mm a")}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      <Pagination
+        page={current}
+        totalPages={totalPages}
+        onChange={setPage}
+        aria-label="Delivery log pages"
+        className="mt-4"
+      />
+    </>
   );
 }
 
@@ -269,8 +287,9 @@ export function IntegrationsTab() {
   return (
     <div className="space-y-6">
       {isLoading && (
-        <div className="flex items-center justify-center py-8">
-          <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
+        <div role="status" aria-busy="true" aria-label="Loading integrations" className="space-y-6">
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
         </div>
       )}
 

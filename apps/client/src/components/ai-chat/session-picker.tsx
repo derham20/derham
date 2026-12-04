@@ -1,5 +1,5 @@
 import type { ChatSession } from "@/actions/chat";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/base/select/select";
 
 function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
@@ -31,28 +31,35 @@ export function SessionPicker({
   const placeholder = isLoading ? "Loading history…" : isError ? "History unavailable" : "History";
 
   return (
-    <Select
-      value={sessionId ?? ""}
-      onValueChange={(id) => {
-        const picked = sessions?.find((s) => s.id === id);
-        if (picked) onChange(picked);
-      }}
-      disabled={disabled || isLoading || isError || empty}
-    >
-      <SelectTrigger className="w-64" aria-label="Conversation history" title={reason ?? current?.title}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
+    <div title={reason ?? current?.title}>
+      <Select
+        aria-label="Conversation history"
+        selectedKey={sessionId ?? null}
+        onSelectionChange={(key) => {
+          const picked = sessions?.find((s) => s.id === String(key));
+          if (picked) onChange(picked);
+        }}
+        placeholder={placeholder}
+        isDisabled={disabled || isLoading || isError || empty}
+        className="w-64"
+        triggerClassName="bg-card"
+        popoverClassName="max-w-md"
+        // The trigger shows the title only; the list adds the scope and date.
+        renderValue={({ isPlaceholder, selectedText }) => (
+          <span className="min-w-0 truncate">{isPlaceholder ? placeholder : selectedText}</span>
+        )}
+      >
         {(sessions || []).map((s) => (
-          <SelectItem key={s.id} value={s.id}>
-            <span className="truncate">{s.title}</span>
-            {/* In the list only: the trigger shows the title */}
-            <span className="text-xs text-muted-foreground shrink-0 in-data-[slot=select-value]:hidden">
-              {s.contract_name ?? "All policies"} · {shortDate(s.updated_at)}
+          <SelectItem key={s.id} id={s.id} textValue={s.title}>
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate">{s.title}</span>
+              <span className="text-xs text-muted-foreground">
+                {s.contract_name ?? "All policies"} · {shortDate(s.updated_at)}
+              </span>
             </span>
           </SelectItem>
         ))}
-      </SelectContent>
-    </Select>
+      </Select>
+    </div>
   );
 }

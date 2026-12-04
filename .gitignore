@@ -1,7 +1,7 @@
 .env
 node_modules
 dist
-
+sample.pdf
 # python
 __pycache__/
 *.pyc

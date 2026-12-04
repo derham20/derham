@@ -11,6 +11,7 @@ import { SessionPicker } from "@/components/ai-chat/session-picker";
 import { parseRichBlock } from "@/components/ai-chat/parse-rich-block";
 import type { Message, ToolCallTrace } from "@/components/ai-chat/types";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { useConfirm } from "@/components/ui/confirm";
 import { chatActions, type StoredChatMessage } from "@/actions/chat";
 import { useAiChatDisabled } from "@/actions/hooks/use-health";
@@ -276,11 +277,16 @@ function RouteComponent() {
           </Button>
         </div>
       ) : opening || restoring ? (
-        <div className="flex-1 space-y-4 mb-4 px-1" aria-busy="true" aria-label="Opening the conversation…">
-          <div className="h-16 w-2/3 bg-muted rounded-2xl" />
-          <div className="h-10 w-1/2 bg-muted rounded-2xl ml-auto" />
-          <div className="h-24 w-3/4 bg-muted rounded-2xl" />
-          <CircleNotchIcon className="animate-spin text-muted-foreground mx-auto" />
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Opening the conversation"
+          className="flex-1 flex flex-col gap-4 mb-4 px-1"
+        >
+          {/* Shaped like the thread: an answer, a question, a longer answer */}
+          <Skeleton className="h-16 w-2/3 rounded-2xl" />
+          <Skeleton className="h-10 w-1/2 rounded-2xl self-end" />
+          <Skeleton className="h-24 w-3/4 rounded-2xl" />
         </div>
       ) : (
         <MessageList messages={messages} />
