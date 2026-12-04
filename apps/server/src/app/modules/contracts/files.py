@@ -74,13 +74,21 @@ def _page_images(file_name: str, data: bytes) -> list[bytes]:
     return out
 
 
+OCR_CONCURRENCY = 4
+
+
 async def ocr(file_name: str, data: bytes) -> str:
+    """One vision call per page, up to OCR_CONCURRENCY at once; pages stay in order."""
     images = await asyncio.to_thread(_page_images, file_name, data)
-    texts = []
-    for jpeg in images:
+    limit = asyncio.Semaphore(OCR_CONCURRENCY)
+
+    async def read_page(jpeg: bytes) -> str:
         url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
-        texts.append(await chat([{"role": "user", "content": [
-            {"type": "image_url", "image_url": {"url": url}},
-            {"type": "text", "text": OCR_PROMPT},
-        ]}]))
+        async with limit:
+            return await chat([{"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": url}},
+                {"type": "text", "text": OCR_PROMPT},
+            ]}])
+
+    texts = await asyncio.gather(*(read_page(jpeg) for jpeg in images))
     return "\n\n".join(t.strip() for t in texts if t.strip())

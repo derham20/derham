@@ -201,3 +201,25 @@ def test_split_by_starts_keeps_text_verbatim():
         ("c3", "A6", "Article 2\nالثمن"),
     ]
     assert pipeline.numbered("a\nb").splitlines() == ["L1: a", "L2: b"]
+
+
+def test_ocr_runs_pages_in_parallel_and_keeps_order(monkeypatch):
+    import asyncio
+    from app.modules.contracts import files
+
+    running = peak = 0
+
+    async def fake_chat(messages):
+        nonlocal running, peak
+        running += 1
+        peak = max(peak, running)
+        page = messages[0]["content"][0]["image_url"]["url"][-4:]
+        await asyncio.sleep(0.05 if page == "AAAA" else 0.01)
+        running -= 1
+        return page
+
+    monkeypatch.setattr(files, "_page_images", lambda name, data: [b"\x00\x00\x00", b"\x01\x01\x01"] * 3)
+    monkeypatch.setattr(files, "chat", fake_chat)
+    out = asyncio.run(files.ocr("scan.pdf", b"%PDF"))
+    assert out.split("\n\n") == ["AAAA", "AQEB"] * 3  # page order, even when later pages finish first
+    assert peak == files.OCR_CONCURRENCY
