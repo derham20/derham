@@ -97,8 +97,12 @@ LEFT JOIN users u ON u.id = a.actor_id
 WHERE a.org_id = :p1
   AND a.action_type IN ('contract.edited', 'contract.updated')
   AND (:p2\\:\\:bigint IS NULL OR a.id < :p2\\:\\:bigint)
+  -- FR-ACC-01\\: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
+  AND (:p3\\:\\:uuid IS NULL OR c.created_by = :p3\\:\\:uuid
+       OR EXISTS (SELECT 1 FROM contract_assignments ca
+                  WHERE ca.contract_id = c.id AND ca.user_id = :p3\\:\\:uuid))
 ORDER BY a.id DESC
-LIMIT :p3
+LIMIT :p4
 """
 
 
@@ -181,8 +185,13 @@ class AsyncQuerier:
                 contract_name=row[9],
             )
 
-    async def list_contract_changes(self, *, org_id: uuid.UUID, before_id: Optional[int], max_rows: int) -> AsyncIterator[ListContractChangesRow]:
-        result = await self._conn.stream(sqlalchemy.text(LIST_CONTRACT_CHANGES), {"p1": org_id, "p2": before_id, "p3": max_rows})
+    async def list_contract_changes(self, *, org_id: uuid.UUID, before_id: Optional[int], viewer_id: Optional[uuid.UUID], max_rows: int) -> AsyncIterator[ListContractChangesRow]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_CONTRACT_CHANGES), {
+            "p1": org_id,
+            "p2": before_id,
+            "p3": viewer_id,
+            "p4": max_rows,
+        })
         async for row in result:
             yield ListContractChangesRow(
                 id=row[0],

@@ -151,6 +151,10 @@ def team(client, monkeypatch):
     contract = create_contract(client, content=CONTRACT)
     amina = client.cookies["derham_session"]
     karim = login_as(client, "karim@acme.dz")
+    # Members open only what they're assigned (FR-ACC-01): Amina gives Karim the contract.
+    login_as(client, "amina@acme.dz")
+    karim_id = next(m["user_id"] for m in client.get("/organizations/members").json() if m["email"] == "karim@acme.dz")
+    assert client.put(f"/contract/{contract['_id']}/assignees", json={"user_ids": [karim_id]}).status_code == 200
     client.cookies.clear()  # each socket carries its own cookie
     yield {"client": client, "id": contract["_id"], "amina": amina, "karim": karim, "started": started}
     rooms_module.rooms._rooms.clear()

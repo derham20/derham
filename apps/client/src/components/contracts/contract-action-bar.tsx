@@ -25,6 +25,7 @@ import { Chip } from "@/components/base/badges/chip";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import PolicySelector from "@/components/upload/policy-selector";
 import { SignaturePad } from "@/components/contracts/signature-pad";
+import { ContractAccess } from "@/components/contracts/contract-access";
 import {
   contractActions,
   ContractStatus,
@@ -308,6 +309,7 @@ export function ContractActionBar({ contractId, contract, onEdit }: ContractActi
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ContractAccess contract={contract} />
           <Button variant="ghost" size="sm" asChild>
             <Link to="/ai-chat" search={{ contract: contractId }}>
               <ChatCircleTextIcon aria-hidden className="size-4" />

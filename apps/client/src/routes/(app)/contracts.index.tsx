@@ -20,6 +20,9 @@ import {
 } from "@/components/base/table/table";
 import { Button } from "@/components/ui/button";
 import { TableSkeleton } from "@/components/base/skeleton/presets";
+import { useQuery } from "@tanstack/react-query";
+import { organizationsActions } from "@/actions/organizations";
+import { AssigneeStack } from "@/components/contracts/contract-access";
 
 export const Route = createFileRoute("/(app)/contracts/" as any)({
   component: RouteComponent,
@@ -39,6 +42,9 @@ function RouteComponent() {
 
   // Every contract of the org, so filters and pages cover all of them, not just a loaded slice.
   const { data, isLoading, error, refetch } = useAllContracts();
+  // FR-ACC-01: owners see every contract and who it's shared with; members only what they uploaded or were given.
+  const { data: org } = useQuery({ queryKey: ["org", "me"], queryFn: organizationsActions.getMyOrg });
+  const isOwner = org?.role === "owner";
 
   const navigate = useNavigate();
 
@@ -160,14 +166,17 @@ function RouteComponent() {
               <TableColumn>Category</TableColumn>
               <TableColumn>Status</TableColumn>
               <TableColumn>Treatment</TableColumn>
+              {isOwner && <TableColumn>Access</TableColumn>}
               <TableColumn>Created</TableColumn>
               <TableColumn>Version</TableColumn>
             </TableHeader>
             <TableBody
               items={pageRows.map((contract, index) => ({ contract, index: offset + index }))}
               renderEmptyState={() => (
-                <p className="py-12 text-center text-sm text-muted-foreground">
-                  No contracts found matching your filters.
+                <p className="py-12 text-center text-sm text-muted-foreground text-pretty">
+                  {contracts.length === 0 && !isOwner
+                    ? "No contracts yet. An owner can share contracts with you, or you can import your own."
+                    : "No contracts found matching your filters."}
                 </p>
               )}
             >
@@ -191,6 +200,15 @@ function RouteComponent() {
                       {isTreated(contract) ? "Treated" : "Untreated"}
                     </Chip>
                   </TableCell>
+                  {isOwner && (
+                    <TableCell>
+                      {contract.assignees?.length ? (
+                        <AssigneeStack people={contract.assignees} />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Owners only</span>
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {format(new Date(contract.created_at), "d MMM yyyy HH:mm")}
                   </TableCell>

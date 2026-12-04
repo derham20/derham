@@ -4,7 +4,7 @@ import io
 
 from pypdf import PdfWriter
 
-from helpers import add_member, create_contract, signup
+from helpers import add_member, create_contract, share_with, signup
 
 
 def blank_pdf() -> bytes:
@@ -49,6 +49,8 @@ def test_members_see_it_and_other_orgs_dont(client):
     signup(client)
     c = upload(client, "deal.pdf", blank_pdf(), "application/pdf")
     add_member(client, "member@acme.dz", "member")  # now logged in as the member
+    assert client.get(f"/contract/{c['_id']}/file").status_code == 404  # not assigned to them yet
+    share_with(client, c["_id"], "member@acme.dz")
     assert client.get(f"/contract/{c['_id']}/file").status_code == 200
 
     client.post("/auth/logout")

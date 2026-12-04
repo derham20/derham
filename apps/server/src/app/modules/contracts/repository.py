@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 import json
 from typing import Any
 
-from app.generated.db import contracts, models, policies
+from app.generated.db import assignments, contracts, models, policies
 from app.modules.contracts.doctypes import applies
 from app.generated.db.contracts import (
     CreateContractParams,
@@ -25,12 +25,33 @@ class ContractRepository:
         self.conn = conn
         self.q = contracts.AsyncQuerier(conn)
         self.policies = policies.AsyncQuerier(conn)
+        self.access = assignments.AsyncQuerier(conn)
 
     async def create(self, params: CreateContractParams) -> models.Contract | None:
         return await self.q.create_contract(params)
 
     async def get(self, contract_id: UUID, org_id: UUID) -> models.Contract | None:
+        """Any contract of the organisation, whoever asks: for the system's own work (jobs, saves). What a person
+        opens goes through get_for."""
         return await self.q.get_contract(id=contract_id, org_id=org_id)
+
+    async def get_for(self, contract_id: UUID, org_id: UUID, viewer_id: UUID | None) -> models.Contract | None:
+        """The contract if this viewer may open it (FR-ACC-01; viewer_id from access.viewer_of)."""
+        return await self.access.get_contract_for(id=contract_id, org_id=org_id, viewer_id=viewer_id)
+
+    async def assignees(self, contract_ids: list[UUID]) -> list[assignments.ListAssigneesRow]:
+        if not contract_ids:
+            return []
+        return [r async for r in self.access.list_assignees(contract_ids=contract_ids)]
+
+    async def assign(self, contract_id: UUID, user_id: UUID, assigned_by: UUID) -> bool:
+        return await self.access.assign_contract(contract_id=contract_id, user_id=user_id, assigned_by=assigned_by) > 0
+
+    async def unassign(self, contract_id: UUID, user_id: UUID) -> bool:
+        return await self.access.unassign_contract(contract_id=contract_id, user_id=user_id) > 0
+
+    async def unassign_everywhere(self, org_id: UUID, user_id: UUID) -> int:
+        return await self.access.unassign_member_everywhere(org_id=org_id, user_id=user_id)
 
     async def list_contracts(self, params: ListContractsParams) -> list[models.Contract]:
         return [row async for row in self.q.list_contracts(params)]
@@ -41,8 +62,8 @@ class ContractRepository:
     async def add_version(self, params: InsertContractVersionParams) -> None:
         await self.q.insert_contract_version(params)
 
-    async def stats(self, org_id: UUID, user_id: UUID) -> contracts.GetContractStatsRow | None:
-        return await self.q.get_contract_stats(org_id=org_id, user_id=user_id)
+    async def stats(self, org_id: UUID, user_id: UUID, viewer_id: UUID | None) -> contracts.GetContractStatsRow | None:
+        return await self.q.get_contract_stats(org_id=org_id, user_id=user_id, viewer_id=viewer_id)
 
     async def set_stages(
         self, contract_id: UUID, *, extraction: dict | None = None, compliance: dict | None = None, status: str | None = None

@@ -46,9 +46,11 @@ Users sign up with email and password, create or join one **organisation**, and 
 
 | Org role | Can do |
 |---|---|
-| **owner** | Everything, including approving a contract, managing members and invites (invite, change role, remove, cancel an invite), organisation settings, integrations, and purging the activity log. An organisation always keeps at least one owner. The creator of the organisation is its first owner |
+| **owner** | Everything, including approving a contract, managing members and invites (invite, change role, remove, cancel an invite), choosing who works on each contract, organisation settings, integrations, and purging the activity log. Sees every contract of the organisation. An organisation always keeps at least one owner. The creator of the organisation is its first owner. Nobody changes their own role |
 | **legal** | Everything a member can do. In review (planned, not enforced yet): edit the contract, request changes, approve or reject |
-| **member** | Upload, write, edit and analyse contracts, comment, submit for review, manage policies |
+| **member** | Upload, write, edit and analyse contracts, comment, submit for review, manage policies, on the contracts they can open (FR-ACC-01) |
+
+**FR-ACC-01 Contract access.** Owners see every contract. Anyone else sees the contracts they uploaded and the ones an owner assigned to them (**Share** on the contract page; the contracts list shows owners who has each one). Being assigned sends a notification; being taken off removes access at once. Out of reach answers 404, the same as a contract that doesn't exist, and the rule holds everywhere a contract can be reached: the list and stats, every per-contract action, live co-editing, the home changes feed, and the AI chat's contract tools. An assignee works on a contract but only an owner or its uploader can delete it. Leaving the organisation drops one's assignments there.
 
 Approval of a contract (`under_review → approved`) requires **owner** for now (`requiresAdmin` in `contract-action-bar.tsx`). The review rights of **legal** come next. The assigned reviewer records their decision in the approval panel. The backend must enforce every permission. The UI hiding a button is not enough.
 

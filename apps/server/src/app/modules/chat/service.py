@@ -15,6 +15,7 @@ from app.api.dependencies import OrgUser
 from app.core.database import engine
 from app.core.llm import LLMError, chat_stream
 from app.generated.db.contracts import ListContractsParams
+from app.modules.contracts.access import viewer_of
 from app.modules.contracts.repository import ContractRepository
 from app.modules.chat.repository import ChatRepository
 from app.modules.contracts.service import from_json
@@ -204,8 +205,10 @@ def _contract_line(c) -> str:
 
 async def _contracts(user: OrgUser, status: str | None) -> list:
     async with engine.connect() as conn:
+        # Only what this user may open (FR-ACC-01): the assistant never quotes a contract they can't see.
         return await ContractRepository(conn).list_contracts(ListContractsParams(
-            org_id=user.org_id, status=status, sort="created_at_desc", off=0, lim=MAX_CONTRACTS))
+            org_id=user.org_id, status=status, viewer_id=viewer_of(user), sort="created_at_desc", off=0,
+            lim=MAX_CONTRACTS))
 
 
 async def list_my_contracts(user: OrgUser, status: str | None) -> str:
@@ -322,7 +325,7 @@ async def run_tool(name: str, arguments: str, sources: Sources, user: OrgUser, c
 
 async def _contract_context(user: OrgUser, contract_id: UUID) -> str | None:
     async with engine.connect() as conn:
-        row = await ContractRepository(conn).get(contract_id, user.org_id)
+        row = await ContractRepository(conn).get_for(contract_id, user.org_id, viewer_of(user))
     if row is None:
         return None
     findings = from_json(row.findings) or []
@@ -377,7 +380,8 @@ async def answer(user: OrgUser, message: str, contract_id: UUID | None = None,
                 contract_id = session.contract_id  # a conversation keeps the scope it started with
                 history = history_messages(await repo.recent_messages(session.id, HISTORY_MESSAGES))
             else:
-                if contract_id and await ContractRepository(conn).get(contract_id, user.org_id) is None:
+                if contract_id and await ContractRepository(conn).get_for(
+                        contract_id, user.org_id, viewer_of(user)) is None:
                     yield {"type": "error", "message": "Contract not found", "code": 404}
                     return
                 session = await repo.create_session(user.org_id, user.id, contract_id, session_title(message))
