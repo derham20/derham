@@ -34,6 +34,8 @@ class UserOut(BaseModel):
     created_at: datetime
     # True when registration auto-joined an org through a pending invite (skips onboarding).
     joined_org: bool = False
+    # Set on /auth/me so the app shell can send org-less users to onboarding.
+    org_id: str | None = None
 
 
 class StatusOut(BaseModel):

@@ -22,6 +22,17 @@ class ActivityLog:
 
 
 @dataclasses.dataclass()
+class Invite:
+    id: uuid.UUID
+    org_id: uuid.UUID
+    email: str
+    role: str
+    invited_by: Optional[uuid.UUID]
+    created_at: datetime.datetime
+    accepted_at: Optional[datetime.datetime]
+
+
+@dataclasses.dataclass()
 class Membership:
     user_id: uuid.UUID
     org_id: uuid.UUID

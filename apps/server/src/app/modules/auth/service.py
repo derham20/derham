@@ -35,14 +35,13 @@ class AuthService:
     def __init__(self, repo: AuthRepository):
         self.repo = repo
 
-    async def register(self, data: RegisterIn) -> tuple[models.User, bool]:
-        """Returns the user and whether they auto-joined an org through a pending invite."""
+    async def register(self, data: RegisterIn) -> models.User:
         email = data.email.lower()
         if await self.repo.get_user_by_email(email):
             raise AppError(409, "An account with this email already exists")
         user = await self.repo.create_user(email, hash_password(data.password), data.full_name)
         assert user is not None
-        return user, False
+        return user
 
     async def login(self, data: LoginIn, client_ip: str) -> models.User:
         email = data.email.lower()

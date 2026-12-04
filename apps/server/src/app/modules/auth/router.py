@@ -7,6 +7,8 @@ from app.core.config import settings
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import ChangePasswordIn, LoginIn, RegisterIn, StatusOut, UpdateProfileIn, UserOut
 from app.modules.auth.service import AuthService, create_session, delete_session, to_user_out
+from app.modules.organizations.repository import OrganizationRepository
+from app.modules.organizations.service import join_pending_invite
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -30,8 +32,9 @@ async def start_session(response: Response, user_id) -> None:
 
 
 @router.post("/register", status_code=201)
-async def register(data: RegisterIn, response: Response, service: Service) -> UserOut:
-    user, joined_org = await service.register(data)
+async def register(data: RegisterIn, response: Response, service: Service, conn: DbConn) -> UserOut:
+    user = await service.register(data)
+    joined_org = await join_pending_invite(OrganizationRepository(conn), user.id, user.email)
     await start_session(response, user.id)
     return to_user_out(user, joined_org)
 
@@ -56,7 +59,10 @@ async def logout(
 
 @router.get("/me")
 async def me(user: CurrentUser) -> UserOut:
-    return UserOut(id=str(user.id), email=user.email, full_name=user.full_name, created_at=user.created_at)
+    return UserOut(
+        id=str(user.id), email=user.email, full_name=user.full_name, created_at=user.created_at,
+        org_id=str(user.org_id) if user.org_id else None,
+    )
 
 
 @router.patch("/me")
