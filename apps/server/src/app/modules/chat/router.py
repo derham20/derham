@@ -52,6 +52,10 @@ class ChatSessionDetail(ChatSessionOut):
     messages: list[ChatMessageOut]
 
 
+class ChatSessionRename(BaseModel):
+    title: Annotated[str, Field(min_length=1, max_length=200)]
+
+
 class DeletedOut(BaseModel):
     detail: str
 
@@ -81,6 +85,19 @@ async def get_chat_session(session_id: UUID, user: Viewer, conn: DbConn) -> Chat
                                tool_calls=from_json(m.tool_calls) or [])
                 for m in await repo.messages(session.id, MAX_MESSAGES)]
     return ChatSessionDetail(**vars(session), messages=messages)
+
+
+@router.patch("/chat/sessions/{session_id}")
+async def rename_chat_session(session_id: UUID, data: ChatSessionRename, user: Viewer,
+                              conn: DbConn) -> ChatSessionOut:
+    title = " ".join(data.title.split())
+    if not title:
+        raise AppError(422, "Give the conversation a name")
+    repo = ChatRepository(conn)
+    if not await repo.rename_session(user.org_id, user.id, session_id, title):
+        raise AppError(404, "Conversation not found")
+    session = await repo.session(user.org_id, user.id, session_id)
+    return ChatSessionOut(**vars(session))
 
 
 @router.delete("/chat/sessions/{session_id}")

@@ -88,6 +88,12 @@ SELECT id, session_id, role, content, tool_calls, error, created_at FROM (
 """
 
 
+RENAME_CHAT_SESSION = """-- name: rename_chat_session \\:execrows
+UPDATE chat_sessions SET title = :p1
+WHERE id = :p2 AND user_id = :p3 AND org_id = :p4
+"""
+
+
 TOUCH_CHAT_SESSION = """-- name: touch_chat_session \\:exec
 UPDATE chat_sessions SET updated_at = now() WHERE id = :p1
 """
@@ -179,6 +185,15 @@ class AsyncQuerier:
                 error=row[5],
                 created_at=row[6],
             )
+
+    async def rename_chat_session(self, *, title: str, id: uuid.UUID, user_id: uuid.UUID, org_id: uuid.UUID) -> int:
+        result = await self._conn.execute(sqlalchemy.text(RENAME_CHAT_SESSION), {
+            "p1": title,
+            "p2": id,
+            "p3": user_id,
+            "p4": org_id,
+        })
+        return result.rowcount
 
     async def touch_chat_session(self, *, id: uuid.UUID) -> None:
         await self._conn.execute(sqlalchemy.text(TOUCH_CHAT_SESSION), {"p1": id})

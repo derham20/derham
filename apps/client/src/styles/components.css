@@ -132,3 +132,54 @@
     animation: bui-skeleton-pulse 2s ease-in-out infinite;
   }
 }
+
+/* AI chat (components/ai-chat): BoardUI's composer loader and agent thinking
+ * indicator, recoloured to Derham's orange. */
+@keyframes composer-loader-dash {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes agent-thinking-dash {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes agent-thinking-shimmer {
+  to {
+    background-position: -100% center;
+  }
+}
+
+.agent-thinking-comet {
+  animation: agent-thinking-dash 1.2s linear infinite;
+}
+
+.agent-thinking-label {
+  color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--muted-foreground) 55%, transparent) 30%,
+    var(--foreground) 50%,
+    color-mix(in oklab, var(--muted-foreground) 55%, transparent) 70%
+  );
+  background-position: 200% center;
+  background-size: 300% 100%;
+  background-clip: text;
+  animation: agent-thinking-shimmer 2.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-loader-rect,
+  .agent-thinking-comet {
+    animation: none !important;
+  }
+
+  .agent-thinking-label {
+    color: var(--muted-foreground);
+    background-image: none;
+    animation: none;
+  }
+}

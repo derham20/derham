@@ -35,5 +35,8 @@ class ChatRepository:
             tool_calls=json.dumps(tool_calls, ensure_ascii=False), error=error))
         await self.q.touch_chat_session(id=session_id)
 
+    async def rename_session(self, org_id: UUID, user_id: UUID, session_id: UUID, title: str) -> int:
+        return await self.q.rename_chat_session(title=title, id=session_id, user_id=user_id, org_id=org_id)
+
     async def delete_session(self, org_id: UUID, user_id: UUID, session_id: UUID) -> int:
         return await self.q.delete_chat_session(id=session_id, user_id=user_id, org_id=org_id)

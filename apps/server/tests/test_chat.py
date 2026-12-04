@@ -128,10 +128,18 @@ def test_chat_saves_the_conversation_and_remembers_earlier_turns(client, fake_mo
     events(client, {"message": "And the penalty?", "session_id": about[0]["session_id"]})
     assert any("The buyer pays in 120 days." in m["content"] for m in fake_model[0] if m["role"] == "system")
 
+    # Renaming keeps its place in the history
+    renamed = client.patch(f"/chat/sessions/{sid}", json={"title": "  Probation\n rules "})
+    assert renamed.status_code == 200 and renamed.json()["title"] == "Probation rules"
+    assert [s["title"] for s in client.get("/chat/sessions").json()] == ["Payment term?", "Probation rules"]
+    assert client.patch(f"/chat/sessions/{sid}", json={"title": "   "}).status_code == 422
+    assert client.patch(f"/chat/sessions/{sid}", json={"title": ""}).status_code == 422
+
     # Private to its author, and deletable
     add_member(client, "viewer@acme.dz", "viewer")
     assert client.get("/chat/sessions").json() == []
     assert client.get(f"/chat/sessions/{sid}").status_code == 404
+    assert client.patch(f"/chat/sessions/{sid}", json={"title": "Mine"}).status_code == 404
     assert client.delete(f"/chat/sessions/{sid}").status_code == 404
     client.post("/auth/logout")
     client.post("/auth/login", json={"email": "admin@acme.dz", "password": "password123"})

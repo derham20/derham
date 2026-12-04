@@ -59,16 +59,19 @@ function parseFrame(frame: string): ChatEvent | null {
 export const chatActions = {
   listSessions: (limit?: number) => api.get<ChatSession[]>(`/chat/sessions${query({ limit })}`),
   getSession: (id: string) => api.get<ChatSessionDetail>(`/chat/sessions/${id}`),
+  renameSession: (id: string, title: string) => api.patch<ChatSession>(`/chat/sessions/${id}`, { title }),
   deleteSession: (id: string) => api.delete<{ detail: string }>(`/chat/sessions/${id}`),
 
   /**
    * POST /chat/stream: the legal assistant answers one message over SSE, grounded in the Algerian law corpus.
    * The first event is `session`: the saved conversation (a new one unless `sessionId` continues one, whose
    * contract scope then wins). Every turn ends with `done` or `error`; a dropped connection is reported too.
+   * Leaving the loop early (Stop, closing the chat) closes the connection, so the server stops answering and
+   * saves what it had written.
    */
   async *streamChat(
     message: string,
-    { contractId, sessionId }: { contractId?: string; sessionId?: string } = {}
+    { contractId, sessionId, signal }: { contractId?: string; sessionId?: string; signal?: AbortSignal } = {}
   ): AsyncGenerator<ChatEvent> {
     let res: Response;
     try {
@@ -77,6 +80,7 @@ export const chatActions = {
         credentials: "include",
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify({ message, contract_id: contractId ?? null, session_id: sessionId ?? null }),
+        signal,
       });
     } catch {
       yield { type: "error", message: "Can't reach the server", code: 0 };
@@ -107,6 +111,7 @@ export const chatActions = {
     } catch {
       // the connection dropped mid-answer: reported below
     } finally {
+      if (!finished) await reader.cancel().catch(() => {});
       reader.releaseLock();
     }
     if (!finished) {

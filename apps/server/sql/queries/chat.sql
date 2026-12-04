@@ -33,3 +33,8 @@ UPDATE chat_sessions SET updated_at = now() WHERE id = sqlc.arg(id);
 
 -- name: DeleteChatSession :execrows
 DELETE FROM chat_sessions WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND org_id = sqlc.arg(org_id);
+
+-- name: RenameChatSession :execrows
+-- A rename doesn't move the conversation up the history: updated_at is left alone.
+UPDATE chat_sessions SET title = sqlc.arg(title)
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND org_id = sqlc.arg(org_id);

@@ -24,8 +24,9 @@ const ConfirmDialog = ({
     <Dialog
       open={isOpen}
       onOpenChange={(open) => {
+        // Esc or an overlay click means Cancel (DESIGN.md G-6).
         if (!open) {
-          handleConfirm(false); // Escape or a click outside cancels
+          handleConfirm(false);
         }
       }}
     >
