@@ -13,14 +13,17 @@ export const currentUserQueryOptions = queryOptions({
 
 export const Route = createFileRoute("/(app)")({
   beforeLoad: async ({ context, location }) => {
+    let user;
     try {
-      await context.queryClient.ensureQueryData(currentUserQueryOptions);
+      user = await context.queryClient.ensureQueryData(currentUserQueryOptions);
     } catch {
       throw redirect({
         to: "/login",
         search: { redirect: location.href },
       });
     }
+    // Every app page is org-scoped; without an org the backend answers 403.
+    if (!user.org_id) throw redirect({ to: "/onboarding" });
   },
   component: RouteComponent,
 });

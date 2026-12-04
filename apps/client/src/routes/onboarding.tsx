@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BuildingsIcon, CircleNotchIcon, UserPlusIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ type Step = "org" | "invite";
 
 function OnboardingPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>("org");
   const [orgName, setOrgName] = useState("");
   const [emailInput, setEmailInput] = useState("");
@@ -23,7 +24,11 @@ function OnboardingPage() {
 
   const createOrgMutation = useMutation({
     mutationFn: () => organizationsActions.createOrg(orgName),
-    onSuccess: () => setStep("invite"),
+    onSuccess: () => {
+      // The cached /auth/me still has org_id: null, which would bounce the app shell back here.
+      queryClient.removeQueries({ queryKey: ["auth", "me"] });
+      setStep("invite");
+    },
     onError: (err) => setError(extractErrorMessage(err)),
   });
 

@@ -1,33 +1,34 @@
 // HTTP client for apps/server, plus error helpers shared with the mock
 // actions (mock-data.ts). Domains move off mocks one by one.
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
-// Throws the same JSON shape as mockError, so extractErrorMessage and
+// The backend already answers errors as { error: { message, code, extra_details? } }
+// (FR-UI-06), the same shape mockError throws, so extractErrorMessage and
 // getVersionConflict work for real and mocked calls alike.
-// shortcut: no refresh-on-401 yet, add it once the backend has auth.
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method,
-    credentials: "include",
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    // FastAPI: {detail: "msg"} for HTTPException, {detail: [{msg}]} for 422.
-    const detail = data?.detail;
-    const message =
-      typeof detail === "string"
-        ? detail
-        : Array.isArray(detail)
-          ? detail.map((d: { msg: string }) => d.msg).join("; ")
-          : res.statusText || "Request failed";
-    throw new Error(
-      JSON.stringify({ error: { message, code: res.status, extra_details: data?.extra_details } })
-    );
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  const isForm = body instanceof FormData;
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      credentials: "include",
+      headers: body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(JSON.stringify({ error: { message: "Can't reach the server", code: 0 } }));
   }
-  return data as T;
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    const error = data?.error ?? { message: res.statusText || "Request failed", code: res.status };
+    throw new Error(JSON.stringify({ error }));
+  }
+  return res;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await send(method, path, body);
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
 export const api = {
@@ -35,7 +36,14 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
   delete: <T = void>(path: string) => request<T>("DELETE", path),
+  blob: async (path: string) => (await send("GET", path)).blob(),
 };
+
+/** `?a=1&b=2` from the defined values only; "" when there are none. */
+export function query(params?: object): string {
+  const entries = Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== "");
+  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)]))}` : "";
+}
 
 export interface ApiError {
   error: {

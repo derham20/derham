@@ -6,7 +6,21 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file="../../.env", extra="ignore")
 
     database_url: str = "postgresql+asyncpg://derham:derham@localhost:5432/derham"
+    redis_url: str = "redis://localhost:6379/0"
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
+
+    session_cookie: str = "derham_session"
+    session_ttl_seconds: int = 7 * 24 * 3600
+    cookie_secure: bool = False  # set true behind HTTPS
+
+    s3_endpoint_url: str = "http://localhost:9000"
+    s3_access_key: str = "derham"
+    s3_secret_key: str = "derham-dev-secret"
+    s3_bucket: str = "derham-files"
+
+    llm_base_url: str = ""
+    llm_api_key: str = ""
+    llm_model: str = ""
 
 
 settings = Settings()

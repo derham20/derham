@@ -1,41 +1,5 @@
-import { jobsActions, runMockJob, type JobUpdate } from "./jobs";
-import {
-  findContract,
-  mock,
-  mockContracts,
-  mockError,
-  mockUser,
-  newId,
-  now,
-  pending,
-  removeWhere,
-  SAMPLE_CONTENT,
-} from "./mock-data";
-
-function createMockContract(name: string, content: string, category?: string): Promise<ContractDocument> {
-  const contract: ContractDocument = {
-    _id: newId("ct"),
-    file_name: name,
-    file_id: newId("file"),
-    created_by: mockUser.id,
-    category,
-    content,
-    status: ContractStatus.DRAFT,
-    created_at: now(),
-    uploaded_at: now(),
-    last_updated: now(),
-    version: 1,
-    clauses: [],
-    findings: [],
-    risks: [],
-    extraction: pending(),
-    compliance: pending(),
-    active_job: null,
-    signature: null,
-  };
-  mockContracts.unshift(contract);
-  return mock(contract);
-}
+import { api, query } from "./api";
+import { jobsActions, type JobUpdate } from "./jobs";
 
 export enum ContractStatus {
   DRAFT = "draft",
@@ -254,6 +218,8 @@ export interface DashboardStats {
   completedContracts: number;
   discardedContracts: number;
   untreatedContracts: number;
+  // Contracts the current user created (profile page).
+  myContracts: number;
 }
 
 export interface DiffSummary {
@@ -278,48 +244,19 @@ export const contractActions = {
   async listContracts(
     params?: ContractsListParams
   ): Promise<ContractDocument[]> {
-    const key = (params?.sort_by ?? "created_at") as keyof ContractDocument;
-    const dir = params?.sort_order === "asc" ? 1 : -1;
-    const skip = params?.skip ?? 0;
-    const list = mockContracts
-      .filter((c) => !params?.status || c.status === params.status)
-      .sort((a, b) => String(a[key] ?? "").localeCompare(String(b[key] ?? "")) * dir)
-      .slice(skip, skip + (params?.limit ?? 1000));
-    return mock(list);
+    return api.get<ContractDocument[]>(`/contracts${query(params)}`);
   },
 
   async getContract(id: string): Promise<ContractDocument> {
-    return mock(findContract(id));
+    return api.get<ContractDocument>(`/contract/${id}`);
   },
 
   async getTreatmentStatus(id: string): Promise<TreatmentStatus> {
-    const c = findContract(id);
-    const treated = c.extraction.status === "done" && c.compliance.status === "done";
-    return mock({
-      extraction: c.extraction,
-      compliance: c.compliance,
-      treated,
-      next_action: c.extraction.status !== "done" ? "extract_clauses" : treated ? null : "compliance_check",
-      active_job: null,
-    });
+    return api.get<TreatmentStatus>(`/contract/${id}/treatment-status`);
   },
 
-  async getVersions(
-    id: string,
-    skip = 0,
-    limit = 50
-  ): Promise<ContractVersionEntry[]> {
-    const c = findContract(id);
-    const versions = Array.from({ length: c.version }, (_, i) => ({
-      id: `${id}-v${c.version - i}`,
-      version: c.version - i,
-      content_hash: `mock-${c.version - i}`,
-      author_id: c.created_by ?? mockUser.id,
-      diff_summary: { lines_added: 0, lines_removed: 0, changed: i < c.version - 1 },
-      changed_fields: [],
-      created_at: c.last_updated,
-    }));
-    return mock(versions.slice(skip, skip + limit));
+  async getVersions(id: string, skip = 0, limit = 50): Promise<ContractVersionEntry[]> {
+    return api.get<ContractVersionEntry[]>(`/contract/${id}/versions${query({ skip, limit })}`);
   },
 
   async uploadContract(
@@ -327,10 +264,9 @@ export const contractActions = {
     name?: string,
     category?: string
   ): Promise<ContractDocument> {
-    // shortcut: the uploaded file isn't read (no OCR without a backend), the sample text stands in for it.
-    const file = formData.get("file");
-    const fileName = name || (file instanceof File ? file.name : "Uploaded contract");
-    return createMockContract(fileName, SAMPLE_CONTENT, category);
+    if (name) formData.set("name", name);
+    if (category) formData.set("category", category);
+    return api.post<ContractDocument>("/contract/upload", formData);
   },
 
   async uploadContractContent(
@@ -338,34 +274,24 @@ export const contractActions = {
     fileName: string,
     category?: string
   ): Promise<ContractDocument> {
-    return createMockContract(fileName, content, category);
+    return api.post<ContractDocument>("/contract/content", { content, file_name: fileName, category });
   },
 
   async updateContractStatus(
     id: string,
     status: ContractStatus,
-    _expected_version?: number,
+    expected_version?: number,
     signature_image?: string
   ): Promise<ContractDocument> {
-    const c = findContract(id);
-    c.status = status;
-    c.version += 1;
-    c.last_updated = now();
-    if (signature_image) {
-      c.signature = {
-        image_key: signature_image,
-        signer_id: mockUser.id,
-        signer_name: mockUser.full_name,
-        signed_at: now(),
-      };
-    }
-    return mock(c);
+    return api.patch<ContractDocument>(`/contract/${id}/status`, { status, expected_version, signature_image });
   },
 
-  async exportPdf(_id: string): Promise<Blob> {
-    throw mockError("PDF export isn't available in the mock frontend");
+  async exportPdf(id: string): Promise<Blob> {
+    return api.blob(`/contract/${id}/export.pdf`);
   },
 
+  // A content change re-runs extraction + compliance server-side; the returned
+  // contract carries that job in active_job.
   async updateContract(
     id: string,
     data: {
@@ -375,33 +301,12 @@ export const contractActions = {
       expected_version?: number;
     }
   ): Promise<ContractDocument> {
-    const c = findContract(id);
-    if (data.content !== undefined) c.content = data.content;
-    if (data.name !== undefined) c.file_name = data.name;
-    if (data.category !== undefined) c.category = data.category;
-    c.version += 1;
-    c.last_updated = now();
-    runMockJob(`/contract/${id}/extract-clauses`);
-    runMockJob(`/contract/${id}/compliance-check`);
-    return mock(c);
+    return api.patch<ContractDocument>(`/contract/${id}`, data);
   },
 
-  async regenerateClause(
-    contractId: string,
-    clauseId: string
-  ): Promise<ClauseRegenerationResult> {
-    const c = findContract(contractId);
-    const clause = c.clauses?.find((x) => x.clause_id === clauseId);
-    if (!clause) throw mockError("Clause not found", 404);
-    const findings = findingsForClause(c.findings, clauseId);
-    return mock(
-      {
-        text: `${clause.text ?? clause.content ?? ""}\n\n(Mock rewrite: no AI is connected.)`,
-        rationale: "Mock rewrite generated locally.",
-        addressed_finding_ids: findings.map((f) => f.finding_id),
-      },
-      800
-    );
+  // FR-AI-07: a proposal only, nothing is saved until updateClause.
+  async regenerateClause(contractId: string, clauseId: string): Promise<ClauseRegenerationResult> {
+    return api.post<ClauseRegenerationResult>(`/contract/${contractId}/clauses/${clauseId}/regenerate`);
   },
 
   async updateClause(
@@ -409,29 +314,21 @@ export const contractActions = {
     clauseId: string,
     data: { text: string; heading?: string; expected_version?: number }
   ): Promise<ContractDocument> {
-    const c = findContract(contractId);
-    const clause = c.clauses?.find((x) => x.clause_id === clauseId);
-    if (!clause) throw mockError("Clause not found", 404);
-    clause.text = data.text;
-    if (data.heading !== undefined) clause.heading = data.heading;
-    c.compliance = { ...c.compliance, status: "stale", updated_at: now() };
-    c.version += 1;
-    return mock(c);
+    return api.patch<ContractDocument>(`/contract/${contractId}/clauses/${clauseId}`, data);
   },
 
   async deleteContract(id: string): Promise<{ message: string }> {
-    removeWhere(mockContracts, (c) => c._id === id);
-    return mock({ message: "Contract deleted" });
+    return api.delete<{ message: string }>(`/contract/${id}`);
   },
 
   async startExtraction(id: string): Promise<{ job_id: string }> {
-    runMockJob(`/contract/${id}/extract-clauses`);
-    return mock({ job_id: newId("job") });
+    return api.post<{ job_id: string }>(`/contract/${id}/extract-clauses`);
   },
 
-  async startComplianceCheck(id: string, _policyIds?: string[]): Promise<{ job_id: string }> {
-    runMockJob(`/contract/${id}/compliance-check`);
-    return mock({ job_id: newId("job") });
+  async startComplianceCheck(id: string, policyIds?: string[]): Promise<{ job_id: string }> {
+    return api.post<{ job_id: string }>(`/contract/${id}/compliance-check`, {
+      policy_ids: policyIds?.length ? policyIds : null,
+    });
   },
 
   async extractClauses(
@@ -454,7 +351,7 @@ export const contractActions = {
         required_actions: string[];
       }>
     ) => void,
-    _policyIds?: string[]
+    policyIds?: string[]
   ): Promise<{
     status: string;
     compliance_score: number;
@@ -464,47 +361,17 @@ export const contractActions = {
     recommendation: string;
     required_actions: string[];
   }> {
-    return jobsActions.runJob(`/contract/${id}/compliance-check`, onUpdate);
+    return jobsActions.runJob(`/contract/${id}/compliance-check`, onUpdate, undefined, {
+      policy_ids: policyIds?.length ? policyIds : null,
+    });
   },
 
   async retryProcessing(id: string): Promise<{ job_id: string }> {
-    const c = findContract(id);
-    runMockJob(`/contract/${id}/${c.extraction.status === "done" ? "compliance-check" : "extract-clauses"}`);
-    if (c.status === ContractStatus.PROCESSING_FAILED) c.status = ContractStatus.DRAFT;
-    return mock({ job_id: newId("job") });
+    return api.post<{ job_id: string }>(`/contract/${id}/retry`);
   },
 
-  // Get dashboard statistics
+  // Counted in SQL by the backend (FR-PIPE-08 "untreated" = not both stages done).
   async getDashboardStats(): Promise<DashboardStats> {
-    const contracts = await this.listContracts({ limit: 1000 });
-
-    const totalContracts = contracts.length;
-    const pendingContracts = contracts.filter(
-      (c) =>
-        c.status === ContractStatus.UNDER_REVIEW ||
-        c.status === ContractStatus.DRAFT
-    ).length;
-    const completedContracts = contracts.filter(
-      (c) =>
-        c.status === ContractStatus.APPROVED ||
-        c.status === ContractStatus.SIGNED
-    ).length;
-    const discardedContracts = contracts.filter(
-      (c) => c.status === ContractStatus.REJECTED
-    ).length;
-    // FR-PIPE-08: derived from the real per-stage state, not a null check
-    // (kept inline — lib/contract-status.ts's isTreated already imports
-    // ContractDocument from this file, so importing back would cycle).
-    const untreatedContracts = contracts.filter(
-      (c) => !(c.extraction?.status === "done" && c.compliance?.status === "done")
-    ).length;
-
-    return {
-      totalContracts,
-      pendingContracts,
-      completedContracts,
-      discardedContracts,
-      untreatedContracts,
-    };
+    return api.get<DashboardStats>("/contracts/stats");
   },
 };

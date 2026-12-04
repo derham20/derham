@@ -1,12 +1,23 @@
-from fastapi import FastAPI, Request
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError
 
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.database import engine
+from app.core.errors import install_error_handlers
+from app.core.redis import redis
 
-app = FastAPI(title="Derham API")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    await engine.dispose()
+    await redis.aclose()
+
+
+app = FastAPI(title="Derham API", lifespan=lifespan)
 
 # Client sends cookies (credentials: "include"), so origins must be explicit, never "*".
 app.add_middleware(
@@ -17,11 +28,5 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-@app.exception_handler(IntegrityError)
-async def integrity_error(_: Request, __: IntegrityError) -> JSONResponse:
-    # Runs after get_conn has rolled back, so the transaction is already clean.
-    return JSONResponse(status_code=409, content={"detail": "Conflict"})
-
-
+install_error_handlers(app)
 app.include_router(api_router)

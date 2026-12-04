@@ -1,0 +1,36 @@
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.generated.db import models, organizations, users
+
+
+class OrganizationRepository:
+    def __init__(self, conn: AsyncConnection):
+        self.conn = conn
+        self.q = organizations.AsyncQuerier(conn)
+        self.users = users.AsyncQuerier(conn)
+
+    async def create_org(self, name: str) -> models.Organization | None:
+        return await self.q.create_organization(name=name)
+
+    async def add_member(self, user_id: UUID, org_id: UUID, role: str) -> None:
+        await self.q.create_membership(user_id=user_id, org_id=org_id, role=role)
+
+    async def get_membership(self, user_id: UUID) -> organizations.GetMembershipRow | None:
+        return await self.q.get_membership(user_id=user_id)
+
+    async def get_user_by_email(self, email: str) -> models.User | None:
+        return await self.users.get_user_by_email(email=email)
+
+    async def get_pending_invite(self, org_id: UUID, email: str) -> models.Invite | None:
+        return await self.q.get_pending_invite(org_id=org_id, email=email)
+
+    async def first_pending_invite(self, email: str) -> models.Invite | None:
+        return await self.q.get_first_pending_invite_by_email(email=email)
+
+    async def create_invite(self, org_id: UUID, email: str, role: str, invited_by: UUID) -> models.Invite | None:
+        return await self.q.create_invite(org_id=org_id, email=email, role=role, invited_by=invited_by)
+
+    async def accept_invite(self, invite_id: UUID) -> None:
+        await self.q.accept_invite(id=invite_id)
