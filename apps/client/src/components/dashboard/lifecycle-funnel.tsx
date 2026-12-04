@@ -1,144 +1,178 @@
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { subDays } from "date-fns";
-import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { CalendarBlankIcon } from "@phosphor-icons/react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Chip } from "@/components/base/badges/chip";
 import { ContractStatus, type ContractDocument } from "@/actions/contracts";
 import { isTreated } from "@/lib/contract-status";
 import { cn } from "@/lib/utils";
 
-// Rebuilt from BoardUI's "Funnel Chart Card" (a Pro component) with free
-// parts: one column per stage sized to its share of "Added", tapering into the
-// next; hovering or focusing a stage dims the others and swaps the headline.
+// Look modelled on BoardUI's Pro "Funnel Chart Card" (from its public
+// screenshot; no Pro source used): S-curved bands sized to their share of the
+// first stage, haloed, a % pill per stage, swatched footer tiles. Hovering or
+// focusing a stage dims the others and swaps the headline.
 
-type Range = "7d" | "30d" | "all";
-const RANGES: { id: Range; label: string; days?: number }[] = [
-  { id: "7d", label: "7 days", days: 7 },
-  { id: "30d", label: "30 days", days: 30 },
+type Range = "7" | "30" | "90" | "all";
+const RANGES: { id: Range; label: string }[] = [
+  { id: "7", label: "Last 7 days" },
+  { id: "30", label: "Last 30 days" },
+  { id: "90", label: "Last 90 days" },
   { id: "all", label: "All time" },
 ];
 
-const STAGES: { name: string; verb: string; tone: string; taper: string; match: (c: ContractDocument) => boolean }[] = [
-  { name: "Added", verb: "added", tone: "bg-orange-500", taper: "fill-orange-500/25", match: () => true },
-  { name: "Analysed", verb: "analysed", tone: "bg-orange-400", taper: "fill-orange-400/25", match: isTreated },
+const STAGES: { name: string; verb: string; color: string; swatch: string; match: (c: ContractDocument) => boolean }[] = [
+  { name: "Added", verb: "added", color: "var(--color-orange-500)", swatch: "bg-orange-500", match: () => true },
+  { name: "Analysed", verb: "analysed", color: "var(--color-sky-500)", swatch: "bg-sky-500", match: isTreated },
   {
     name: "Approved",
     verb: "approved",
-    tone: "bg-orange-300",
-    taper: "fill-orange-300/30",
+    color: "var(--color-violet-400)",
+    swatch: "bg-violet-400",
     match: (c) => c.status === ContractStatus.APPROVED || c.status === ContractStatus.SIGNED,
   },
-  { name: "Signed", verb: "signed", tone: "bg-orange-200", taper: "", match: (c) => c.status === ContractStatus.SIGNED },
+  { name: "Signed", verb: "signed", color: "var(--color-lime-500)", swatch: "bg-lime-500", match: (c) => c.status === ContractStatus.SIGNED },
 ];
 
+// SVG geometry: each stage is a 100-wide slot in a 400×100 box, bands centred on y=50.
+const SLOT = 100;
+const GAP = 1.5; // white seam between stages
+const MAX_H = 76;
+const MIN_H = 4;
+const HALOS = [
+  { grow: 14, opacity: 0.14 },
+  { grow: 7, opacity: 0.22 },
+];
+
+/** A band that holds height `h` for 40% of its slot, then S-curves to `next`. */
+function bandPath(i: number, h: number, next: number) {
+  const x0 = i * SLOT + GAP;
+  const x1 = (i + 1) * SLOT - GAP;
+  const xs = x0 + (x1 - x0) * 0.4;
+  const xm = (xs + x1) / 2;
+  const t0 = 50 - h / 2;
+  const t1 = 50 - next / 2;
+  const b0 = 50 + h / 2;
+  const b1 = 50 + next / 2;
+  return `M${x0},${t0} L${xs},${t0} C${xm},${t0} ${xm},${t1} ${x1},${t1} L${x1},${b1} C${xm},${b1} ${xm},${b0} ${xs},${b0} L${x0},${b0} Z`;
+}
+
+function countStages(contracts: ContractDocument[]) {
+  return STAGES.map((s) => contracts.filter(s.match).length);
+}
+
 export function LifecycleFunnel({ contracts }: { contracts: ContractDocument[] }) {
-  const [range, setRange] = useState<Range>("all");
+  const [range, setRange] = useState<Range>("7");
   const [active, setActive] = useState<number | null>(null);
 
-  const stages = useMemo(() => {
-    const days = RANGES.find((r) => r.id === range)?.days;
-    const since = days ? subDays(new Date(), days) : null;
-    const inRange = since ? contracts.filter((c) => new Date(c.created_at) >= since) : contracts;
-    const added = inRange.length;
-    return STAGES.map((s) => {
-      const count = inRange.filter(s.match).length;
-      return { ...s, count, pct: added ? Math.round((count / added) * 100) : 0 };
-    });
+  const { counts, previousAdded } = useMemo(() => {
+    if (range === "all") return { counts: countStages(contracts), previousAdded: null };
+    const days = Number(range);
+    const now = new Date();
+    const since = subDays(now, days);
+    const before = subDays(now, days * 2);
+    const created = (c: ContractDocument) => new Date(c.created_at);
+    return {
+      counts: countStages(contracts.filter((c) => created(c) >= since)),
+      previousAdded: contracts.filter((c) => created(c) >= before && created(c) < since).length,
+    };
   }, [contracts, range]);
 
-  const added = stages[0].count;
-  const focus = stages[active ?? 1];
+  const added = counts[0];
+  const pct = (n: number) => (added ? Math.round((n / added) * 100) : 0);
+  const height = (n: number) => (added ? Math.max((n / added) * MAX_H, MIN_H) : MIN_H);
+  const change = previousAdded ? ((added - previousAdded) / previousAdded) * 100 : null;
+  const focus = active ?? 0;
 
   return (
-    <section className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-island sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-title text-base font-semibold">Contract lifecycle</h2>
-          <p className="text-xs text-muted-foreground">Share of added contracts reaching each stage</p>
+    <section className="flex min-w-0 flex-col rounded-2xl border bg-background-secondary-default p-4 shadow-island sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-sm text-muted-foreground">
+            {active === null ? "Contract lifecycle" : `${STAGES[focus].name}, ${pct(counts[focus])}% of added`}
+          </h2>
+          <p className="mt-1 flex items-center gap-2" aria-live="polite">
+            <span className="font-title text-3xl font-bold tabular-nums">{counts[focus]}</span>
+            {active === null && change !== null && (
+              <Chip variant="subtle" color={change >= 0 ? "lime" : "rose"}>
+                {change >= 0 ? "+" : ""}
+                {change.toFixed(1)}%
+              </Chip>
+            )}
+          </p>
         </div>
-        <SegmentedControl
-          aria-label="Period"
-          selectedKeys={[range]}
-          onSelectionChange={(keys) => {
-            const next = [...keys][0] as Range | undefined;
-            if (next) setRange(next);
-          }}
-        >
-          {RANGES.map((r) => (
-            <SegmentedControlItem key={r.id} id={r.id}>
-              {r.label}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+        <Select value={range} onValueChange={(v) => setRange(v as Range)}>
+          <SelectTrigger aria-label="Period" className="w-auto shrink-0 gap-2 rounded-xl bg-card">
+            <CalendarBlankIcon aria-hidden className="size-4 text-muted-foreground" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end">
+            {RANGES.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {r.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <p className="mt-4 flex items-baseline gap-2" aria-live="polite">
-        <span className="font-title text-3xl font-bold tabular-nums">{added ? `${focus.pct}%` : "–"}</span>
-        <span className="text-xs text-muted-foreground">
-          {added ? `${focus.count} of ${added} ${focus.verb}` : "No contracts added in this period"}
-        </span>
-      </p>
-
-      <div className="mt-4 flex h-48 items-end" onMouseLeave={() => setActive(null)}>
-        {stages.map((s, i) => {
-          const h = added ? Math.max(s.pct, 4) : 4; // keep empty stages visible
-          const next = stages[i + 1];
-          const nextH = next ? (added ? Math.max(next.pct, 4) : 4) : 0;
-          const dim = active !== null && active !== i;
-          return (
-            <Fragment key={s.name}>
-              <div
-                tabIndex={0}
-                aria-label={`${s.name}: ${s.count}, ${s.pct}% of added`}
-                onMouseEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
-                onBlur={() => setActive(null)}
+      <div className="relative mt-4 h-44 sm:h-52" onMouseLeave={() => setActive(null)}>
+        <svg aria-hidden viewBox={`0 0 ${SLOT * STAGES.length} 100`} preserveAspectRatio="none" className="absolute inset-0 size-full">
+          {STAGES.map((s, i) => {
+            const h = height(counts[i]);
+            const next = i < STAGES.length - 1 ? height(counts[i + 1]) : h;
+            return (
+              <g
+                key={s.name}
+                style={{ fill: s.color }}
                 className={cn(
-                  "relative flex h-full min-w-0 flex-1 items-end rounded-xl outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
-                  dim && "opacity-40",
+                  "transition-opacity duration-200 motion-reduce:transition-none",
+                  active !== null && active !== i && "opacity-30",
                 )}
               >
-                <div
-                  className={cn("relative w-full rounded-xl transition-[height] duration-500 motion-reduce:transition-none", s.tone)}
-                  style={{ height: `${h}%` }}
-                >
-                  {added > 0 && (
-                    <span
-                      className={cn(
-                        "absolute left-1/2 -translate-x-1/2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground shadow-sm",
-                        // Short bars can't hold the pill: sit it on top instead.
-                        h < 22 ? "bottom-full mb-1.5 border" : "top-2",
-                      )}
-                    >
-                      {s.pct}%
-                    </span>
-                  )}
-                </div>
-              </div>
-              {next && (
-                <svg
-                  aria-hidden
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  className={cn("h-full w-3 shrink-0 sm:w-5", dim && active !== i + 1 && "opacity-40")}
-                >
-                  <polygon points={`0,${100 - h} 100,${100 - nextH} 100,100 0,100`} className={s.taper} />
-                </svg>
-              )}
-            </Fragment>
-          );
-        })}
+                {HALOS.map((halo) => (
+                  <path key={halo.grow} d={bandPath(i, h + halo.grow, next + halo.grow)} opacity={halo.opacity} />
+                ))}
+                <path d={bandPath(i, h, next)} />
+              </g>
+            );
+          })}
+        </svg>
+        {/* Focus/hover targets and % pills, one per stage slot. */}
+        <div className="absolute inset-0 flex">
+          {STAGES.map((s, i) => (
+            <div
+              key={s.name}
+              tabIndex={0}
+              aria-label={`${s.name}: ${counts[i]}, ${pct(counts[i])}% of added`}
+              onMouseEnter={() => setActive(i)}
+              onFocus={() => setActive(i)}
+              onBlur={() => setActive(null)}
+              className="flex flex-1 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span
+                className={cn(
+                  "rounded-full bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-foreground shadow-sm transition-opacity motion-reduce:transition-none",
+                  active !== null && active !== i && "opacity-40",
+                )}
+              >
+                {pct(counts[i])}%
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-3 flex" aria-hidden>
-        {stages.map((s, i) => (
-          <Fragment key={s.name}>
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold tabular-nums">{s.count}</p>
-              <p className="truncate text-xs text-muted-foreground">{s.name}</p>
-            </div>
-            {i < stages.length - 1 && <div className="w-3 shrink-0 sm:w-5" />}
-          </Fragment>
+      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {STAGES.map((s, i) => (
+          <div key={s.name} className="rounded-xl bg-card px-3 py-2.5">
+            <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span aria-hidden className={cn("size-3 shrink-0 rounded-[4px]", s.swatch)} />
+              <span className="truncate">{s.name}</span>
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums">{counts[i]}</dd>
+          </div>
         ))}
-      </div>
+      </dl>
     </section>
   );
 }
