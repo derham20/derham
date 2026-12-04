@@ -16,7 +16,7 @@ export function AuthField({ id, label, icon: Icon, type, className, ...props }: 
   const isPassword = type === "password";
 
   return (
-    <div className="space-y-1.5">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor={id} className="text-sm font-medium text-foreground/80">
         {label}
       </Label>
@@ -31,9 +31,9 @@ export function AuthField({ id, label, icon: Icon, type, className, ...props }: 
         {isPassword && (
           <button
             type="button"
-            tabIndex={-1}
             onClick={() => setRevealed((r) => !r)}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            aria-pressed={revealed}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-orange-700/60"
           >
             {revealed ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             <span className="sr-only">{revealed ? "Hide password" : "Show password"}</span>
@@ -54,7 +54,8 @@ interface AuthLayoutProps {
 export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
   return (
     <div className="min-h-dvh grid md:grid-cols-2">
-      <div className="relative hidden md:flex flex-col justify-between overflow-hidden bg-primary p-12 text-primary-foreground">
+      {/* Dark ink on the orange fill: white on orange is 2.11:1 (DESIGN.md, the orange rule). */}
+      <div className="relative hidden md:flex flex-col justify-between overflow-hidden bg-primary p-12 text-foreground">
         <div
           aria-hidden
           className="absolute -top-24 -right-24 size-96 rounded-full bg-white/10"
@@ -65,26 +66,24 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
         />
 
         <Link to="/" className="relative z-10 flex items-center gap-3">
-          <div className="size-11 rounded-xl bg-white flex items-center justify-center shadow-lg">
+          <div className="size-11 rounded-xl bg-white flex items-center justify-center shadow-island">
             <img src="/logo-square.svg" alt="" className="size-7" />
           </div>
-          <span className="font-title font-bold text-lg">
-            Contract Intelligence
-          </span>
+          <span className="font-title font-bold text-lg">Derham</span>
         </Link>
 
-        <div className="relative z-10 max-w-md space-y-4">
-          <h2 className="font-title text-4xl font-bold leading-tight text-balance">
+        <div className="relative z-10 max-w-md flex flex-col gap-4">
+          <p className="font-title text-4xl font-bold leading-tight text-balance">
             Every clause read, every risk flagged, before you sign.
-          </h2>
-          <p className="text-primary-foreground/80 text-lg">
-            Upload a contract and get extracted obligations, flagged risk
-            clauses, and a searchable Q&A in under a minute.
+          </p>
+          <p className="text-foreground/80 text-lg text-pretty">
+            Upload a contract and Derham splits it into clauses, checks each one
+            against your policies and flags what needs a second look.
           </p>
         </div>
 
-        <p className="relative z-10 text-sm text-primary-foreground/60">
-          © {new Date().getFullYear()} Contract Intelligence Platform
+        <p className="relative z-10 text-sm text-foreground/70">
+          © {new Date().getFullYear()} Derham
         </p>
       </div>
 
@@ -98,19 +97,24 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
           className="hidden md:block absolute bottom-0 right-0 size-80 rounded-full bg-secondary/10 blur-2xl"
         />
 
-        <div className="relative mx-auto w-full max-w-sm">
-          <Link to="/" className="flex md:hidden items-center gap-2 mb-8">
-            <img src="/logo.svg" alt="Contract Intelligence Platform" className="h-8" />
+        {/* The auth card (ported from BoardUI's auth-card): an island holding title, form and footer. */}
+        <div className="relative mx-auto w-full max-w-md rounded-xl border bg-card p-6 shadow-island sm:p-8">
+          <Link to="/" className="mb-6 flex md:hidden">
+            <img src="/logo.svg" alt="Derham" className="h-8" />
           </Link>
 
-          <div className="space-y-1 mb-6">
-            <h1 className="font-title text-2xl font-bold tracking-tight">{title}</h1>
-            <p className="text-muted-foreground text-sm">{subtitle}</p>
+          <div className="mb-6 flex flex-col gap-1">
+            <h1 className="font-title text-2xl font-bold tracking-tight text-balance">{title}</h1>
+            <p className="text-sm text-muted-foreground text-pretty">{subtitle}</p>
           </div>
 
           {children}
 
-          <div className="mt-6 text-sm text-center text-muted-foreground">{footer}</div>
+          {footer && (
+            <div className="mt-6 border-t pt-6 text-center text-sm text-muted-foreground">
+              {footer}
+            </div>
+          )}
         </div>
       </div>
     </div>

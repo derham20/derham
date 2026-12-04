@@ -38,7 +38,7 @@ function RegisterPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="text-primary font-semibold hover:underline">
+          <Link to="/login" className="font-semibold text-orange-700 hover:underline">
             Sign in
           </Link>
         </>
@@ -50,7 +50,7 @@ function RegisterPage() {
           setError(null);
           registerMutation.mutate({ email, password, full_name: fullName });
         }}
-        className="space-y-3"
+        className="flex flex-col gap-4"
       >
         <AuthField
           id="full_name"
@@ -90,7 +90,7 @@ function RegisterPage() {
         />
 
         {error && (
-          <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+          <p role="alert" className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
             {error}
           </p>
         )}
@@ -98,7 +98,7 @@ function RegisterPage() {
         <Button
           type="submit"
           size="lg"
-          className="w-full h-11 rounded-xl font-bold text-black mt-2"
+          className="w-full h-11 rounded-xl font-bold text-foreground"
           disabled={registerMutation.isPending}
         >
           {registerMutation.isPending && <CircleNotchIcon className="animate-spin" />}

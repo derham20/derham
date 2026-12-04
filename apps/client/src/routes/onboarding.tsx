@@ -57,7 +57,7 @@ function OnboardingPage() {
             setError(null);
             createOrgMutation.mutate();
           }}
-          className="space-y-4"
+          className="flex flex-col gap-4"
         >
           <AuthField
             id="org_name"
@@ -71,7 +71,7 @@ function OnboardingPage() {
           />
 
           {error && (
-            <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+            <p role="alert" className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
               {error}
             </p>
           )}
@@ -79,7 +79,7 @@ function OnboardingPage() {
           <Button
             type="submit"
             size="lg"
-            className="w-full h-11 rounded-xl font-bold text-black"
+            className="w-full h-11 rounded-xl font-bold text-foreground"
             disabled={createOrgMutation.isPending}
           >
             {createOrgMutation.isPending && <CircleNotchIcon className="animate-spin" />}
@@ -95,7 +95,7 @@ function OnboardingPage() {
       title="Invite your team"
       subtitle="Step 2 of 2 — optional, you can invite people later from Settings"
     >
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -120,17 +120,18 @@ function OnboardingPage() {
         </form>
 
         {emails.length > 0 && (
-          <ul className="space-y-1.5">
+          <ul className="flex flex-col gap-1.5">
             {emails.map((email) => (
               <li
                 key={email}
                 className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm"
               >
-                {email}
+                <span className="min-w-0 truncate">{email}</span>
                 <button
                   type="button"
+                  aria-label={`Remove ${email}`}
                   onClick={() => setEmails((prev) => prev.filter((e) => e !== email))}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-orange-700/60"
                 >
                   <XIcon className="size-4" />
                 </button>
@@ -140,7 +141,7 @@ function OnboardingPage() {
         )}
 
         {error && (
-          <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+          <p role="alert" className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
             {error}
           </p>
         )}
@@ -157,7 +158,7 @@ function OnboardingPage() {
           </Button>
           <Button
             type="button"
-            className="flex-1 h-11 rounded-xl font-bold text-black"
+            className="flex-1 h-11 rounded-xl font-bold text-foreground"
             onClick={() => inviteMutation.mutate()}
             disabled={inviteMutation.isPending || emails.length === 0}
           >

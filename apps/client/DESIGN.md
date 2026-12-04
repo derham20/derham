@@ -338,7 +338,7 @@ There are two families, both loaded in `index.html`: **Inter** (`font-sans`, the
 | Display | `text-6xl font-extrabold leading-tight` | Landing hero only |
 | Section display | `text-5xl font-extrabold` | Landing section headings |
 | Brand headline | `font-title text-4xl font-bold leading-tight text-balance` | Auth brand panel |
-| Auth title | `font-title text-2xl font-bold tracking-tight` | Auth and onboarding form column |
+| Auth title | `font-title text-2xl font-bold tracking-tight` | Auth and onboarding card |
 | **Page title** | `font-title text-xl font-bold` | Rendered by `Header` via `useHeader("…")`, one per page |
 | Hero card title | `font-title text-xl font-bold` | Dashboard upload card |
 | **Card title** | `text-lg font-semibold` (+ `size-5` icon, `gap-3`) | Settings cards, panels |
@@ -385,7 +385,7 @@ max-w-[1600px] mx-auto · p-6 · gap-6 · h-screen · grid-cols-[auto_1fr]
 | Detail with tabs | `/contracts/$id` | `useTabs` synced to `?tab=`, each tab a stack of islands |
 | Wizard | `/contracts/create/upload`, `/write` | `useHeader` layer 1 = the step, with `ContractProcessingStepper` on top |
 | Settings | `/settings`, `/policies` | Tabs, then stacked setting islands (`p-6`, a card title with an icon, `mb-6`) |
-| Auth | `/login`, `/register`, `/onboarding` | `AuthLayout`: 50/50 split, orange brand panel on the left (`md+`), `max-w-sm` form on the right |
+| Auth | `/login`, `/register`, `/onboarding` | `AuthLayout`: 50/50 split, orange brand panel on the left (`md+`, dark ink text), the form in an island card on the right (`max-w-md`, `p-6 sm:p-8`: title, form, then the switch link under a divider) |
 | Marketing | `/` | Centered `max-w-3xl` hero and sections; Phosphor duotone allowed |
 
 **Spacing** (4px grid):
@@ -620,7 +620,7 @@ These are real differences between this spec and the code. Fix them in the state
 | G-7 | `getStatusColor` and severity chips use `-600` text | Use `-700` |
 | G-8 | `emerald` next to `green`, `yellow` used as a warning | Green = success, amber = warning |
 | G-9 | `text-[#6B7280]` on marketing pages | `text-muted-foreground` |
-| G-10 | "Contract Intelligence" on auth pages; `manifest.json` says "Create TanStack App Sample" | "Derham" everywhere, `theme_color` `#ff9500` |
+| G-10 | `manifest.json` says "Create TanStack App Sample" (auth pages fixed) | "Derham" everywhere, `theme_color` `#ff9500` |
 | G-11 | No reduced-motion support | `MotionConfig reducedMotion="user"` at the root |
 | G-12 | Shell and dashboard aren't responsive (fixed rail, `grid-cols-[5fr_3fr]`, `h-[calc(82vh-5rem)]`) | § Layout → Responsive |
 | G-13 | Logo `#FFB54B` ≠ `--secondary` `#ffb534` | Align in the next brand pass |
