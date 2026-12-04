@@ -49,7 +49,7 @@ async def list_contracts(
     sort_by: SortBy = "created_at",
     sort_order: Annotated[str, Query(pattern="^(asc|desc)$")] = "desc",
 ) -> list[ContractOut]:
-    rows = await service.list(user, status, f"{sort_by}_{sort_order}", skip, limit)
+    rows = await service.list_contracts(user, status, f"{sort_by}_{sort_order}", skip, limit)
     return [to_out(r) for r in rows]
 
 

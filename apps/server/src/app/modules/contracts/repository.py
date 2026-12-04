@@ -29,7 +29,7 @@ class ContractRepository:
     async def get(self, contract_id: UUID, org_id: UUID) -> models.Contract | None:
         return await self.q.get_contract(id=contract_id, org_id=org_id)
 
-    async def list(self, params: ListContractsParams) -> list[models.Contract]:
+    async def list_contracts(self, params: ListContractsParams) -> list[models.Contract]:
         return [row async for row in self.q.list_contracts(params)]
 
     async def delete(self, contract_id: UUID, org_id: UUID) -> int:

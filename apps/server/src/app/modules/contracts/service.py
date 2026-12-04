@@ -114,8 +114,8 @@ class ContractService:
             raise AppError(404, "Contract not found")
         return row
 
-    async def list(self, user: OrgUser, status: str | None, sort: str, skip: int, limit: int) -> list[models.Contract]:
-        return await self.repo.list(ListContractsParams(org_id=user.org_id, status=status, sort=sort, off=skip, lim=limit))
+    async def list_contracts(self, user: OrgUser, status: str | None, sort: str, skip: int, limit: int) -> list[models.Contract]:
+        return await self.repo.list_contracts(ListContractsParams(org_id=user.org_id, status=status, sort=sort, off=skip, lim=limit))
 
     async def stats(self, user: OrgUser) -> DashboardStatsOut:
         s = await self.repo.stats(user.org_id, user.id)
