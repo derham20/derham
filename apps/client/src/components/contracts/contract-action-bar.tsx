@@ -33,7 +33,7 @@ import {
   type StageState,
   type StageStatusValue,
 } from "@/actions/contracts";
-import { useTreatmentStatus, useUpdateContractStatus } from "@/actions/hooks/use-contracts";
+import { useTreatmentStatus, useUpdateContractStatus, contractKeys } from "@/actions/hooks/use-contracts";
 import { organizationsActions } from "@/actions/organizations";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { extractErrorMessage } from "@/actions/api";
@@ -124,7 +124,7 @@ export function ContractActionBar({ contractId, contract, onEdit }: ContractActi
 
   const isAdmin = org?.role === "admin";
   const canEdit = org?.role === "admin" || org?.role === "editor";
-  const invalidateContract = () => queryClient.invalidateQueries({ queryKey: ["contract", contractId] });
+  const invalidateContract = () => queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) });
 
   const runExtraction = async () => {
     setActionError(null);

@@ -32,20 +32,8 @@ interface OriginalFilePreviewProps {
 }
 
 export function OriginalFilePreview({ contractId, contract, className }: OriginalFilePreviewProps) {
-  const { data: file, isLoading, isError } = useOriginalFile(contractId);
+  const { data: file } = useOriginalFile(contractId);
   const fileName = contract.file_name || "contract";
-
-  const download = () => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const kind = file ? kindOf(file, fileName) : null;
 
   return (
     <section aria-label="Contract preview" className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-island">
@@ -57,7 +45,7 @@ export function OriginalFilePreview({ contractId, contract, className }: Origina
           </span>
         </div>
         {file && (
-          <Button variant="outline" size="sm" onClick={download}>
+          <Button variant="outline" size="sm" onClick={() => downloadOriginal(file, fileName)}>
             <DownloadSimpleIcon aria-hidden className="size-4" />
             Download original
           </Button>
@@ -65,24 +53,42 @@ export function OriginalFilePreview({ contractId, contract, className }: Origina
       </header>
 
       <div className={cx("overflow-y-auto bg-muted/60 p-3 sm:p-6", className)}>
-        {isLoading && <Skeleton className="mx-auto aspect-[1/1.414] w-full max-w-[816px] rounded-sm" />}
-        {!isLoading && kind === "pdf" && file && <PdfPages file={file} />}
-        {!isLoading && kind === "image" && file && <ImagePage file={file} alt={fileName} />}
-        {!isLoading && (isError || kind === "other" || !file) && (
-          <TextPage
-            content={contract.content}
-            note={
-              kind === "other"
-                ? "This file type can't be shown in the browser. Below is the text read from it; download the original to see the layout."
-                : isError
-                  ? "The original file isn't available, so this is the text read from it."
-                  : undefined
-            }
-          />
-        )}
+        <OriginalFilePages contractId={contractId} contract={contract} />
       </div>
     </section>
   );
+}
+
+/** Just the pages (no frame): the original file, or its text when it can't be shown. */
+export function OriginalFilePages({ contractId, contract }: { contractId: string; contract: ContractDocument }) {
+  const { data: file, isLoading, isError } = useOriginalFile(contractId);
+  const fileName = contract.file_name || "contract";
+  const kind = file ? kindOf(file, fileName) : null;
+  if (isLoading) return <Skeleton className="mx-auto aspect-[1/1.414] w-full max-w-[816px] rounded-sm" />;
+  if (kind === "pdf" && file) return <PdfPages file={file} />;
+  if (kind === "image" && file) return <ImagePage file={file} alt={fileName} />;
+  return (
+    <TextPage
+      content={contract.content}
+      note={
+        kind === "other"
+          ? "This file type can't be shown in the browser. Below is the text read from it; download the original to see the layout."
+          : isError
+            ? "The original file isn't available yet (the backend endpoint is pending), so this is the text read from it."
+            : undefined
+      }
+    />
+  );
+}
+
+/** Saves the uploaded original under its own name. */
+export function downloadOriginal(file: Blob, fileName: string) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 /** The OCR'd / written text laid out as a page. */

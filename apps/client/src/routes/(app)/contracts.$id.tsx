@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { contractActions, ContractStatus, findingsForClause } from "@/actions/contracts";
 import { getVersionConflict, type VersionConflict } from "@/actions/api";
 import { ConflictResolutionPanel } from "@/components/editor/conflict-resolution-panel";
-import { useUpdateContract } from "@/actions/hooks/use-contracts";
+import { useUpdateContract, contractKeys } from "@/actions/hooks/use-contracts";
 import { jobsActions } from "@/actions/jobs";
 import {
   SEGMENTATION_CHECKLIST,
@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import type { ClauseSuggestion } from "@/lib/mocks";
 import { getTemplateContent } from "@/lib/mocks";
 import { debounce } from "@/lib/utils";
-import { ClausesPanel, SignatureBlock } from "@/components/contracts/clauses-panel";
+import { ContractSheet } from "@/components/contracts/contract-sheet";
 import { OriginalFilePreview } from "@/components/contracts/original-file-preview";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { VerdictPanel } from "@/components/contracts/verdict-panel";
@@ -108,7 +108,7 @@ function RouteComponent() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["contract", id],
+    queryKey: contractKeys.detail(id),
     queryFn: () => contractActions.getContract(id),
   });
 
@@ -146,7 +146,7 @@ function RouteComponent() {
         // (rejected) rather than a separate error path here.
       } finally {
         watchedJobId.current = null;
-        queryClient.invalidateQueries({ queryKey: ["contract", id] });
+        queryClient.invalidateQueries({ queryKey: contractKeys.detail(id) });
       }
     })();
   }, [contract?.active_job, id, queryClient]);
@@ -180,7 +180,6 @@ function RouteComponent() {
   const { activeTab: tabParam, setActiveTab } = useTabs({
     tabs: [
       { id: "findings", label: "Findings" },
-      { id: "clauses", label: "Clauses" },
       { id: "comments", label: "Comments" },
       { id: "history", label: "History" },
     ],
@@ -196,7 +195,7 @@ function RouteComponent() {
   });
   const isEditing = mode === "edit";
   // Older links (?tab=overview, ?tab=clauses…) land on Findings.
-  const activeTab = ["findings", "clauses", "comments", "history"].includes(tabParam) ? tabParam : "findings";
+  const activeTab = ["findings", "comments", "history"].includes(tabParam) ? tabParam : "findings";
 
   // Mutation for fetching suggestions
   const suggestionsMutation = useMutation({
@@ -217,7 +216,7 @@ function RouteComponent() {
   const retryMutation = useMutation({
     mutationFn: () => contractActions.retryProcessing(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contract", id] });
+      queryClient.invalidateQueries({ queryKey: contractKeys.detail(id) });
     },
     onError: (error) => {
       console.error("Failed to retry processing:", error);
@@ -289,10 +288,9 @@ function RouteComponent() {
     setInsertedSuggestionIds((prev) => new Set(prev).add(clause.id));
   };
 
-  // Finding → clause deep link (FR-UI-03): open the Clauses tab, scroll to the
-  // clause and ring it for a moment.
+  // Finding → clause deep link (FR-UI-03): scroll the document to the clause
+  // and ring it for a moment.
   const handleNavigateToClause = (clauseId: string) => {
-    setActiveTab("clauses");
     setHighlightClauseId(clauseId);
   };
 
@@ -309,12 +307,12 @@ function RouteComponent() {
   };
 
   useEffect(() => {
-    if (isEditing || activeTab !== "clauses" || !highlightClauseId) return;
+    if (isEditing || !highlightClauseId) return;
     const el = document.getElementById(`clause-${highlightClauseId}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     const timer = setTimeout(() => setHighlightClauseId(null), 2500);
     return () => clearTimeout(timer);
-  }, [isEditing, activeTab, highlightClauseId]);
+  }, [isEditing, highlightClauseId]);
 
   const handleViewVersion = (version: number) => {
     setActiveTab("history");
@@ -395,7 +393,7 @@ function RouteComponent() {
   // this refetch lands.
   const handleKeepTheirs = () => {
     setVersionConflict(null);
-    queryClient.invalidateQueries({ queryKey: ["contract", id] });
+    queryClient.invalidateQueries({ queryKey: contractKeys.detail(id) });
   };
 
   const handleRegenerateClause = (clause: Clause) => {
@@ -613,19 +611,18 @@ function RouteComponent() {
 
       {/* The real contract on the left, what to do about it on the right. Stacks below lg. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <OriginalFilePreview contractId={id} contract={contract} className="max-h-[80dvh] lg:max-h-[calc(100dvh-9rem)]" />
-          <SignatureBlock contract={contract} />
-        </div>
+        <ContractSheet
+          contract={contract}
+          highlightedClauseId={highlightClauseId}
+          onShowClauseFindings={handleShowClauseFindings}
+          onFixClause={handleRegenerateClause}
+        />
 
         <aside aria-label="Findings, comments and history" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-28">
           <BuiTabs selectedKey={activeTab} onSelectionChange={(key) => setActiveTab(String(key))}>
             <TabList aria-label="Contract panels">
               <Tab id="findings" count={findings.length || undefined}>
                 Findings
-              </Tab>
-              <Tab id="clauses" count={contract.clauses?.length || undefined}>
-                Clauses
               </Tab>
               <Tab id="comments">Comments</Tab>
               <Tab id="history">History</Tab>
@@ -641,14 +638,6 @@ function RouteComponent() {
                   clauseLabel={findingsClause?.heading}
                   onClearClause={() => setFindingsClauseId(null)}
                   onNavigateToClause={handleNavigateToClause}
-                />
-              </TabPanel>
-              <TabPanel id="clauses">
-                <ClausesPanel
-                  contract={contract}
-                  highlightedClauseId={highlightClauseId}
-                  onShowClauseFindings={handleShowClauseFindings}
-                  onFixClause={handleRegenerateClause}
                 />
               </TabPanel>
               <TabPanel id="comments" className="flex flex-col gap-3">
