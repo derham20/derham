@@ -1,4 +1,5 @@
 import { ContractStatus, type ContractDocument } from "@/actions/contracts";
+import type { ChipColor } from "@/components/base/badges/chip";
 
 export const getStatusColor = (status: ContractStatus): string => {
   switch (status) {
@@ -15,6 +16,16 @@ export const getStatusColor = (status: ContractStatus): string => {
     default:
       return "bg-gray-500/10 text-gray-600";
   }
+};
+
+/** Pill colour for a status in tables (BoardUI Chip, Derham tint recipe). */
+export const STATUS_CHIP: Record<ContractStatus, ChipColor> = {
+  [ContractStatus.DRAFT]: "gray",
+  [ContractStatus.UNDER_REVIEW]: "yellow",
+  [ContractStatus.APPROVED]: "lime",
+  [ContractStatus.SIGNED]: "lime",
+  [ContractStatus.REJECTED]: "rose",
+  [ContractStatus.PROCESSING_FAILED]: "orange",
 };
 
 export const getStatusLabel = (status: ContractStatus): string => {
