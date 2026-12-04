@@ -309,9 +309,10 @@ async def _ask[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], wh
     `fast`: the many small calls go to the faster model when one is set (LLM_FAST_MODEL)."""
     for attempt in range(2):
         try:
+            # Cached: the same clause, rules and context are answered from Redis (another contract, a re-run).
             if fast and settings.llm_fast_model:
-                return await chat_json(messages, schema, model=settings.llm_fast_model)
-            return await chat_json(messages, schema)
+                return await chat_json(messages, schema, model=settings.llm_fast_model, cached=True)
+            return await chat_json(messages, schema, cached=True)
         except LLMError as exc:
             log.warning("compliance: %s failed (attempt %d): %s", what, attempt + 1, exc)
     return None

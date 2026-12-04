@@ -1,6 +1,8 @@
 """OpenAI-compatible chat client (Qwen/DashScope, OpenAI, Groq, Ollama...), configured from .env."""
 
+import hashlib
 import json
+import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -8,6 +10,12 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
+from app.core.redis import redis
+
+log = logging.getLogger(__name__)
+
+CACHE_PREFIX = "llm:json:"
+CACHE_TTL = 7 * 24 * 3600  # a week: rule or model changes come through by then
 
 
 class LLMError(Exception):
@@ -43,8 +51,38 @@ async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeo
         raise LLMError("The AI service returned an unexpected response") from exc
 
 
-async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None) -> T:
-    """Ask for JSON and validate it. One retry with the validation error fed back."""
+def cache_key(messages: list[dict[str, Any]], schema: type[BaseModel], model: str | None) -> str:
+    """The same question (model, answer shape, every message) gets the same key."""
+    raw = json.dumps({"model": model or settings.llm_model, "schema": schema.__name__, "messages": messages},
+                     sort_keys=True, ensure_ascii=False)
+    return CACHE_PREFIX + hashlib.sha256(raw.encode()).hexdigest()
+
+
+async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None,
+                                  cached: bool = False) -> T:
+    """Ask for JSON and validate it. One retry with the validation error fed back.
+
+    `cached`: an identical question asked before (same model, shape and messages) is answered from Redis, for a
+    week, without calling the model: re-checking unchanged text costs nothing and gives the same answer. A cache
+    that's down or holds something unreadable is simply skipped."""
+    key = cache_key(messages, schema, model) if cached else None
+    if key:
+        try:
+            hit = await redis.get(key)
+            if hit:
+                return schema.model_validate_json(hit)
+        except Exception as exc:  # Redis down, or an answer from an older shape: ask the model
+            log.info("llm cache: skipped (%s)", type(exc).__name__)
+    result = await _chat_json(messages, schema, model=model)
+    if key:
+        try:
+            await redis.set(key, result.model_dump_json(), ex=CACHE_TTL)
+        except Exception as exc:
+            log.info("llm cache: not stored (%s)", type(exc).__name__)
+    return result
+
+
+async def _chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None) -> T:
     # JSON mode needs the word "JSON" in the prompt on some providers (Qwen answers 400 otherwise).
     messages = [*messages, {"role": "system", "content": "Reply with JSON only."}]
     reply = await chat(messages, json_mode=True, model=model)

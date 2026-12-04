@@ -141,6 +141,7 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
         result = await chat_json(
             [{"role": "system", "content": EXTRACTION_PROMPT}, {"role": "user", "content": chosen + numbered(content)}],
             ExtractionResult,
+            cached=True,  # the same text (a re-run, an edit undone) is split the same way, from Redis
         )
         clauses = split_by_starts(content, result.clauses)
         if not clauses:
