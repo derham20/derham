@@ -25,9 +25,35 @@ allows one tunnel per account: don't run `make share` while the server's tunnel 
   `VITE_API_BASE_URL=/api`, `COOKIE_SECURE=true`, `APP_URL` and `CORS_ORIGINS` set to the ngrok address (live
   editing refuses other origins), `NGROK_AUTHTOKEN`, `NGROK_DOMAIN`.
 
-## Updating
+## CI/CD
 
-Push to the branch the server follows, then on your laptop:
+```
+feat/*  ──push / PR──▶  staging  ──every passing push is deployed──▶  server
+                           │
+                           └──PR once it's good──▶  main (clean code, never deployed directly)
+```
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main` and `staging`:
+
+- **server**: ruff, pyright, and building the image
+- **tests**: the backend tests against real Postgres (pgvector), Redis and RustFS service containers
+- **client**: tsc and the production build
+- **deploy** (pushes to `staging` only, after the three above pass): SSHes in with the `DEPLOY_SSH_KEY` secret and
+  runs `scripts/server-update.sh` with this run's short-lived `GITHUB_TOKEN` for the pull. It then waits for
+  `/api/health` to answer through the tunnel. Deploys queue one after another and are never cancelled halfway.
+
+On the server, that key can do one thing only. Its line in `~deploy/.ssh/authorized_keys` is
+`restrict,command="cd ~/derham && bash scripts/server-update.sh"`: no shell, no forwarding. Repository secrets:
+`DEPLOY_SSH_KEY` (the private key) and `DEPLOY_KNOWN_HOSTS` (the server's host key, so Actions refuses an
+impostor). An optional `DEPLOY_TARGET` variable points it at another server.
+
+To rotate the key: delete the `github-actions-deploy@derham` line on the server, run
+`ssh-keygen -t ed25519 -N "" -C github-actions-deploy@derham -f key`, add `key.pub` with the same prefix, then
+`gh secret set DEPLOY_SSH_KEY < key`.
+
+## Updating by hand
+
+The server follows `staging`. To deploy without going through CI, push to `staging`, then on your laptop:
 
 ```bash
 make deploy
