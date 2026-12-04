@@ -1,6 +1,8 @@
 .env
 node_modules
 dist
+# make share: the build served through the tunnel
+dist-share
 sample.pdf
 # make data-export: a whole database (accounts included), shared by hand, never committed
 derham-data*.tar

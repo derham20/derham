@@ -1,9 +1,13 @@
-import { mock, mockError, mockNotificationPrefs, mockNotifications } from "./mock-data";
+import { api, BASE_URL } from "./api";
+
+/** FR-NOT-01: the backend saves each notification and pushes it live on /notifications/ws. */
 
 export interface NotificationEntry {
   id: string;
+  /** What happened, e.g. contract.checked, contract.review_requested, member.role_changed. */
   type: string;
   body: string;
+  /** The app page it opens, e.g. /contracts/<id>. */
   link: string | null;
   read: boolean;
   created_at: string;
@@ -18,38 +22,39 @@ export interface NotificationPreferences {
   contract_updates: boolean;
   policy_changes: boolean;
   approval_requests: boolean;
-  weekly_summary: boolean;
+}
+
+/** What the socket sends. */
+export interface NotificationMessage {
+  type: "notification";
+  notification: NotificationEntry;
+}
+
+/** The socket's address, from the API's: ws(s)://host/notifications/ws, or /api/... on the page's own host. */
+export function notificationSocketUrl(): string {
+  const base = new URL(BASE_URL, window.location.origin);
+  base.protocol = base.protocol === "https:" ? "wss:" : "ws:";
+  return `${base.toString().replace(/\/$/, "")}/notifications/ws`;
 }
 
 export const notificationsActions = {
-  // No notifications backend yet (FR-NOT-01). The demo entries in mock-data
-  // point at contracts real accounts don't have and gave every new account a
-  // fake unread badge, so the inbox stays empty until the endpoint exists.
   getInbox(): Promise<NotificationInbox> {
-    return mock({ notifications: [], unread_count: 0 });
+    return api.get<NotificationInbox>("/notifications");
   },
 
   markRead(id: string): Promise<NotificationEntry> {
-    const entry = mockNotifications.find((n) => n.id === id);
-    if (!entry) return Promise.reject(mockError("Notification not found", 404));
-    entry.read = true;
-    return mock(entry);
+    return api.post<NotificationEntry>(`/notifications/${id}/read`);
   },
 
   markAllRead(): Promise<{ marked_read: number }> {
-    const unread = mockNotifications.filter((n) => !n.read);
-    unread.forEach((n) => (n.read = true));
-    return mock({ marked_read: unread.length });
+    return api.post<{ marked_read: number }>("/notifications/read-all");
   },
 
   getPreferences(): Promise<NotificationPreferences> {
-    return mock(mockNotificationPrefs);
+    return api.get<NotificationPreferences>("/notifications/preferences");
   },
 
-  updatePreferences(
-    prefs: Partial<NotificationPreferences>
-  ): Promise<NotificationPreferences> {
-    Object.assign(mockNotificationPrefs, prefs);
-    return mock(mockNotificationPrefs);
+  updatePreferences(prefs: Partial<NotificationPreferences>): Promise<NotificationPreferences> {
+    return api.patch<NotificationPreferences>("/notifications/preferences", prefs);
   },
 };

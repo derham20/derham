@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     llm_model: str = ""
     # A faster model for the many small calls of the compliance check (one per clause); the main model otherwise.
     llm_fast_model: str = ""
+    # The longest reply asked for. Without it OpenRouter reserves the model's maximum (up to 131k tokens) against
+    # the balance and refuses the request on a low one. The longest answers (chat with sources, policy drafts)
+    # stay well under it.
+    llm_max_tokens: int = 8192
 
     # Embeddings for the Algerian law corpus (OpenAI-compatible /embeddings). The vector size must match
     # legal_articles.embedding in sql/schema/60_legal.sql.

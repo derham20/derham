@@ -1,34 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { BellIcon } from "@phosphor-icons/react";
 import { formatDistanceToNowStrict, isToday, isYesterday } from "date-fns";
 import { notificationsActions, type NotificationEntry } from "@/actions/notifications";
+import { notificationKeys } from "@/actions/hooks/use-notification-stream";
 import {
   NotificationCenter,
   type NotificationCenterItem,
 } from "@/components/application/notification-center/notification-center";
+import { notificationMeta } from "@/lib/notifications";
 
-const inboxKey = ["notifications", "inbox"];
+const inboxKey = notificationKeys.inbox;
 
-const TYPE_LABEL: Record<string, string> = {
-  approval_request: "Review requested",
-  comment: "New comment",
-};
-
-/** Backend inbox entry → BoardUI notification card. Requests and comments involve you directly. */
+/** Backend inbox entry → BoardUI notification card. Requests, decisions and access changes involve you directly. */
 function toItem(n: NotificationEntry): NotificationCenterItem {
   const date = new Date(n.created_at);
-  const direct = n.type === "approval_request" || n.type === "comment";
+  const { title, direct, status } = notificationMeta(n.type);
   return {
     id: n.id,
     category: direct ? "mentions" : "system",
     group: isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : "Earlier",
-    title: TYPE_LABEL[n.type] ?? n.type.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
+    title,
     description: n.body,
     timestamp: formatDistanceToNowStrict(date),
     unread: !n.read,
-    status: n.type === "approval_request" ? "information" : "neutral",
+    status,
     actions: n.link ? [{ id: "open", label: "Open", variant: "secondary" }] : undefined,
   };
 }
@@ -37,12 +34,13 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const router = useRouter();
 
+  // New ones arrive over the socket (useNotificationStream); this is the starting list and a slow safety net.
   const { data } = useQuery({
     queryKey: inboxKey,
     queryFn: notificationsActions.getInbox,
-    refetchInterval: 30_000,
+    refetchInterval: 5 * 60_000,
   });
 
   const markReadMutation = useMutation({
@@ -107,7 +105,8 @@ export function NotificationBell() {
               if (!n) return;
               if (!n.read) markReadMutation.mutate(n.id);
               setOpen(false);
-              if (n.link) navigate({ to: n.link });
+              // history.push takes the whole path, query included (e.g. /settings?tab=team).
+              if (n.link) router.history.push(n.link);
             }}
           />
         </div>

@@ -7,6 +7,7 @@ from app.modules.chat.router import router as chat_router
 from app.modules.contracts.router import router as contracts_router
 from app.modules.health.router import router as health_router
 from app.modules.jobs.router import router as jobs_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.policies.router import router as policies_router
 
@@ -19,6 +20,7 @@ api_router.include_router(activity_router)
 api_router.include_router(jobs_router)
 api_router.include_router(policies_router)
 api_router.include_router(chat_router)
+api_router.include_router(notifications_router)
 api_router.include_router(health_router)
 
 

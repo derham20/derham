@@ -24,6 +24,7 @@ from app.generated.db.contracts import (
 from app.modules.activity.service import log_activity
 from app.modules.documents import richdoc
 from app.modules.jobs.store import active_job_for, create_job, spawn
+from app.modules.notifications.service import Note, members_except, notify
 from app.modules.contracts.repository import ContractRepository
 from app.modules.contracts.schemas import (
     ActiveJob,
@@ -107,6 +108,8 @@ TRANSITIONS = {
     "approved": {"signed"},
 }
 OWNER_ONLY = {"approved", "rejected"}
+# How a decision reads in the uploader's notification: "Amina approved Contract.pdf."
+DECISION_WORDS = {"approved": "approved", "rejected": "rejected", "signed": "signed"}
 
 REGENERATE_PROMPT = """You redraft one clause of a contract governed by Algerian law so it resolves the listed compliance findings. Keep the clause's original language (French, Arabic or English), legal register and intent; change only what the findings require. Return JSON:
 {"text": str, "rationale": str, "addressed_finding_ids": [str]}
@@ -219,7 +222,7 @@ class ContractService:
         row = await self.get_row(user, contract_id)
         if kind == "compliance_check" and from_json(row.extraction)["status"] != "done":
             raise AppError(409, "Extract the clauses before running the compliance check")
-        job_id = await create_job(user.org_id, kind, contract_id)
+        job_id = await create_job(user.org_id, kind, contract_id, user_id=user.id)
         if job_id is None:
             raise AppError(409, "This contract is already being processed")
         if row.status == "processing_failed":
@@ -476,7 +479,23 @@ class ContractService:
         assert row is not None
         await self._record_version(user, old, row, ["status", "signature"] if signature else ["status"])
         await self._log(user, f"contract.{data.status}", contract_id, {"from": old.status, "to": data.status})
+        await self._notify_decision(user, row)
         return row
+
+    async def _notify_decision(self, user: OrgUser, row: models.Contract) -> None:
+        """FR-NOT-01 approval requests: a contract sent for review tells the owners (they decide); a decision
+        tells whoever uploaded the contract. Nobody is told about their own action."""
+        link = f"/contracts/{row.id}"
+        if row.status == "under_review":
+            owners = await members_except(self.repo.conn, user.org_id, user.id, owners_only=True)
+            notes = [Note(o, "contract.review_requested", f"{user.full_name} sent {row.file_name} for your review.",
+                          link, "approval_requests") for o in owners]
+        elif row.status in DECISION_WORDS and row.created_by and row.created_by != user.id:
+            notes = [Note(row.created_by, f"contract.{row.status}",
+                          f"{user.full_name} {DECISION_WORDS[row.status]} {row.file_name}.", link, "approval_requests")]
+        else:
+            return
+        await notify(self.repo.conn, notes)
 
     async def versions(self, user: OrgUser, contract_id: UUID, skip: int, limit: int) -> list[VersionOut]:
         await self.get_row(user, contract_id)

@@ -4,6 +4,7 @@ from app.api.dependencies import AuthUser, OrgUser
 from app.core import storage
 from app.core.errors import AppError
 from app.modules.activity.service import log_activity
+from app.modules.notifications.service import ROLE_LABELS, Note, members_except, notify
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.schemas import (
     InviteIn,
@@ -110,6 +111,9 @@ class OrganizationService:
                 await self.repo.add_member(existing.id, user.org_id, data.role)
                 results.append(InviteResult(email=email, status="added"))
                 await self._log(user, "member.added", email, data.role)
+                await notify(self.repo.conn, [Note(
+                    existing.id, "member.added",
+                    f"{user.full_name} added you to {user.org_name} as {ROLE_LABELS[data.role]}.", "/dashboard")])
             elif await self.repo.get_pending_invite(user.org_id, email):
                 results.append(InviteResult(email=email, status="already_invited"))
             else:
@@ -125,11 +129,19 @@ class OrganizationService:
         ]
 
     async def change_role(self, user: OrgUser, member_id: UUID, role: str) -> MemberOut:
+        # Like removing yourself: another owner has to do it, so nobody locks themselves out by mistake.
+        if member_id == user.id:
+            raise AppError(409, "You can't change your own role. Ask another owner.")
         member = await self._member(user, member_id)
         if member.role == "owner" and role != "owner" and await self.repo.count_owners(user.org_id) <= 1:
             raise AppError(409, "The organisation needs at least one owner")
         await self.repo.update_member_role(member_id, user.org_id, role)
         await self._log(user, "member.role_changed", member.email, role)
+        if role != member.role:
+            await notify(self.repo.conn, [Note(
+                member_id, "member.role_changed",
+                f"{user.full_name} changed your role in {user.org_name} to {ROLE_LABELS[role]}.",
+                "/settings?tab=team")])
         return MemberOut(user_id=str(member_id), role=role, email=member.email, full_name=member.full_name)  # type: ignore[arg-type]
 
     async def remove_member(self, user: OrgUser, member_id: UUID) -> None:
@@ -138,6 +150,8 @@ class OrganizationService:
         member = await self._member(user, member_id)
         await self.repo.remove_member(member_id, user.org_id)
         await self._log(user, "member.removed", member.email, member.role)
+        await notify(self.repo.conn, [Note(
+            member_id, "member.removed", f"{user.full_name} removed you from {user.org_name}.")])
 
     async def list_invites(self, user: OrgUser) -> list[PendingInviteOut]:
         return [
@@ -175,4 +189,9 @@ async def join_pending_invite(repo: OrganizationRepository, user_id: UUID, email
         repo.conn, org_id=invite.org_id, actor_id=user_id, action_type="member.joined",
         target_type="user", target_id=email, metadata={"role": invite.role},
     )
+    owners = await members_except(repo.conn, invite.org_id, user_id, owners_only=True)
+    await notify(repo.conn, [
+        Note(owner, "member.joined", f"{email} accepted your invite and joined as {ROLE_LABELS[invite.role]}.",
+             "/settings?tab=team")
+        for owner in owners])
     return True

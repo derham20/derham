@@ -1,31 +1,27 @@
-import { ShieldCheckIcon } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DeviceMobileIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import { Chip } from "@/components/base/badges/chip";
+import { SettingsCard, ToggleTile } from "../settings-ui";
 
-// No backend for 2FA yet: disabled with a reason, never a dead button (FR-UI-05).
+// No backend for 2FA yet: the switch is disabled and says why, never a dead control (FR-UI-05).
 export function TwoFactorAuth() {
   return (
-    <div className="p-6 border rounded-xl shadow-island bg-card">
-      <div className="flex items-center gap-3 mb-6">
-        <ShieldCheckIcon className="size-5" />
-        <h3 className="text-lg font-semibold">Two-factor authentication</h3>
+    <SettingsCard
+      icon={ShieldCheckIcon}
+      title="Two-factor authentication"
+      description="A second step when you sign in, so a leaked password isn't enough."
+    >
+      <div className="py-5">
+        <ToggleTile
+          id="two-factor-app"
+          icon={DeviceMobileIcon}
+          title="Authenticator app"
+          description="A code from an app such as Google Authenticator or 1Password each time you sign in."
+          checked={false}
+          disabled
+          disabledReason="Two-factor authentication isn't available yet."
+          badge={<Chip color="soft">Not available yet</Chip>}
+        />
       </div>
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground text-pretty">
-          Add a second step to signing in, with a code from an authenticator app.
-        </p>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            {/* A disabled button gets no pointer events, so the span carries the tooltip. */}
-            <span tabIndex={0} className="shrink-0 rounded-full">
-              <Button variant="outline" disabled>
-                Enable 2FA
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>Two-factor authentication isn't available yet.</TooltipContent>
-        </Tooltip>
-      </div>
-    </div>
+    </SettingsCard>
   );
 }

@@ -180,7 +180,9 @@ function RouteComponent() {
                   <TableCell className="font-medium">
                     <span className="block max-w-xs truncate">{contract.file_name}</span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{contract.category || "—"}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {contract.category || <span className="text-xs">Not categorized</span>}
+                  </TableCell>
                   <TableCell>
                     <Chip color={STATUS_CHIP[contract.status] ?? "gray"}>{getStatusLabel(contract.status)}</Chip>
                   </TableCell>

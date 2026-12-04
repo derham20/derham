@@ -122,13 +122,19 @@ export function ActivityTab() {
   const hasNextPage = (page + 1) * PAGE_SIZE < total;
 
   return (
-    <div className="p-6 border rounded-xl shadow-island bg-card space-y-4">
+    <div className="p-6 border rounded-xl shadow-island bg-card flex flex-col gap-4">
       {purgeDialog}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h3 className="text-lg font-semibold flex items-center gap-2">
-          <PulseIcon className="size-5 text-primary" />
-          Audit Trail
-        </h3>
+      <div className="flex items-start justify-between flex-wrap gap-3">
+        {/* The settings card header (settings-ui SettingsCard): icon tile, title, what it is. */}
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-orange-700">
+            <PulseIcon className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <h2 className="text-lg leading-7 font-semibold">Audit trail</h2>
+            <p className="text-sm text-muted-foreground text-pretty">Who did what in your organization, and when.</p>
+          </div>
+        </div>
 
         <div className="flex items-center gap-2">
           <Button
