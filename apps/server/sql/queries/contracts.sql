@@ -26,8 +26,8 @@ LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
 DELETE FROM contracts WHERE id = $1 AND org_id = $2;
 
 -- name: InsertContractVersion :exec
-INSERT INTO contract_versions (contract_id, version, content_hash, author_id, lines_added, lines_removed, changed_fields)
-VALUES ($1, $2, $3, $4, $5, $6, $7);
+INSERT INTO contract_versions (contract_id, version, content_hash, author_id, co_author_ids, lines_added, lines_removed, changed_fields)
+VALUES ($1, $2, $3, $4, sqlc.arg(co_author_ids)::uuid[], $5, $6, $7);
 
 -- name: GetContractStats :one
 SELECT

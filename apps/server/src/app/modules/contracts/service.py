@@ -139,7 +139,7 @@ class ContractService:
         await self.repo.add_version(
             InsertContractVersionParams(
                 contract_id=row.id, version=1, content_hash=content_hash(content), author_id=user.id,
-                lines_added=len(content.splitlines()), lines_removed=0, changed_fields=["content"],
+                co_author_ids=[], lines_added=len(content.splitlines()), lines_removed=0, changed_fields=["content"],
             )
         )
         await log_activity(
@@ -222,14 +222,16 @@ class ContractService:
         if await active_job_for(contract_id):
             raise AppError(409, "This contract is being processed. Wait for it to finish, then save again.")
 
-    async def _record_version(self, user: OrgUser, old: models.Contract, new: models.Contract, fields: list[str]) -> None:
+    async def _record_version(self, user: OrgUser, old: models.Contract, new: models.Contract, fields: list[str],
+                              co_author_ids: list[UUID] | None = None) -> tuple[int, int]:
         added, removed = line_diff(old.content, new.content)
         await self.repo.add_version(
             InsertContractVersionParams(
                 contract_id=new.id, version=new.version, content_hash=content_hash(new.content), author_id=user.id,
-                lines_added=added, lines_removed=removed, changed_fields=fields,
+                co_author_ids=co_author_ids or [], lines_added=added, lines_removed=removed, changed_fields=fields,
             )
         )
+        return added, removed
 
     async def _log(self, user: OrgUser, action: str, contract_id: UUID, metadata: dict[str, Any]) -> None:
         await log_activity(
@@ -372,6 +374,7 @@ class ContractService:
             VersionOut(
                 id=str(v.id), version=v.version, content_hash=v.content_hash,
                 author_id=str(v.author_id) if v.author_id else None,
+                co_author_ids=[str(u) for u in v.co_author_ids],
                 diff_summary=DiffSummary(
                     lines_added=v.lines_added, lines_removed=v.lines_removed, changed=bool(v.changed_fields)
                 ),

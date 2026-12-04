@@ -32,6 +32,8 @@ CREATE TABLE contract_versions (
     version        INT NOT NULL,
     content_hash   TEXT NOT NULL,
     author_id      UUID REFERENCES users(id) ON DELETE SET NULL,
+    -- Others who edited this version with the author, live in the same section (FR-COL-02).
+    co_author_ids  UUID[] NOT NULL DEFAULT '{}',
     lines_added    INT NOT NULL DEFAULT 0,
     lines_removed  INT NOT NULL DEFAULT 0,
     changed_fields TEXT[] NOT NULL DEFAULT '{}',
