@@ -82,10 +82,12 @@ class ContractRepository:
             clauses=json.dumps(clauses), extraction=json.dumps(extraction),
         ))
 
-    async def save_compliance(self, contract_id: UUID, result: dict[str, Any], compliance: dict) -> None:
+    async def save_compliance(self, contract_id: UUID, result: dict[str, Any], compliance: dict,
+                              cache: dict[str, Any] | None = None) -> None:
         await self.q.save_compliance(
             SaveComplianceParams(
                 id=contract_id,
+                analysis_cache=json.dumps(cache, ensure_ascii=False) if cache is not None else None,
                 findings=json.dumps(result["findings"]),
                 metrics=json.dumps(result["metrics"]),
                 compliance_score=result["compliance_score"],

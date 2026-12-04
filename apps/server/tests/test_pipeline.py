@@ -115,7 +115,7 @@ def test_llm_failure_marks_processing_failed_and_retry_recovers(client, monkeypa
     signup(client)
     c = create_contract(client)
 
-    async def broken(messages, schema):
+    async def broken(messages, schema, **kwargs):
         raise LLMError("The AI service is unreachable (ConnectError)")
 
     monkeypatch.setattr(pipeline, "chat_json", broken)
@@ -125,7 +125,7 @@ def test_llm_failure_marks_processing_failed_and_retry_recovers(client, monkeypa
     assert row["status"] == "processing_failed"
     assert row["extraction"] == {**row["extraction"], "status": "failed", "error": job["error"]}
 
-    async def ok(messages, schema):
+    async def ok(messages, schema, **kwargs):
         return schema.model_validate(CLAUSES)
 
     monkeypatch.setattr(pipeline, "chat_json", ok)
@@ -139,7 +139,7 @@ def test_one_job_per_contract(client, monkeypatch):
     signup(client)
     c = create_contract(client)
 
-    async def slow(messages, schema):
+    async def slow(messages, schema, **kwargs):
         import asyncio
         await asyncio.sleep(0.5)
         return schema.model_validate(CLAUSES)
