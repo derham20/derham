@@ -19,6 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { Button } from "@/components/ui/button";
 import { buildPdfFromImageGroups } from "@/lib/build-pdf-from-images";
+import { takePendingUpload } from "@/stores/pending-upload";
 import { ScanPageCard, type PageGroup, type ScanPage } from "./scan-page-card";
 
 type Orientation = "landscape" | "portrait";
@@ -62,14 +63,9 @@ const collisionDetection: CollisionDetection = (args) => {
 interface ScanDocumentPagesProps {
   /** Called once the user confirms their pages; receives one combined multi-page PDF. */
   onReady: (pdfFile: File) => void;
-  /** Open the camera capture input as soon as this mounts (e.g. arrived via a "Scan Document" shortcut). */
-  autoOpenCamera?: boolean;
 }
 
-export default function ScanDocumentPages({
-  onReady,
-  autoOpenCamera = false,
-}: ScanDocumentPagesProps) {
+export default function ScanDocumentPages({ onReady }: ScanDocumentPagesProps) {
   const [groups, setGroups] = useState<PageGroup[]>([]);
   const [isBuilding, setIsBuilding] = useState(false);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -81,10 +77,8 @@ export default function ScanDocumentPages({
   );
 
   useEffect(() => {
-    if (autoOpenCamera) {
-      cameraInputRef.current?.click();
-    }
-    // Only ever auto-open once, right after arriving via the scan shortcut.
+    // Pages already picked via the dashboard's "Scan Document" shortcut.
+    addFiles(takePendingUpload("scan"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -98,7 +92,7 @@ export default function ScanDocumentPages({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const addFiles = (files: FileList | null) => {
+  const addFiles = (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
 
     const newImages: ScanPage[] = Array.from(files).map((file) => ({
