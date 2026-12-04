@@ -3,11 +3,43 @@
 #   sqlc v1.31.1
 import dataclasses
 import datetime
+from typing import Any, Optional
+import uuid
+
+
+@dataclasses.dataclass()
+class ActivityLog:
+    id: int
+    org_id: uuid.UUID
+    actor_id: Optional[uuid.UUID]
+    action_type: str
+    target_type: str
+    target_id: str
+    metadata: Any
+    created_at: datetime.datetime
+    prev_hash: str
+    hash: str
+
+
+@dataclasses.dataclass()
+class Membership:
+    user_id: uuid.UUID
+    org_id: uuid.UUID
+    role: str
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class Organization:
+    id: uuid.UUID
+    name: str
+    created_at: datetime.datetime
 
 
 @dataclasses.dataclass()
 class User:
-    id: int
+    id: uuid.UUID
     email: str
-    name: str
+    password_hash: str
+    full_name: str
     created_at: datetime.datetime
