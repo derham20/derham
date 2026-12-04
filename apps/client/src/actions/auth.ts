@@ -1,4 +1,4 @@
-import { mock, mockUser } from "./mock-data";
+import { api } from "./api";
 
 export interface User {
   id: string;
@@ -22,25 +22,28 @@ export interface LoginPayload {
 }
 
 export function register(payload: RegisterPayload): Promise<User> {
-  mockUser.email = payload.email;
-  mockUser.full_name = payload.full_name;
-  return mock(mockUser);
+  return api.post<User>("/auth/register", payload);
 }
 
 export function login(payload: LoginPayload): Promise<User> {
-  mockUser.email = payload.email;
-  return mock(mockUser);
+  return api.post<User>("/auth/login", payload);
 }
 
 export function logout(): Promise<{ status: string }> {
-  return mock({ status: "ok" });
+  return api.post<{ status: string }>("/auth/logout");
 }
 
 export function me(): Promise<User> {
-  return mock(mockUser);
+  return api.get<User>("/auth/me");
 }
 
 export function updateProfile(fullName: string): Promise<User> {
-  mockUser.full_name = fullName;
-  return mock(mockUser);
+  return api.patch<User>("/auth/me", { full_name: fullName });
+}
+
+export function changePassword(currentPassword: string, newPassword: string): Promise<{ status: string }> {
+  return api.post<{ status: string }>("/auth/change-password", {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
 }
