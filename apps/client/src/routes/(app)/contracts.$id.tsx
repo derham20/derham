@@ -42,6 +42,7 @@ import {
 import { useAiActionsDisabled } from "@/actions/hooks/use-health";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 export const Route = createFileRoute("/(app)/contracts/$id")({
   component: RouteComponent,
@@ -379,11 +380,17 @@ function RouteComponent() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <CircleNotchIcon className="size-8 animate-spin mx-auto mb-4 text-primary" />
-          <p className="text-muted-foreground">Loading contract...</p>
+      <div role="status" aria-busy="true" aria-label="Loading contract" className="space-y-4">
+        <div className="flex gap-2 border-b pb-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} shape="text" className="h-5 w-24" />
+          ))}
         </div>
+        <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+          <Skeleton className="h-72 rounded-2xl" />
+          <Skeleton className="h-72 rounded-2xl" />
+        </div>
+        <Skeleton className="h-48 rounded-2xl" />
       </div>
     );
   }

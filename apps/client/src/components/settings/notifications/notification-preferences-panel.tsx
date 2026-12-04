@@ -4,6 +4,7 @@ import {
   notificationsActions,
   type NotificationPreferences,
 } from "@/actions/notifications";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ITEMS: { key: keyof NotificationPreferences; title: string; description: string }[] = [
   {
@@ -51,7 +52,7 @@ export function NotificationPreferencesPanel() {
         <h3 className="text-lg font-semibold">Notifications</h3>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading preferences...</p>}
+      {isLoading && <ListSkeleton label="Loading notification preferences" rows={4} />}
 
       <div className="space-y-4">
         {prefs &&

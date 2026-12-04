@@ -15,6 +15,7 @@ import {
   TableCell,
 } from "@/components/base/table/table";
 import { Pagination } from "@/components/base/pagination/pagination";
+import { TableSkeleton } from "@/components/base/skeleton/presets";
 import { useContractVersions } from "@/actions/hooks/use-contracts";
 import type { ContractVersionEntry } from "@/actions/contracts";
 
@@ -55,9 +56,9 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
   // parent's scrollIntoView finds its anchor. Render-time, no effect.
   const [page, setPage] = useState(1);
   const [jumpedTo, setJumpedTo] = useState<number | null>(null);
-  if ((highlightedVersion ?? null) !== jumpedTo) {
+  if (versions && (highlightedVersion ?? null) !== jumpedTo) {
     setJumpedTo(highlightedVersion ?? null);
-    const i = versions?.findIndex((v) => v.version === highlightedVersion) ?? -1;
+    const i = versions.findIndex((v) => v.version === highlightedVersion);
     if (i >= 0) setPage(Math.floor(i / PAGE_SIZE) + 1);
   }
   const totalPages = Math.max(1, Math.ceil((versions?.length ?? 0) / PAGE_SIZE));
@@ -70,13 +71,7 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
         Versions
       </h3>
 
-      {isLoading && (
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-12 bg-muted rounded-lg animate-pulse" />
-          ))}
-        </div>
-      )}
+      {isLoading && <TableSkeleton label="Loading version history" rows={3} columns={6} />}
 
       {!isLoading && error && (
         <div className="text-center py-8">

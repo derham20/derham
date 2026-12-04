@@ -16,6 +16,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { AuthField } from "@/components/auth/auth-layout";
 import { organizationsActions, type OrgRole } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ROLE_LABELS: Record<OrgRole, string> = {
   admin: "Admin",
@@ -209,9 +210,7 @@ export function TeamTab() {
         </div>
 
         <div className="space-y-3">
-          {membersLoading && (
-            <p className="text-sm text-muted-foreground">Loading members...</p>
-          )}
+          {membersLoading && <ListSkeleton label="Loading team members" rows={3} />}
 
           {members?.map((member) => (
             <div

@@ -8,6 +8,7 @@ import { useOrgSettings } from "@/actions/hooks/use-settings";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { PolicyStatus } from "@/actions/policies";
 import { extractErrorMessage } from "@/actions/api";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 interface PolicySelectorProps {
   onContinue: (policyIds: string[]) => void;
@@ -59,9 +60,7 @@ export default function PolicySelector({ onContinue }: PolicySelectorProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-      </div>
+      <ListSkeleton label="Loading policies" rows={3} />
     );
   }
 

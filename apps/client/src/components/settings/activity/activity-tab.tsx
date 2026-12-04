@@ -18,6 +18,7 @@ import { activityActions, type ActivityFilters } from "@/actions/activity";
 import { extractErrorMessage } from "@/actions/api";
 import { organizationsActions } from "@/actions/organizations";
 import { useOrgSettings } from "@/actions/hooks/use-settings";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ACTION_LABELS: Record<string, string> = {
   "contract.created": "created a contract",
@@ -240,7 +241,7 @@ export function ActivityTab() {
         </div>
       )}
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading activity...</p>}
+      {isLoading && <ListSkeleton label="Loading activity" rows={5} />}
 
       {!isLoading && feed?.items.length === 0 && (
         <p className="text-sm text-muted-foreground">No matching activity.</p>

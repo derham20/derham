@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { commentsActions } from "@/actions/comments";
 import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 interface CommentsPanelProps {
   contractId: string;
@@ -78,9 +79,7 @@ export function CommentsPanel({ contractId }: CommentsPanelProps) {
         </Button>
       </form>
 
-      {isLoading && (
-        <p className="text-sm text-muted-foreground">Loading comments...</p>
-      )}
+      {isLoading && <ListSkeleton label="Loading comments" rows={3} avatar />}
 
       {!isLoading && comments?.length === 0 && (
         <p className="text-sm text-muted-foreground">

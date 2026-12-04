@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { ClipboardTextIcon, CircleNotchIcon, PaletteIcon } from "@phosphor-icons/react";
+import { ClipboardTextIcon, PaletteIcon } from "@phosphor-icons/react";
 import { SecuritySettings } from "@/components/settings/account/security-settings";
 import { TwoFactorAuth } from "@/components/settings/account/two-factor-auth";
 import { TeamTab } from "@/components/settings/team/team-tab";
@@ -24,6 +24,7 @@ import { usePolicies } from "@/actions/hooks/use-policies";
 import { PolicyStatus } from "@/actions/policies";
 import { organizationsActions } from "@/actions/organizations";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { FormSkeleton } from "@/components/base/skeleton/presets";
 
 export const Route = createFileRoute("/(app)/settings")({
   component: RouteComponent,
@@ -110,9 +111,7 @@ function RouteComponent() {
                 <h3 className="text-lg font-semibold">Appearance & Display</h3>
               </div>
               {userSettingsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-                </div>
+                <FormSkeleton label="Loading preferences" fields={2} />
               ) : (
                 <div className="space-y-6">
                   <div>
@@ -172,9 +171,7 @@ function RouteComponent() {
                 )}
               </div>
               {orgSettingsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-                </div>
+                <FormSkeleton label="Loading contract defaults" fields={2} />
               ) : (
                 <div className="space-y-6">
                   <div>

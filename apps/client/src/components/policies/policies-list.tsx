@@ -1,5 +1,4 @@
 import { Accordion } from "@/components/ui/accordion";
-import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import {
   usePolicies,
@@ -15,6 +14,7 @@ import { PolicyItem } from "./policy-item";
 import { motion } from "motion/react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectItem } from "@/components/base/select/select";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ANY_VALUE = "__any__";
 
@@ -124,9 +124,7 @@ export function PoliciesList({ onEdit }: { onEdit: (policyId: string) => void })
         </div>
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           {isLoading && (
-            <div className="flex items-center justify-center py-12">
-              <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-            </div>
+            <ListSkeleton label="Loading policies" rows={5} />
           )}
 
           {error && (

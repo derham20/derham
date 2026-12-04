@@ -17,6 +17,7 @@ import { approvalsActions } from "@/actions/approvals";
 import { organizationsActions } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-500/10 text-amber-700",
@@ -115,7 +116,9 @@ export function ApprovalPanel({ contractId }: ApprovalPanelProps) {
     onError: (err) => toast.error(extractErrorMessage(err)),
   });
 
-  if (isLoading) return null;
+  if (isLoading) {
+    return <Skeleton className="h-28 rounded-xl" />;
+  }
 
   const isReviewer = approval && currentUser?.id === approval.reviewer_id;
   const canDecide = isReviewer && approval.status === "pending";
