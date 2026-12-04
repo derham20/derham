@@ -11,7 +11,7 @@ from app.api.dependencies import OrgUser
 from app.core.errors import AppError
 from app.generated.db import models
 from app.core.llm import LLMError, chat_json
-from app.core.storage import delete_file, put_file
+from app.core.storage import delete_file, get_file, put_file
 from app.generated.db.contracts import (
     CreateContractParams,
     InsertContractFileParams,
@@ -430,6 +430,14 @@ class ContractService:
             )
             for v in await self.repo.versions(contract_id, limit, skip)
         ]
+
+    async def original_file(self, user: OrgUser, contract_id: UUID) -> tuple[bytes, str, str]:
+        """The uploaded original as stored (#27): its bytes, content type and file name."""
+        await self.get_row(user, contract_id)  # 404 unless it's in the user's organisation
+        file = await self.repo.get_file(contract_id)
+        if file is None:  # written in the app
+            raise AppError(404, "This contract has no original file")
+        return await get_file(file.storage_key), file.content_type, file.file_name
 
     async def export_pdf(self, user: OrgUser, contract_id: UUID) -> tuple[str, bytes]:
         from app.modules.contracts.pdf import render_pdf

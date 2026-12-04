@@ -149,6 +149,17 @@ async def list_versions(
     return await service.versions(user, contract_id, skip, limit)
 
 
+@router.get("/contract/{contract_id}/file")
+async def original_file(contract_id: UUID, user: Member, service: Service) -> Response:
+    """The uploaded original (PDF, scan, photo, DOCX) as stored. Its Content-Type picks the viewer: the contract's
+    name may have no extension."""
+    data, content_type, file_name = await service.original_file(user, contract_id)
+    return Response(
+        data, media_type=content_type,
+        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(file_name)}"},
+    )
+
+
 @router.get("/contract/{contract_id}/export.pdf")
 async def export_pdf(contract_id: UUID, user: Member, service: Service) -> Response:
     name, data = await service.export_pdf(user, contract_id)
