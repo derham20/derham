@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -10,6 +11,10 @@ from app.core.errors import install_error_handlers
 from app.core.redis import redis
 from app.modules.collab.rooms import rooms
 from app.modules.notifications.hub import hub
+
+# The app's own info lines (AI call times, cache skips…) next to uvicorn's; httpx's per-request lines stay out.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
