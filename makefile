@@ -3,9 +3,11 @@
 FILE ?= derham-data.tar
 DEPLOY ?= deploy@169.58.210.89
 
-up: ## Build and start everything (client, server, postgres, redis)
+up: ## Build and start everything (client, server, postgres, redis), with the database brought up to date
 	@test -f .env || cp .env.example .env
 	docker compose up --build -d
+	@# New code can need new columns: an existing database gets every migration (each is safe to re-run).
+	@$(MAKE) --no-print-directory migrate
 	@echo ""
 	@echo "  App:  http://localhost:3001"
 	@echo "  API:  http://localhost:8000/docs"
