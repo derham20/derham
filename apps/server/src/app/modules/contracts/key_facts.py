@@ -172,7 +172,7 @@ async def read(content: str, numbered: str, document_type: str, clauses: list[di
                                                      for f in fields)
                                          + "\n\n" + scope}],
             Facts,
-            cached=True,  # the same text read again (a re-run) gives the same facts, from Redis
+            cached=True, light=True,  # mechanical; a re-run of the same text gives the same facts, from Redis
             **({"model": settings.llm_fast_model} if settings.llm_fast_model else {}),
         )
     except LLMError as exc:

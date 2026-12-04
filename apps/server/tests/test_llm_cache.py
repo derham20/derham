@@ -12,7 +12,7 @@ class Answer(BaseModel):
 def test_the_same_question_is_answered_from_the_cache(client, monkeypatch):
     asked: list[str] = []
 
-    async def model(messages, schema, *, model=None):
+    async def model(messages, schema, *, model=None, effort=None):
         asked.append(messages[-1]["content"])
         return schema(status=f"answer {len(asked)}")
 
@@ -30,7 +30,7 @@ def test_the_same_question_is_answered_from_the_cache(client, monkeypatch):
 
 
 def test_a_cache_that_is_down_is_skipped(client, monkeypatch):
-    async def model(messages, schema, *, model=None):
+    async def model(messages, schema, *, model=None, effort=None):
         return schema(status="from the model")
 
     class Down:
@@ -45,3 +45,21 @@ def test_a_cache_that_is_down_is_skipped(client, monkeypatch):
     result = client.portal.call(lambda: llm.chat_json([{"role": "user", "content": "x"}], Answer, cached=True))
     assert result.status == "from the model"
 
+
+def test_an_overthought_check_is_asked_again_with_light_reasoning(monkeypatch):
+    import asyncio
+
+    from app.modules.contracts import compliance
+
+    calls: list[bool] = []
+
+    async def model(messages, schema, *, model=None, cached=False, light=False):
+        calls.append(light)
+        if not light:
+            raise llm.OverthoughtError("thought too long")
+        return schema(status="answered")
+
+    monkeypatch.setattr(compliance, "chat_json", model)
+    result = asyncio.run(compliance._ask([{"role": "user", "content": "x"}], Answer, "this clause", fast=False))
+    assert result is not None and result.status == "answered"
+    assert calls == [False, True]  # full reasoning first, then light

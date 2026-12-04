@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import time
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -22,14 +23,22 @@ class LLMError(Exception):
     """The model was unreachable or returned something unusable. Message is safe to show users."""
 
 
+class OverthoughtError(LLMError):
+    """A reasoning model spent its whole answer thinking and wrote nothing: asking again with less thinking works."""
+
+
 async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeout: float = 240,
-               model: str | None = None) -> str:
+               model: str | None = None, effort: str | None = None) -> str:
+    """One completion. `effort`: how hard a reasoning model thinks ("low" for mechanical work), when supported."""
     if not (settings.llm_base_url and settings.llm_api_key and settings.llm_model):
         raise LLMError("No LLM is configured (set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env)")
     body: dict[str, Any] = {"model": model or settings.llm_model, "messages": messages, "temperature": 0.1,
                             "max_tokens": settings.llm_max_tokens}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
+    if effort:
+        body["reasoning_effort"] = effort
+    started = time.monotonic()
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             res = await client.post(
@@ -46,26 +55,40 @@ async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeo
             detail = res.text[:200]
         raise LLMError(f"The AI service returned {res.status_code}: {detail}")
     try:
-        return res.json()["choices"][0]["message"]["content"] or ""
+        data = res.json()
+        choice = data["choices"][0]
+        content = choice["message"]["content"] or ""
     except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise LLMError("The AI service returned an unexpected response") from exc
+    usage = data.get("usage") or {}
+    log.info("llm: %s effort=%s %.1fs in=%s out=%s reasoning=%s stop=%s", body["model"], effort or "default",
+             time.monotonic() - started, usage.get("prompt_tokens"), usage.get("completion_tokens"),
+             (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"), choice.get("finish_reason"))
+    if not content and choice.get("finish_reason") == "length":
+        raise OverthoughtError("The AI used its whole answer on reasoning and returned nothing")
+    return content
 
 
-def cache_key(messages: list[dict[str, Any]], schema: type[BaseModel], model: str | None) -> str:
-    """The same question (model, answer shape, every message) gets the same key."""
-    raw = json.dumps({"model": model or settings.llm_model, "schema": schema.__name__, "messages": messages},
+def cache_key(messages: list[dict[str, Any]], schema: type[BaseModel], model: str | None,
+              effort: str | None = None) -> str:
+    """The same question (model, effort, answer shape, every message) gets the same key."""
+    raw = json.dumps({"model": model or settings.llm_model, "effort": effort or "", "schema": schema.__name__,
+                      "messages": messages},
                      sort_keys=True, ensure_ascii=False)
     return CACHE_PREFIX + hashlib.sha256(raw.encode()).hexdigest()
 
 
 async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None,
-                                  cached: bool = False) -> T:
+                                  cached: bool = False, light: bool = False) -> T:
     """Ask for JSON and validate it. One retry with the validation error fed back.
 
     `cached`: an identical question asked before (same model, shape and messages) is answered from Redis, for a
     week, without calling the model: re-checking unchanged text costs nothing and gives the same answer. A cache
-    that's down or holds something unreadable is simply skipped."""
-    key = cache_key(messages, schema, model) if cached else None
+    that's down or holds something unreadable is simply skipped.
+
+    `light`: mechanical work (splitting, routing, finding facts): the model thinks little (LLM_LIGHT_EFFORT)."""
+    effort = settings.llm_light_effort if light else None
+    key = cache_key(messages, schema, model, effort) if cached else None
     if key:
         try:
             hit = await redis.get(key)
@@ -73,7 +96,7 @@ async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T
                 return schema.model_validate_json(hit)
         except Exception as exc:  # Redis down, or an answer from an older shape: ask the model
             log.info("llm cache: skipped (%s)", type(exc).__name__)
-    result = await _chat_json(messages, schema, model=model)
+    result = await _chat_json(messages, schema, model=model, effort=effort)
     if key:
         try:
             await redis.set(key, result.model_dump_json(), ex=CACHE_TTL)
@@ -82,10 +105,11 @@ async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T
     return result
 
 
-async def _chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None) -> T:
+async def _chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None,
+                                   effort: str | None = None) -> T:
     # JSON mode needs the word "JSON" in the prompt on some providers (Qwen answers 400 otherwise).
     messages = [*messages, {"role": "system", "content": "Reply with JSON only."}]
-    reply = await chat(messages, json_mode=True, model=model)
+    reply = await chat(messages, json_mode=True, model=model, effort=effort)
     for attempt in range(2):
         try:
             return schema.model_validate(json.loads(reply))
@@ -97,7 +121,7 @@ async def _chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[
             reply = await chat(
                 [*messages, {"role": "assistant", "content": reply},
                  {"role": "user", "content": f"That JSON was invalid: {str(exc)[:500]}. Reply with corrected JSON only."}],
-                json_mode=True, model=model,
+                json_mode=True, model=model, effort=effort,
             )
     raise AssertionError("unreachable")
 

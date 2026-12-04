@@ -26,12 +26,12 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, BeforeValidator, Field
 
 from app.core.config import settings
-from app.core.llm import LLMError, chat_json
+from app.core.llm import LLMError, OverthoughtError, chat_json
 from app.modules.contracts.doctypes import Feature, LegalType, PartyKind
 
 log = logging.getLogger(__name__)
 
-CONCURRENCY = 4  # calls at once
+CONCURRENCY = 8  # calls at once
 ROUTING_BATCH = 6  # clauses per routing call: small calls answer fast, and in parallel
 SEVERITY_WEIGHT = {"blocking": 5, "major": 3, "minor": 1, "info": 0}
 FINDING_SEVERITY = {"blocking": "critical", "major": "high", "minor": "medium", "info": "low"}
@@ -334,17 +334,27 @@ def _context(document_type: str, profile: Profile) -> dict[str, Any]:
     return {"document_type": document_type, "profile": profile.model_dump()}
 
 
-async def _ask[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], what: str, fast: bool = True) -> T | None:
+async def _ask[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], what: str, fast: bool = True,
+                             light: bool = False) -> T | None:
     """One call, tried twice (a slow or dropped answer happens); None if both fail: the check carries on without it.
-    `fast`: the many small calls go to the faster model when one is set (LLM_FAST_MODEL)."""
+    `fast`: the many small calls go to the faster model when one is set (LLM_FAST_MODEL).
+    A model that reasoned itself out of an answer is asked again thinking little: an answer in seconds rather than
+    another long silence (and a clause left unchecked)."""
+    last: LLMError | None = None
     for attempt in range(2):
         try:
             # Cached: the same clause, rules and context are answered from Redis (another contract, a re-run).
             if fast and settings.llm_fast_model:
-                return await chat_json(messages, schema, model=settings.llm_fast_model, cached=True)
-            return await chat_json(messages, schema, cached=True)
+                return await chat_json(messages, schema, model=settings.llm_fast_model, cached=True, light=light)
+            return await chat_json(messages, schema, cached=True, light=light)
+        except OverthoughtError as exc:
+            log.warning("compliance: %s overthought (attempt %d): retrying with light reasoning", what, attempt + 1)
+            light = True
+            last = exc
         except LLMError as exc:
             log.warning("compliance: %s failed (attempt %d): %s", what, attempt + 1, exc)
+            last = exc
+    log.warning("compliance: %s gave up: %s", what, last)
     return None
 
 
@@ -464,7 +474,7 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
                      **({"task": "Only the rules that concern the document as a whole: leave clauses empty."} if first
                         else {"note": "Leave document_rule_ids empty: another call decides them."}),
                  }, ensure_ascii=False)}],
-                Routing, "routing",
+                Routing, "routing", light=True,  # which rules concern which clause: no deep reasoning needed
             )
 
     batches = [to_check[i:i + ROUTING_BATCH] for i in range(0, len(to_check), ROUTING_BATCH)]
