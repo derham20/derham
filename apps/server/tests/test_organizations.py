@@ -1,3 +1,6 @@
+import pytest
+
+
 def register(client, email, name="User"):
     res = client.post("/auth/register", json={"email": email, "password": "password123", "full_name": name})
     assert res.status_code == 201, res.text
@@ -60,3 +63,56 @@ def test_only_admins_invite(client):
 def test_orgless_user_cannot_invite(client):
     register(client, "solo@acme.dz")
     assert client.post("/organizations/invites", json={"emails": ["x@acme.dz"]}).status_code == 403
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    from app.modules.organizations import emails
+
+    sent: list[dict] = []
+
+    async def fake_send(to, subject, text, html=None):
+        sent.append({"to": to, "subject": subject, "text": text, "html": html})
+        return True
+
+    monkeypatch.setattr(emails, "send_mail", fake_send)
+    return sent
+
+
+def test_invites_email_the_people_invited_or_added(client, outbox, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "app_url", "https://app.derham.dz/")
+    register(client, "solo@acme.dz")
+    client.post("/auth/logout")
+    register(client, "admin@acme.dz", "Amina Bensalem")
+    client.post("/organizations", json={"name": "Acme <SARL>"})
+    client.post("/organizations/invites", json={"emails": ["old@acme.dz"]})
+    outbox.clear()
+
+    res = client.post("/organizations/invites", json={
+        "emails": ["new@acme.dz", "solo@acme.dz", "old@acme.dz", "admin@acme.dz"], "role": "viewer"})
+    assert [r["status"] for r in res.json()["results"]] == ["invited", "added", "already_invited", "already_member"]
+    assert [m["to"] for m in outbox] == ["new@acme.dz", "solo@acme.dz"]  # nothing new for the other two
+
+    invited, added = outbox
+    assert invited["subject"] == "Amina Bensalem invited you to Acme <SARL> on Derham"
+    assert "join Acme <SARL> on Derham as a viewer" in invited["text"]
+    assert "Amina Bensalem (admin@acme.dz)" in invited["text"] and "(new@acme.dz)" in invited["text"] and "https://app.derham.dz/register" in invited["text"]
+    assert "Acme &lt;SARL&gt;" in invited["html"] and "Acme <SARL>" not in invited["html"]
+    assert added["subject"] == "Amina Bensalem added you to Acme <SARL> on Derham"
+    assert "https://app.derham.dz/login" in added["text"]
+
+
+def test_a_mail_failure_never_fails_the_invite(client, monkeypatch):
+    from app.core.mail import MailError
+    from app.modules.organizations import emails
+
+    async def down(*args, **kwargs):
+        raise MailError("Couldn't send the email (ConnectionRefusedError)")
+
+    monkeypatch.setattr(emails, "send_mail", down)
+    register(client, "admin@acme.dz")
+    client.post("/organizations", json={"name": "Acme"})
+    res = client.post("/organizations/invites", json={"emails": ["new@acme.dz"]})
+    assert res.status_code == 200 and res.json()["results"][0]["status"] == "invited"

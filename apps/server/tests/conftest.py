@@ -22,6 +22,7 @@ TEST_DB = "derham_test"
 os.environ["DATABASE_URL"] = f"postgresql+asyncpg://derham:derham@localhost:{PG_PORT}/{TEST_DB}"
 os.environ["REDIS_URL"] = "redis://localhost:6379/15"
 os.environ["S3_BUCKET"] = "derham-test"
+os.environ["SMTP_HOST"] = ""  # mail off: tests never send real email, whatever .env says
 
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "sql" / "schema"
 

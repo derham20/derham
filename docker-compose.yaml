@@ -47,6 +47,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://derham:derham@postgres:5432/derham
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT_URL: http://rustfs:9000
+      APP_URL: ${APP_URL:-http://localhost:3001}  # links in emails point at the app container
     ports: ["8000:8000"]
     depends_on:
       postgres: { condition: service_healthy }
