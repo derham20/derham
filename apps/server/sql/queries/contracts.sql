@@ -1,0 +1,42 @@
+-- name: CreateContract :one
+INSERT INTO contracts (org_id, created_by, file_name, category, content, extraction, compliance)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING *;
+
+-- name: GetContract :one
+SELECT * FROM contracts WHERE id = $1 AND org_id = $2;
+
+-- name: ListContracts :many
+SELECT * FROM contracts
+WHERE org_id = sqlc.arg(org_id)
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)
+ORDER BY
+  CASE WHEN sqlc.arg(sort)::text = 'created_at_asc'    THEN created_at END ASC,
+  CASE WHEN sqlc.arg(sort)::text = 'created_at_desc'   THEN created_at END DESC,
+  CASE WHEN sqlc.arg(sort)::text = 'last_updated_asc'  THEN last_updated END ASC,
+  CASE WHEN sqlc.arg(sort)::text = 'last_updated_desc' THEN last_updated END DESC,
+  CASE WHEN sqlc.arg(sort)::text = 'file_name_asc'     THEN file_name END ASC,
+  CASE WHEN sqlc.arg(sort)::text = 'file_name_desc'    THEN file_name END DESC,
+  CASE WHEN sqlc.arg(sort)::text = 'status_asc'        THEN status END ASC,
+  CASE WHEN sqlc.arg(sort)::text = 'status_desc'       THEN status END DESC,
+  id
+LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
+
+-- name: DeleteContract :execrows
+DELETE FROM contracts WHERE id = $1 AND org_id = $2;
+
+-- name: InsertContractVersion :exec
+INSERT INTO contract_versions (contract_id, version, content_hash, author_id, lines_added, lines_removed, changed_fields)
+VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: GetContractStats :one
+SELECT
+  count(*)::int AS total,
+  count(*) FILTER (WHERE status IN ('draft', 'under_review'))::int AS pending,
+  count(*) FILTER (WHERE status IN ('approved', 'signed'))::int AS completed,
+  count(*) FILTER (WHERE status = 'rejected')::int AS discarded,
+  -- FR-PIPE-08: treated means both stages are done, never inferred from empty fields.
+  count(*) FILTER (WHERE NOT (extraction->>'status' = 'done' AND compliance->>'status' = 'done'))::int AS untreated,
+  count(*) FILTER (WHERE created_by = sqlc.arg(user_id))::int AS mine
+FROM contracts
+WHERE org_id = sqlc.arg(org_id);

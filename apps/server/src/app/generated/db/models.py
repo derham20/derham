@@ -3,7 +3,7 @@
 #   sqlc v1.31.1
 import dataclasses
 import datetime
-from typing import Any, Optional
+from typing import Any, List, Optional
 import uuid
 
 
@@ -19,6 +19,43 @@ class ActivityLog:
     created_at: datetime.datetime
     prev_hash: str
     hash: str
+
+
+@dataclasses.dataclass()
+class Contract:
+    id: uuid.UUID
+    org_id: uuid.UUID
+    created_by: Optional[uuid.UUID]
+    file_name: str
+    category: Optional[str]
+    content: str
+    status: str
+    version: int
+    clauses: Any
+    findings: Any
+    metrics: Optional[Any]
+    compliance_score: Optional[float]
+    executive_summary: Optional[str]
+    recommendation: Optional[str]
+    extraction: Any
+    compliance: Any
+    signature: Optional[Any]
+    created_at: datetime.datetime
+    uploaded_at: datetime.datetime
+    last_updated: datetime.datetime
+
+
+@dataclasses.dataclass()
+class ContractVersion:
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    version: int
+    content_hash: str
+    author_id: Optional[uuid.UUID]
+    lines_added: int
+    lines_removed: int
+    changed_fields: List[str]
+    created_at: datetime.datetime
 
 
 @dataclasses.dataclass()
