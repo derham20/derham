@@ -1,0 +1,167 @@
+# Derham — Product Requirements Document
+
+| | |
+|---|---|
+| **Product** | Derham — contract intelligence platform: upload, analyse, check against policy, review, approve and sign contracts |
+| **Document status** | Draft v2.0. Rewritten to match the frontend in `apps/client`, which is the source of truth |
+| **Date** | 4 December 2026 |
+| **Context** | Kodikos 3.0 hackathon, Open Founder Track (Wildcard). 36-hour sprint, main branch frozen Saturday 5 December 2026 at 08:00 |
+| **First market** | Algerian organisations: financial institutions, legal departments, corporate procurement and government entities |
+| **Contracts** | Algerian contracts: governed by Algerian law, amounts in Algerian dinars (DZD). Contract text may be English, French or Arabic |
+| **Product language** | English first. The interface, the AI output and this document are in English. Other UI languages come later |
+| **Build status** | The frontend is built and runs on an in-memory mock (`src/actions/mock-data.ts`). The backend (`apps/server`) is not built yet. This PRD is the contract the backend must satisfy |
+
+**Rule for this document.** When the PRD and the frontend disagree, the frontend wins and the PRD is updated. Requirement IDs (`FR-…`) are the ones already cited in frontend code comments.
+
+---
+
+## Problem Statement
+
+Algerian organisations still review contracts as files. A PDF or Word file, often a scanned paper copy, goes around by email. Legal, finance and procurement each read the whole thing to find the few clauses that concern them.
+
+| # | Pain | What happens today |
+|---|---|---|
+| 1 | **Hours lost to manual review** | Legal and ops teams spend days combing through PDFs to find a single clause. |
+| 2 | **Risky terms hide in plain sight** | Payment terms, liability caps, termination and data clauses that break internal rules are missed. |
+| 3 | **Compliance gaps surface too late** | Nobody checks the contract against the company's own policies and Algerian rules until after signature. |
+| 4 | **Scattered collaboration** | Comments, approvals and versions live in email threads. Nobody knows which version is current or who approved what. |
+| 5 | **No proof** | There is no reliable record of who changed, approved or signed what, and when. |
+
+---
+
+## Goals
+
+1. **Readable in minutes.** An uploaded or scanned contract is split into clauses with a summary, a compliance score and findings.
+2. **Checked against your policies.** Every contract is checked against the organisation's own policy library (Algerian rules first), and each finding names the clause and the policy behind it.
+3. **One workflow from draft to signature.** Draft → under review → approved → signed, with a named reviewer and a drawn signature.
+4. **Collaboration on the contract itself.** Comments per clause, live co-editing, notifications.
+5. **Tamper-evident history.** Every version and every action is recorded and can be verified and exported.
+6. **Truthful AI.** The UI only shows what the backend actually produced. A failure looks like a failure, with a retry.
+
+---
+
+## Users and roles
+
+Users sign up with email and password, create or join one **organisation**, and invite teammates by email.
+
+| Org role | Can do |
+|---|---|
+| **admin** | Everything, including approving a contract, managing members and invites, organisation settings, integrations, and purging the activity log |
+| **editor** | Upload, write, edit and analyse contracts, comment, submit for review, review when assigned, manage policies |
+| **viewer** | Read contracts, findings, comments and activity |
+
+Approval of a contract (`under_review → approved`) requires **admin** (`requiresAdmin` in `treatment-banner.tsx`). The assigned reviewer records their decision in the approval panel. The backend must enforce every permission. The UI hiding a button is not enough.
+
+---
+
+## Screens (what the frontend has)
+
+| Route | Screen | What it does |
+|---|---|---|
+| `/` | Landing | Hero, problem, features, how it works, use cases, tech stack, call to action |
+| `/register`, `/login` | Auth | Email + password. Cookie session |
+| `/onboarding` | Onboarding | Create the organisation, invite teammates (skipped when joining via an invite) |
+| `/dashboard` | Dashboard | Stats (total, pending, completed, discarded, untreated), quick actions (upload, scan, write from scratch), recent contracts |
+| `/contracts` | Contracts list | Filter by status, sort, search |
+| `/contracts/create` | New contract | Choose upload, scan or write |
+| `/contracts/create/upload` | Upload / scan | Drop a PDF, DOCX, TXT or image file, or photograph pages (assembled into a PDF in the browser). Shows the processing stepper |
+| `/contracts/create/write` | Write | Markdown editor with templates and AI clause suggestions |
+| `/contracts/:id` | Contract detail | Tabs: **Overview**, **Clauses**, **Comments**, **Activity**, **Versions**, **Edit**. Live processing screen while a job runs, and a "processing stopped" screen with retry |
+| `/policies` | Policies | Your policy library: create, edit, import from the shared pool, discover from the web, change status |
+| `/ai-chat` | AI chat | Streaming chat about your contracts, optionally scoped to one contract, with suggested questions |
+| `/settings` | Settings | Tabs: account (password, 2FA), notifications, preferences (language, timezone), contracts (default policy, approval workflow, retention), team, activity, integrations |
+| `/profile` | Profile | Name, stats |
+
+---
+
+## Functional requirements
+
+### Contracts and pipeline
+
+- **FR-CON-01** Create a contract by uploading a file (PDF, DOCX, TXT, JPG, PNG, WEBP, HEIC), by scanned pages, or by writing Markdown. Scanned and image files go through OCR. Arabic and French text must survive OCR.
+- **FR-CON-02** A contract has `file_name`, `category`, `content` (Markdown), `version`, `status`, `clauses`, `findings`, `metrics`, `compliance_score`, `executive_summary`, `recommendation`, and `signature` (see `ContractDocument` in `src/actions/contracts.ts`).
+- **FR-CON-03** Edits use optimistic concurrency. Every save sends `expected_version`. A stale save returns **409** with `extra_details.current_version`, `current_content`, `current_name` and `current_category`, and the UI opens the conflict-resolution panel.
+- **FR-PIPE-01** Processing has two stages run as background jobs: **extraction** (split into clauses, each with `clause_id`, `heading`, `text`, `level`, `type` and `confidence`) and **compliance check** (findings against the selected policies).
+- **FR-PIPE-02** Jobs report progress (`pending | running | completed | failed`, `progress` 0–100, `stage_message`) as a stream that the UI can resume after a reload.
+- **FR-PIPE-06** Each stage keeps its own state (`pending | running | done | failed | stale`) separate from the business status. Editing a clause marks compliance `stale`. `GET /contract/:id/treatment-status` returns both stages, `treated`, `next_action` and `active_job`.
+- **FR-PIPE-08** "Treated" means both stages are `done`. It is never inferred from empty fields.
+- **FR-PIPE-09** If a stage crashes (bad OCR, empty content, agent error), the contract goes to `processing_failed` with a retry. Nobody rejected it, so it is not shown as `rejected`.
+
+### Compliance findings
+
+- **FR-AI-01** A finding has a type (`policy_violation`, `missing_clause`, `weak_provision`, `legal_risk`, `financial_risk`, `red_flag`), a domain, a severity (`critical`→`info`), an impact, a confidence score, the affected clauses, the policy references, the remediation actions and the source agent.
+- **FR-AI-02** Metrics: overall score, completeness score, counts by severity, domains analysed, missing critical clauses. Plus an executive summary and a recommendation.
+- **FR-AI-07** "Regenerate clause" returns a proposed rewrite with its rationale and the findings it addresses. Nothing is saved until the user confirms.
+- **FR-AI-08** The UI only shows findings the backend produced for that clause. It never shows an invented score or a local mock as AI output.
+- **FR-AI-09** Clause suggestions in the writer stream a paragraph, then suggestions (title, action, tags, body, relevance score).
+- **FR-AI-10** AI chat streams over SSE (`token`, `tool_call`, `error`, `done`). Its engine has its own health check so chat can be disabled on its own.
+- **FR-AI-11** `GET /health/llm` reports provider, model, embedding model, and whether the LLM, the vector database (Qdrant) and the chat engine are reachable. The UI disables AI features that are down.
+
+### Policies
+
+- **FR-POL-01** A policy has a name, **country** (default `Algeria`), a type, a description, a version, a status (`draft | active | archived | deleted`) and clauses (title, text, optional `numeric_limits` such as `{ max_days: 60 }`, `mandatory`).
+- **FR-POL-02** Users have a personal library (`created_by`) and browse a shared pool filtered by country, type and text. Facets list the available countries and types.
+- **FR-POL-03** Importing a pool policy creates a draft copy that keeps `source_policy_id`.
+- **FR-POL-05** Web discovery drafts candidate policies, each with `source_url` and `source_title` so the user can check the source before bulk-adding them. Discovery searches Algerian sources first (laws, decrees, Bank of Algeria regulations).
+
+### Review, approval and signature
+
+- **FR-WF-01** Business status: `draft → under_review → approved | rejected`, `rejected → under_review`, `approved → signed`. `processing_failed` is set only by the pipeline.
+- **FR-WF-02** One reviewer is assigned per contract. Their decision is `approved` or `changes_requested`, with an optional comment. The sidebar shows the user's count of pending reviews.
+- **FR-SIGN-01** Signing requires a drawn signature. `signature` (image, signer, timestamp) cannot be changed once set.
+- **FR-EXP-01** Export the contract as PDF.
+
+### Collaboration
+
+- **FR-COL-01** Comments on a contract, optionally tied to a clause. Comments can be resolved or deleted.
+- **FR-COL-02** Live co-editing of the contract text with Yjs over WebSocket, with presence. Connection states: `connecting | live | reconnecting | denied | closed`.
+- **FR-NOT-01** In-app notifications (approval requests, comments, …) with unread count and mark read/all. Preferences: contract updates, policy changes, approval requests, weekly summary.
+
+### Audit
+
+- **FR-AUD-01** Every action is written to an activity log (`actor_id`, `action_type` such as `contract.uploaded`, target, metadata, time). The log is filterable by actor, action, target and date, and paginated.
+- **FR-AUD-02** Every save creates a version entry computed by the backend (content hash, author, lines added/removed, changed fields).
+- **FR-AUD-03** The log is hash-chained. `verify` returns `valid`, `broken_at`, `checked` and a plain statement of the guarantee. Admins export it as CSV and can purge entries before a date (per the retention setting).
+
+### Settings and integrations
+
+- **FR-SET-01** User settings: language (default `en`) and timezone (default should be `Africa/Algiers`). Org settings: default policy, approval workflow, retention days.
+- **FR-INT-01** Outgoing webhook with a URL, a secret and events `contract.approved` and `compliance.completed`. Each delivery is logged with retries.
+- **FR-INT-02** HubSpot OAuth connect, disconnect and per-contract sync.
+
+### UI rules
+
+- **FR-UI-05** No dead buttons. Anything unavailable is disabled with a tooltip. Every query has loading, error-with-retry and empty states.
+- **FR-UI-06** Errors use the shape `{ "error": { "message", "code", "extra_details"? } }`.
+
+---
+
+## Algerian context
+
+- Default policy country is **Algeria**. Seed policies cover Algerian rules that apply to commercial contracts, for example payment terms, the governing law and jurisdiction, data protection under Law 18-07, and public procurement rules for government buyers.
+- Amounts are read and shown in **DZD**. Contracts in other currencies are flagged.
+- Contract text may be French or Arabic. Extraction and findings work on that text, and output is written in English.
+
+---
+
+## Product principles
+
+1. **People decide.** AI proposes, classifies and points. It never approves, rejects or signs.
+2. **Show only real output.** The UI never displays a score, finding or "treated" state the backend did not return.
+3. **A failure looks like a failure.** Errors and stopped processing come with a retry, never an empty result.
+4. **Vigilance, not verdict.** Findings support a decision. They are not legal advice.
+5. **Every action leaves a trace** in the activity log and the version history.
+
+---
+
+## Not in the current product
+
+These were in the v1 PRD. The frontend does not have them, so they are out of scope until the frontend adds them:
+
+- The commitment register (owners, due dates, alerts, renewal decisions)
+- Per-clause, per-domain validation with locks, and targeted re-validation
+- A clause-by-clause change view between versions with material/cosmetic triage
+- Incident log, reference clauses and playbook
+- KPI page and personal inbox
+- Persona switching without login, and the demo clock
+- The seven-tab contract page (Summary, Document, Changes, Validation, Findings, Commitments, Activity)
