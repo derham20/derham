@@ -111,7 +111,11 @@ export function ContributionsGrid({ closedDates }: { closedDates: Date[] }) {
         <div>
           <dt className="text-xs text-muted-foreground">Busiest day</dt>
           <dd className="font-semibold tabular-nums">
-            {busiest.count > 0 ? `${busiest.count} · ${format(busiest.date, "MMM d")}` : "–"}
+            {busiest.count > 0 ? (
+              `${busiest.count} · ${format(busiest.date, "MMM d")}`
+            ) : (
+              <span className="text-xs font-normal text-muted-foreground">No activity yet</span>
+            )}
           </dd>
         </div>
         <div>

@@ -13,7 +13,7 @@ import {
 } from "@/components/base/table/table";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { Pagination } from "@/components/base/pagination/pagination";
-import { Severity, type ContractDocument } from "@/actions/contracts";
+import { ContractStatus, Severity, type ContractDocument } from "@/actions/contracts";
 import {
   hasProcessingIssue,
   worstSeverity,
@@ -119,7 +119,14 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
               <Signal contract={c} />
             </TableCell>
             <TableCell className="hidden tabular-nums sm:table-cell">
-              {typeof c.compliance_score === "number" ? Math.round(c.compliance_score) : "–"}
+              {typeof c.compliance_score === "number" ? (
+                Math.round(c.compliance_score)
+              ) : (
+                // Say why there's no score, so it doesn't read as lost data.
+                <span className="text-xs text-muted-foreground">
+                  {c.status === ContractStatus.PROCESSING_FAILED ? "Analysis stopped" : "Not scored yet"}
+                </span>
+              )}
             </TableCell>
             <TableCell className="hidden md:table-cell">
               <Chip variant="caption" color={STATUS_CHIP[c.status] ?? "gray"}>

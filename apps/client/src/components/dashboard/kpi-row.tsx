@@ -70,7 +70,7 @@ export function KpiRow({
       stat: {
         icon: GaugeIcon,
         label: "Avg compliance score",
-        value: avg === null ? "–" : `${Math.round(avg)}/100`,
+        value: avg === null ? "No scores yet" : `${Math.round(avg)}/100`,
         ...(scoreBands.low > 0 && {
           delta: `${scoreBands.low} below 50`,
           deltaColor: "rose" as const,

@@ -5,6 +5,7 @@ from app.api.dependencies import OrgUser
 from app.core.errors import AppError
 from app.generated.db import models
 from app.modules.contracts.service import from_json
+from app.modules.notifications.service import Note, members_except, notify
 from app.modules.policies.repository import PolicyRepository
 from app.modules.policies.schemas import (
     BulkCreateResult,
@@ -78,6 +79,8 @@ class PolicyService:
                                      policy_type=data.policy_type.strip(), description=data.description,
                                      status=data.status, clauses=clause_dicts(data.clauses))
         assert row is not None
+        if row.status == "active":
+            await self._announce(user, row)
         return to_out(row)
 
     async def update(self, user: OrgUser, policy_id: UUID, data: PolicyUpdate) -> PolicyOut:
@@ -89,7 +92,16 @@ class PolicyService:
                                      description=data.description, clauses=clauses, status=data.status)
         if row is None:
             raise AppError(404, "Policy not found")
+        if row.status == "active" and current.status != "active":
+            await self._announce(user, row)
         return to_out(row)
+
+    async def _announce(self, user: OrgUser, row: models.Policy) -> None:
+        """FR-NOT-01 policy changes: a policy that starts applying tells the rest of the team."""
+        others = await members_except(self.repo.conn, user.org_id, user.id)
+        await notify(self.repo.conn, [
+            Note(m, "policy.published", f"{user.full_name} published the policy {row.name}.", "/policies",
+                 "policy_changes") for m in others])
 
     async def delete(self, user: OrgUser, policy_id: UUID) -> None:
         current = await self.get_row(user, policy_id)

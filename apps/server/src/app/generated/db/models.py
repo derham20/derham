@@ -136,6 +136,25 @@ class Membership:
 
 
 @dataclasses.dataclass()
+class Notification:
+    id: uuid.UUID
+    user_id: uuid.UUID
+    type: str
+    body: str
+    link: Optional[str]
+    read_at: Optional[datetime.datetime]
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class NotificationPreference:
+    user_id: uuid.UUID
+    contract_updates: bool
+    policy_changes: bool
+    approval_requests: bool
+
+
+@dataclasses.dataclass()
 class Organization:
     id: uuid.UUID
     name: str
