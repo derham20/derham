@@ -7,3 +7,9 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+
+# ui-taste: the screenshot library (474 MB of third-party page captures) stays local, and the skill
+# writes its refs/review renders (*.png) next to SKILL.md. Fetch the screenshots with:
+# git clone --depth 1 --filter=blob:none --sparse https://github.com/rob1-alt/ui-taste /tmp/ui-taste && git -C /tmp/ui-taste sparse-checkout set skills/ui-taste/library/screens && cp -R /tmp/ui-taste/skills/ui-taste/library/screens .claude/skills/ui-taste/library/
+.claude/skills/ui-taste/library/screens/
+.claude/skills/ui-taste/*.png
