@@ -1,12 +1,5 @@
 import { api, query } from "./api";
 import { jobsActions, type JobUpdate } from "./jobs";
-import {
-  findContract,
-  mock,
-  mockError,
-  mockUser,
-  now,
-} from "./mock-data";
 
 export enum ContractStatus {
   DRAFT = "draft",
@@ -255,37 +248,15 @@ export const contractActions = {
   },
 
   async getContract(id: string): Promise<ContractDocument> {
-    return mock(findContract(id));
+    return api.get<ContractDocument>(`/contract/${id}`);
   },
 
   async getTreatmentStatus(id: string): Promise<TreatmentStatus> {
-    const c = findContract(id);
-    const treated = c.extraction.status === "done" && c.compliance.status === "done";
-    return mock({
-      extraction: c.extraction,
-      compliance: c.compliance,
-      treated,
-      next_action: c.extraction.status !== "done" ? "extract_clauses" : treated ? null : "compliance_check",
-      active_job: null,
-    });
+    return api.get<TreatmentStatus>(`/contract/${id}/treatment-status`);
   },
 
-  async getVersions(
-    id: string,
-    skip = 0,
-    limit = 50
-  ): Promise<ContractVersionEntry[]> {
-    const c = findContract(id);
-    const versions = Array.from({ length: c.version }, (_, i) => ({
-      id: `${id}-v${c.version - i}`,
-      version: c.version - i,
-      content_hash: `mock-${c.version - i}`,
-      author_id: c.created_by ?? mockUser.id,
-      diff_summary: { lines_added: 0, lines_removed: 0, changed: i < c.version - 1 },
-      changed_fields: [],
-      created_at: c.last_updated,
-    }));
-    return mock(versions.slice(skip, skip + limit));
+  async getVersions(id: string, skip = 0, limit = 50): Promise<ContractVersionEntry[]> {
+    return api.get<ContractVersionEntry[]>(`/contract/${id}/versions${query({ skip, limit })}`);
   },
 
   async uploadContract(
@@ -309,28 +280,18 @@ export const contractActions = {
   async updateContractStatus(
     id: string,
     status: ContractStatus,
-    _expected_version?: number,
+    expected_version?: number,
     signature_image?: string
   ): Promise<ContractDocument> {
-    const c = findContract(id);
-    c.status = status;
-    c.version += 1;
-    c.last_updated = now();
-    if (signature_image) {
-      c.signature = {
-        image_key: signature_image,
-        signer_id: mockUser.id,
-        signer_name: mockUser.full_name,
-        signed_at: now(),
-      };
-    }
-    return mock(c);
+    return api.patch<ContractDocument>(`/contract/${id}/status`, { status, expected_version, signature_image });
   },
 
-  async exportPdf(_id: string): Promise<Blob> {
-    throw mockError("PDF export isn't available in the mock frontend");
+  async exportPdf(id: string): Promise<Blob> {
+    return api.blob(`/contract/${id}/export.pdf`);
   },
 
+  // A content change re-runs extraction + compliance server-side; the returned
+  // contract carries that job in active_job.
   async updateContract(
     id: string,
     data: {
@@ -340,31 +301,12 @@ export const contractActions = {
       expected_version?: number;
     }
   ): Promise<ContractDocument> {
-    const c = findContract(id);
-    if (data.content !== undefined) c.content = data.content;
-    if (data.name !== undefined) c.file_name = data.name;
-    if (data.category !== undefined) c.category = data.category;
-    c.version += 1;
-    c.last_updated = now();
-    return mock(c);
+    return api.patch<ContractDocument>(`/contract/${id}`, data);
   },
 
-  async regenerateClause(
-    contractId: string,
-    clauseId: string
-  ): Promise<ClauseRegenerationResult> {
-    const c = findContract(contractId);
-    const clause = c.clauses?.find((x) => x.clause_id === clauseId);
-    if (!clause) throw mockError("Clause not found", 404);
-    const findings = findingsForClause(c.findings, clauseId);
-    return mock(
-      {
-        text: `${clause.text ?? clause.content ?? ""}\n\n(Mock rewrite: no AI is connected.)`,
-        rationale: "Mock rewrite generated locally.",
-        addressed_finding_ids: findings.map((f) => f.finding_id),
-      },
-      800
-    );
+  // FR-AI-07: a proposal only, nothing is saved until updateClause.
+  async regenerateClause(contractId: string, clauseId: string): Promise<ClauseRegenerationResult> {
+    return api.post<ClauseRegenerationResult>(`/contract/${contractId}/clauses/${clauseId}/regenerate`);
   },
 
   async updateClause(
@@ -372,14 +314,7 @@ export const contractActions = {
     clauseId: string,
     data: { text: string; heading?: string; expected_version?: number }
   ): Promise<ContractDocument> {
-    const c = findContract(contractId);
-    const clause = c.clauses?.find((x) => x.clause_id === clauseId);
-    if (!clause) throw mockError("Clause not found", 404);
-    clause.text = data.text;
-    if (data.heading !== undefined) clause.heading = data.heading;
-    c.compliance = { ...c.compliance, status: "stale", updated_at: now() };
-    c.version += 1;
-    return mock(c);
+    return api.patch<ContractDocument>(`/contract/${contractId}/clauses/${clauseId}`, data);
   },
 
   async deleteContract(id: string): Promise<{ message: string }> {
