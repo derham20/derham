@@ -1,6 +1,6 @@
 import { useHeader } from "@/stores/header";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { BrainIcon, CheckCircleIcon, FileMagnifyingGlassIcon, ListChecksIcon, ShieldCheckIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import UploadDropzone from "@/components/upload/upload-dropzone";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { contractActions } from "@/actions/contracts";
 import { extractErrorMessage } from "@/actions/api";
 import { toast } from "sonner";
+import { takePendingUpload } from "@/stores/pending-upload";
 import {
   SEGMENTATION_CHECKLIST,
   COMPLIANCE_CHECKLIST,
@@ -172,6 +173,17 @@ function RouteComponent() {
     }
   };
 
+  useEffect(() => {
+    // A file already picked via the dashboard's "Upload Document" shortcut:
+    // skip the dropzone and start processing straight away.
+    const files = takePendingUpload("upload");
+    if (files) {
+      setSelectedFiles(files);
+      startUploadProcess(files);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleRunComplianceCheck = async (policyIds: string[]) => {
     if (!contractId) return;
 
@@ -228,7 +240,6 @@ function RouteComponent() {
         {currentStep === "upload" && mode === "scan" && (
           <ScanDocumentPages
             key="scan"
-            autoOpenCamera
             onReady={(pdfFile) => {
               setSelectedFiles([pdfFile]);
               startUploadProcess([pdfFile]);
