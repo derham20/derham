@@ -5,9 +5,11 @@ const ALL_POLICIES = "__all__";
 
 export function ContractPicker({
   contractId,
+  disabled,
   onChange,
 }: {
   contractId?: string;
+  disabled?: boolean;
   onChange: (contractId: string | undefined) => void;
 }) {
   const { data: contracts } = useContracts({ limit: 100 });
@@ -16,6 +18,7 @@ export function ContractPicker({
     <Select
       value={contractId || ALL_POLICIES}
       onValueChange={(v) => onChange(v === ALL_POLICIES ? undefined : v)}
+      disabled={disabled}
     >
       <SelectTrigger className="w-56 bg-card!" aria-label="Ask about">
         <SelectValue placeholder="All my policies" />

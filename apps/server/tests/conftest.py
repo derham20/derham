@@ -12,9 +12,14 @@ import asyncpg
 import pytest
 from redis.asyncio import Redis
 
-ADMIN_DSN = os.environ.get("TEST_ADMIN_DSN", "postgresql://derham:derham@localhost:5432/derham")
+from dotenv import dotenv_values
+
+# The host port docker compose publishes Postgres on (POSTGRES_PORT in the repo-root .env, default 5432).
+PG_PORT = os.environ.get("POSTGRES_PORT") or dotenv_values(Path(__file__).resolve().parents[3] / ".env").get(
+    "POSTGRES_PORT") or "5432"
+ADMIN_DSN = os.environ.get("TEST_ADMIN_DSN", f"postgresql://derham:derham@localhost:{PG_PORT}/derham")
 TEST_DB = "derham_test"
-os.environ["DATABASE_URL"] = f"postgresql+asyncpg://derham:derham@localhost:5432/{TEST_DB}"
+os.environ["DATABASE_URL"] = f"postgresql+asyncpg://derham:derham@localhost:{PG_PORT}/{TEST_DB}"
 os.environ["REDIS_URL"] = "redis://localhost:6379/15"
 os.environ["S3_BUCKET"] = "derham-test"
 

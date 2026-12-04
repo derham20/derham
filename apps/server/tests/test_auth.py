@@ -50,3 +50,20 @@ def test_change_password_and_profile(client):
     assert client.post("/auth/change-password", json={"current_password": "nope-nope", "new_password": "new-password"}).status_code == 400
     assert client.post("/auth/change-password", json={"current_password": ADA["password"], "new_password": "new-password"}).status_code == 200
     assert client.patch("/auth/me", json={"full_name": "  Countess  "}).json()["full_name"] == "Countess"
+
+
+def test_login_and_register_answer_like_me(client):
+    """The client caches these answers as the current user: without org_id its app shell sends a member of an org
+    to onboarding, where creating an org fails with 409 "You already belong to an organisation"."""
+    from helpers import signup
+
+    org_id = signup(client)
+    client.post("/auth/logout")
+    res = client.post("/auth/login", json={"email": "admin@acme.dz", "password": "password123"})
+    assert res.json()["org_id"] == org_id == client.get("/auth/me").json()["org_id"]
+    assert client.patch("/auth/me", json={"full_name": "Ada"}).json()["org_id"] == org_id
+
+    client.post("/organizations/invites", json={"emails": ["new@acme.dz"], "role": "viewer"})
+    client.post("/auth/logout")
+    res = client.post("/auth/register", json={"email": "new@acme.dz", "password": "password123", "full_name": "New"})
+    assert res.json()["joined_org"] is True and res.json()["org_id"] == org_id

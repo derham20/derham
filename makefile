@@ -1,4 +1,4 @@
-.PHONY: up down reset logs test check-frontend
+.PHONY: up down reset logs test check-frontend seed-law
 
 up: ## Build and start everything (client, server, postgres, redis)
 	@test -f .env || cp .env.example .env
@@ -17,6 +17,10 @@ reset: ## Wipe the database and start fresh (needed after a schema change)
 
 logs: ## Follow the server logs
 	docker compose logs -f server
+
+seed-law: ## Load the Algerian law corpus + seed policies, embed new articles (cached: never paid twice)
+	docker compose up -d postgres
+	cd apps/server && PYTHONPATH=src uv run python -m app.modules.legal.seed
 
 test: ## Backend tests (needs postgres, redis and rustfs)
 	docker compose up -d postgres redis rustfs

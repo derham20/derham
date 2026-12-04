@@ -13,6 +13,8 @@ function toolCallLabel(name: string): string {
     get_contract: "Reading the contract",
     search_clauses: "Searching the clauses",
     search_policies: "Searching your policies",
+    search_algerian_law: "Searching Algerian law",
+    get_article: "Reading the law article",
   };
   return labels[name] || `Calling ${name}`;
 }

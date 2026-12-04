@@ -1,4 +1,4 @@
-import { findPolicy, mock, mockPolicies, mockUser, newId, now, removeWhere } from "./mock-data";
+import { api, query } from "./api";
 
 export enum PolicyStatus {
   DRAFT = "draft",
@@ -28,6 +28,8 @@ export interface Policy {
   updated_at: string;
   status: PolicyStatus;
   source_policy_id?: string | null;
+  // The shared library (Algerian law seeds): read-only, import a copy to change it.
+  shared?: boolean;
 }
 
 export interface PolicyCreate {
@@ -89,94 +91,36 @@ export interface BulkCreateResult {
 }
 
 export const policyActions = {
+  // The org's own policies plus the shared library (Algerian law seeds); `created_by` narrows to "my library".
   async listPolicies(params?: PoliciesListParams): Promise<Policy[]> {
-    const q = params?.q?.toLowerCase();
-    return mock(
-      mockPolicies.filter(
-        (p) =>
-          p.status !== PolicyStatus.DELETED &&
-          (!params?.country || p.country === params.country) &&
-          (!params?.policy_type || p.policy_type === params.policy_type) &&
-          (!params?.status || p.status === params.status) &&
-          (!params?.created_by || p.created_by === params.created_by) &&
-          (!q || p.name.toLowerCase().includes(q))
-      )
-    );
+    return api.get<Policy[]>(`/policies${query(params)}`);
   },
 
   async getFacets(): Promise<PolicyFacets> {
-    return mock({
-      countries: [...new Set(mockPolicies.map((p) => p.country))],
-      policy_types: [...new Set(mockPolicies.map((p) => p.policy_type))],
-    });
+    return api.get<PolicyFacets>("/policies/facets");
   },
 
   async importPolicy(data: PolicyImport): Promise<Policy> {
-    const source = findPolicy(data.source_policy_id);
-    const policy: Policy = {
-      ...structuredClone(source),
-      id: newId("pol"),
-      name: data.custom_name,
-      created_by: mockUser.id,
-      created_at: now(),
-      updated_at: now(),
-      status: PolicyStatus.DRAFT,
-      source_policy_id: source.id,
-    };
-    mockPolicies.push(policy);
-    return mock(policy);
+    return api.post<Policy>("/policies/import", data);
   },
 
   async getPolicy(id: string): Promise<Policy> {
-    return mock(findPolicy(id));
+    return api.get<Policy>(`/policies/${id}`);
   },
 
   async createPolicy(data: PolicyCreate): Promise<Policy> {
-    const policy: Policy = {
-      ...data,
-      id: newId("pol"),
-      version: 1,
-      clauses: data.clauses ?? [],
-      created_by: mockUser.id,
-      created_at: now(),
-      updated_at: now(),
-      status: data.status ?? PolicyStatus.DRAFT,
-    };
-    mockPolicies.push(policy);
-    return mock(policy);
+    return api.post<Policy>("/policies", data);
   },
 
   async updatePolicy(id: string, data: PolicyUpdate): Promise<Policy> {
-    const policy = findPolicy(id);
-    Object.assign(policy, data, { version: policy.version + 1, updated_at: now() });
-    return mock(policy);
+    return api.patch<Policy>(`/policies/${id}`, data);
   },
 
   async deletePolicy(id: string): Promise<{ detail: string }> {
-    removeWhere(mockPolicies, (p) => p.id === id);
-    return mock({ detail: "deleted" });
+    return api.delete<{ detail: string }>(`/policies/${id}`);
   },
 
-  async bulkCreatePolicies(
-    policies: DiscoveredPolicy[]
-  ): Promise<BulkCreateResult> {
-    const created = policies.map((d) => {
-      const policy: Policy = {
-        id: newId("pol"),
-        name: d.name,
-        description: d.description,
-        country: d.country,
-        policy_type: d.policy_type,
-        version: 1,
-        clauses: d.clauses.map((c) => ({ ...c, clause_id: newId("pc"), mandatory: false })),
-        created_by: mockUser.id,
-        created_at: now(),
-        updated_at: now(),
-        status: PolicyStatus.DRAFT,
-      };
-      mockPolicies.push(policy);
-      return policy;
-    });
-    return mock({ created, skipped: [] });
+  async bulkCreatePolicies(policies: DiscoveredPolicy[]): Promise<BulkCreateResult> {
+    return api.post<BulkCreateResult>("/policies/bulk", policies);
   },
 };

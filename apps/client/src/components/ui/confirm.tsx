@@ -25,7 +25,7 @@ const ConfirmDialog = ({
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) {
-          handleConfirm(true);
+          handleConfirm(false); // Escape or a click outside cancels
         }
       }}
     >

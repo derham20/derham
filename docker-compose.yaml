@@ -1,11 +1,12 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    # pgvector: the Algerian law corpus is searched by embedding (legal_articles.embedding)
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: derham
       POSTGRES_PASSWORD: derham
       POSTGRES_DB: derham
-    ports: ["5432:5432"]
+    ports: ["${POSTGRES_PORT:-5432}:5432"]  # set POSTGRES_PORT in .env if 5432 is taken
     volumes:
       - pgdata:/var/lib/postgresql/data
       # shortcut: schema applied only on first start (empty volume); switch to a migration tool before prod.

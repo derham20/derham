@@ -1,4 +1,4 @@
-import { mock } from "./mock-data";
+import { api } from "./api";
 
 export interface LlmProviderHealth {
   reachable: boolean;
@@ -30,14 +30,8 @@ export interface LlmHealthResponse {
 }
 
 export const healthActions = {
+  // `qdrant` reports the vector store, pgvector since the Algerian law corpus; `hermes` is the chat engine.
   async getLlmHealth(): Promise<LlmHealthResponse> {
-    return mock({
-      provider: "mock",
-      model: "mock",
-      embed_model: "mock",
-      llm: { reachable: true },
-      qdrant: { reachable: true },
-      hermes: { reachable: true },
-    });
+    return api.get<LlmHealthResponse>("/health/llm");
   },
 };

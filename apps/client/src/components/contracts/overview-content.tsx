@@ -177,15 +177,16 @@ export function OverviewContent({
             <ShieldIcon className="size-5 text-muted-foreground" />
             <span className="text-xs font-medium text-muted-foreground">Compliance</span>
           </div>
-          {contract.compliance_score !== undefined ? (
+          {contract.compliance_score != null ? (
             <>
               <div className="text-2xl font-title font-semibold">
-                {(contract.compliance_score * 100).toFixed(0)}%
+                {Math.round(contract.compliance_score)}%
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                {contract.compliance_score >= 0.9
+                {/* 0-100, as the API and the mocks give it */}
+                {contract.compliance_score >= 90
                   ? "Excellent compliance"
-                  : contract.compliance_score >= 0.7
+                  : contract.compliance_score >= 70
                   ? "Good compliance"
                   : "Needs attention"}
               </p>

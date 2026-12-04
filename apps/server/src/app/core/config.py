@@ -22,5 +22,12 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
 
+    # Embeddings for the Algerian law corpus (OpenAI-compatible /embeddings). The vector size must match
+    # legal_articles.embedding in sql/schema/60_legal.sql.
+    embed_base_url: str = ""
+    embed_api_key: str = ""
+    embed_model: str = ""
+    embed_dim: int = 1024
+
 
 settings = Settings()

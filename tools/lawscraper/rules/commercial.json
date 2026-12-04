@@ -1,0 +1,486 @@
+[
+  {
+    "rule_id": "commercial.fonds.transfer_authentic_scope",
+    "area": "commercial",
+    "title": "Any transfer of a business, including a promise of sale or a contribution to a company, needs an authentic act",
+    "applies_to": {
+      "contract_types": ["fonds_de_commerce", "promesse", "societe"],
+      "parties": [],
+      "features": [],
+      "conditions": "the contract sells or promises to sell a fonds de commerce, transfers it in any other way (even conditionally or in the form of another contract), allocates it by partition or licitation, or contributes it to a company"
+    },
+    "requirement": "Every amicable sale, promise of sale and, more generally, every transfer of a business (fonds de commerce), even conditional or made in the form of another contract, every allocation of a business by partition or licitation, and every contribution of a business to a company must be recorded in an authentic act, on pain of nullity.",
+    "check_hint": "Treat promises of sale, conditional sales and contracts labelled otherwise that in substance transfer the business as transfers. A private agreement (sous seing privé) for any of them is void. For a contribution of a business to an existing company, also check the special publicity and the 15-day wait of art. 117.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "79"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Overlaps civil.form.notarial_transfers (Code civil 324 bis 1), which already covers transfers of a business; this rule adds the commercial-code scope (promise of sale, conditional or disguised transfer, partition or licitation, contribution to a company). Art. 79 does not say whether the nullity is absolute; reported as absolute. After the act, the buyer must publish the transfer within 15 days (art. 83); a buyer who pays the seller before the publications or before the 15-day opposition period has run is not discharged towards the seller's creditors (art. 95)."
+  },
+  {
+    "rule_id": "commercial.fonds.mandatory_statements",
+    "area": "commercial",
+    "title": "The act transferring a business must state its origin, encumbrances, turnover, profits and lease",
+    "applies_to": {
+      "contract_types": ["fonds_de_commerce"],
+      "parties": [],
+      "features": [],
+      "conditions": "sale or other transfer of a fonds de commerce"
+    },
+    "requirement": "The transfer act must state: (1) the previous seller's name, the date and nature of the seller's own acquisition act and its price for the intangible elements, goods and equipment; (2) the liens and pledges on the business; (3) the turnover of each of the last three years of operation, or since acquisition if operated for less than three years; (4) the commercial profits over the same period; (5) the lease, its date and term, and the name and address of the lessor and of the transferor. Omitting these statements may, at the buyer's request made within one year, lead to annulment of the sale.",
+    "check_hint": "Check that each of the five statements is present and filled with figures, not left 'to be provided'. A missing item makes the sale voidable by the buyer; inaccurate statements engage the seller's warranty (commercial.fonds.seller_clauses).",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "79"},
+      {"text_key": "ordonnance:75-59", "article": "81"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Annulment is at the judge's discretion ('peut entraîner'). Art. 81 sets a one-year period from the buyer's taking possession but refers to 'l'article 84', apparently a cross-reference error (the Arabic text also says 84); art. 79 itself says the request must be made within the year. A lawyer should confirm the starting point of the period."
+  },
+  {
+    "rule_id": "commercial.fonds.seller_clauses",
+    "area": "commercial",
+    "title": "Clauses removing the seller's warranty or access to the books, or keeping the price on resolution, are void",
+    "applies_to": {
+      "contract_types": ["fonds_de_commerce"],
+      "parties": [],
+      "features": ["liability_clause", "resolution_clause"],
+      "conditions": "sale of a fonds de commerce"
+    },
+    "requirement": "Despite any contrary stipulation, the seller of a business is liable for inaccuracies in the statements required by art. 79, under the conditions of Code civil arts. 376 and 379. On the day of the transfer, the parties sign an inventory of the seller's accounting books for the last three years, and the seller must keep them available to the buyer for three years; a contrary clause in the transfer act is deemed unwritten. In any act recording the sale of a business, a clause by which the seller keeps all or part of the price paid if the sale is resolved is deemed unwritten.",
+    "check_hint": "Flag clauses excluding or limiting the seller's warranty on the declared turnover, profits, encumbrances or lease; clauses waiving the inventory of or access to the books; and forfeiture clauses letting the seller keep the price already paid when the sale is resolved.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "80"},
+      {"text_key": "ordonnance:75-59", "article": "82"},
+      {"text_key": "ordonnance:75-59", "article": "116"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 96 also makes partial payments (other than cash payments) count first against the price of goods, then equipment, notwithstanding any contrary agreement."
+  },
+  {
+    "rule_id": "commercial.fonds.pledge_authentic_registered",
+    "area": "commercial",
+    "title": "A pledge of a business must be an authentic act registered within 30 days",
+    "applies_to": {
+      "contract_types": ["nantissement", "fonds_de_commerce"],
+      "parties": [],
+      "features": [],
+      "conditions": "pledge (nantissement) of a fonds de commerce"
+    },
+    "requirement": "The pledge of a business is recorded in an authentic act; the privilege arises only from its registration in the public register kept at the national commercial register centre (CNRC), with the same formality at the court registry for each branch included. Registration must be taken within thirty days of the act, on pain of nullity of the pledge, which any interested party, even the debtor, may invoke. Unless the act expressly and precisely designates other elements, the pledge covers only the sign and trade name, the lease right, and the customers and goodwill; branches must be identified by the address of their seat.",
+    "check_hint": "Check authentic form, an express and precise list of pledged elements if more than the default ones are intended (equipment, patents, trademarks), the branches by address, and provision for registration within 30 days. Registration happens after signature: report it as a condition to verify.",
+    "sanction": "nullite_absolue",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "119"},
+      {"text_key": "ordonnance:75-59", "article": "120"},
+      {"text_key": "ordonnance:75-59", "article": "121"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 120 does not state a sanction for lack of authentic form; the express nullity is for late registration (art. 121). Severity set to major because registration takes place after signature. Pledges of professional equipment securing its purchase price (arts. 151-153) may be made by authentic act or registered private deed; the loan act must state, on pain of nullity, that the funds pay for the goods acquired, and registration within 30 days is required on pain of nullity."
+  },
+  {
+    "rule_id": "commercial.pledge.no_appropriation_clause",
+    "area": "commercial",
+    "title": "A commercial pledge cannot let the creditor take the pledged property without a public sale",
+    "applies_to": {
+      "contract_types": ["nantissement", "fonds_de_commerce"],
+      "parties": [],
+      "features": [],
+      "conditions": "pledge (gage) securing a commercial act, or pledge of a fonds de commerce"
+    },
+    "requirement": "In a commercial pledge, on default the creditor may, fifteen days after a simple notice to the debtor (and to the third-party pledgor, if any), have the pledged items sold publicly; any clause authorizing the creditor to appropriate the pledge or dispose of it without these formalities is void. The pledge of a business does not give the creditor the right to have the business attributed to them in payment.",
+    "check_hint": "Flag clauses by which the creditor becomes owner of the pledged goods or business on default, or may sell them privately without the notice and public sale.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "33"},
+      {"text_key": "ordonnance:75-59", "article": "118"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 31 also requires an authentic act for a pledge of shares or company parts transferred by entry in the company's registers, and for a transfer of a movable claim; it does not state the sanction, so it is not made a separate rule."
+  },
+  {
+    "rule_id": "commercial.location_gerance.lessor_conditions",
+    "area": "commercial",
+    "title": "Only a lessor with 5 years in trade and 2 years operating the business may grant a management lease",
+    "applies_to": {
+      "contract_types": ["location_gerance"],
+      "parties": [],
+      "features": [],
+      "conditions": "the owner or operator of a fonds de commerce leases its operation, in whole or in part, to a manager (locataire-gérant) who runs it at their own risk"
+    },
+    "requirement": "A person granting a management lease (location-gérance) must have been a trader or craftsman for five years, or have held for the same period the functions of manager or commercial or technical director, and must have operated the leased business for at least two years. The court president may waive or reduce this period on request, notably when the owner cannot operate the business personally or through employees. The condition does not apply to the State, wilayas, communes and 'socialist enterprises', financial institutions, interdicted or incapable persons for a business owned before their incapacity, heirs, legatees or partition beneficiaries for the business received, or a lessor whose management lease mainly ensures, under an exclusivity contract, the retail sale of products it makes or distributes. A management lease or any agreement with similar clauses granted by an owner or operator who does not meet these conditions is void; the parties cannot invoke this nullity against third parties, and they lose any rights to renewal of the commercial lease of the premises.",
+    "check_hint": "Look for recitals on the lessor's trading history (commercial register date, years operating this business), a court order waiving or reducing the period, or an exemption category. Absent any, flag the contract. The contract must also be authentic and published within 15 days, and the lessor's register entry must mention the management lease (art. 203).",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "203"},
+      {"text_key": "ordonnance:75-59", "article": "205"},
+      {"text_key": "ordonnance:75-59", "article": "206"},
+      {"text_key": "ordonnance:75-59", "article": "207"},
+      {"text_key": "ordonnance:75-59", "article": "212"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Authentic form is also covered by civil.form.notarial_transfers (Code civil 324 bis 1). Art. 212 voids contracts not meeting 'the conditions provided in the articles above', which may include the authentic form and publication of art. 203. Arts. 205, 206 and 209 do not apply to management leases granted by authorized court-appointed administrators (art. 210). Until publication and for six months after, the lessor is jointly liable for the manager's operating debts (art. 209). Art. 207 still speaks of 'entreprises socialistes', an outdated category."
+  },
+  {
+    "rule_id": "commercial.lease.authentic_fixed_term",
+    "area": "commercial",
+    "title": "Commercial leases since 9 February 2005: authentic form, free term, no eviction indemnity unless agreed",
+    "applies_to": {
+      "contract_types": ["bail_commercial"],
+      "parties": [],
+      "features": [],
+      "conditions": "lease of premises in which a fonds de commerce is operated, concluded on or after 2005-02-09"
+    },
+    "requirement": "Commercial leases concluded from the publication of law 05-02 in the Official Journal must, on pain of nullity, be drawn up in authentic form. They are concluded for a term freely fixed by the parties. Unless the parties stipulate otherwise, the tenant must leave the premises at the end of the agreed term without any notice to quit and without a right to the eviction indemnity provided by the Code. Renewals of commercial leases concluded before that publication remain governed by the law in force on the date the lease was concluded.",
+    "check_hint": "Check authentic form, a stated term, and whether the lease grants a renewal right or an eviction indemnity. If it is silent, report that the tenant has neither at the end of the term. For leases concluded before 9 February 2005, the statutory renewal regime (arts. 172 and following) applies.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "187 bis"},
+      {"text_key": "ordonnance:75-59", "article": "187 ter"}
+    ],
+    "in_force_from": "2005-02-09",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Added by law 05-02 of 6 February 2005, published in JO no. 11 of 9 February 2005; the date of the rule is the publication date because art. 187 bis applies to leases concluded from publication. The form requirement overlaps civil.form.notarial_transfers (Code civil 324 bis 1); this rule adds the Code de commerce basis, the date threshold and the end-of-term regime. Scope of the commercial-lease title: art. 169, as amended by law 05-02 (premises where a business of a trader, industrialist, craftsman or craft enterprise registered in the commercial or crafts register is operated)."
+  },
+  {
+    "rule_id": "commercial.lease.tenant_protection_clauses",
+    "area": "commercial",
+    "title": "Lease clauses defeating renewal, blocking transfer to the business buyer, or ending the lease on bankruptcy are void",
+    "applies_to": {
+      "contract_types": ["bail_commercial", "fonds_de_commerce"],
+      "parties": [],
+      "features": ["resolution_clause"],
+      "conditions": "commercial lease, or sale of a business that includes the lease right"
+    },
+    "requirement": "Clauses, stipulations and arrangements, whatever their form, that would defeat the renewal right of the commercial-lease title, notably arts. 191 to 193, are void. Agreements forbidding the tenant to assign the lease to the buyer of their business, or subjecting the buyer to the landlord's approval, are also void. Bankruptcy or judicial liquidation does not by itself terminate the lease of the premises used for the business; a contrary stipulation is deemed unwritten. A clause terminating the lease automatically for unpaid rent takes effect only one month after an unsuccessful order to pay, which must mention this period on pain of nullity, and the judge may grant time and suspend the clause.",
+    "check_hint": "Flag waivers of renewal in leases under the renewal regime; clauses requiring the landlord's approval of the buyer of the business or forbidding assignment of the lease with the business; termination on the tenant's bankruptcy or liquidation; automatic termination for unpaid rent that skips the one-month order to pay.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "191"},
+      {"text_key": "ordonnance:75-59", "article": "199"},
+      {"text_key": "ordonnance:75-59", "article": "200"},
+      {"text_key": "ordonnance:75-59", "article": "201"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "For leases concluded since 9 February 2005, art. 187 bis lets the parties do without renewal and eviction indemnity at term, so art. 199 mainly matters for older leases; arts. 191, 200 and 201 are not limited by their wording to older leases, but a lawyer should confirm how they combine with art. 187 bis. Sublease is forbidden unless the lease or the landlord allows it, and the landlord is called to the sublease act (art. 188)."
+  },
+  {
+    "rule_id": "commercial.company.statutes_form_content",
+    "area": "commercial",
+    "title": "Commercial company statutes: authentic act, mandatory content and publication at the CNRC",
+    "applies_to": {
+      "contract_types": ["societe"],
+      "parties": [],
+      "features": [],
+      "conditions": "articles of association (statuts) of a commercial company (SNC, limited partnership, SARL/EURL, SPA, SAS) or an act amending them"
+    },
+    "requirement": "A commercial company must, on pain of nullity, be recorded in an authentic act; between partners no proof is admitted beyond or against the content of the act, while third parties may prove the company's existence by any means. The statutes determine the company's form, its duration, which may not exceed 99 years, its name, registered office, corporate object and amount of share capital. The constitutive and amending acts of commercial companies must, on pain of nullity, be published at the national commercial register centre (CNRC) in the manner specific to each company form.",
+    "check_hint": "Check notarial form and that the statutes state the form, a duration of at most 99 years, the name (raison or dénomination sociale), registered office, object and capital; flag a longer duration or a missing item. Publication takes place after signature: report it as a condition to verify.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "545"},
+      {"text_key": "ordonnance:75-59", "article": "546"},
+      {"text_key": "ordonnance:75-59", "article": "548"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Authentic form overlaps civil.form.company_contract (Code civil 418, 324 bis 1). Art. 546 states no sanction for missing content, and nullity of a company only follows from an express provision (art. 733; see commercial.company.nullity_regime). In an SNC, partners and the company cannot raise the publicity nullity against third parties, and the court may decline to pronounce it if there is no fraud (art. 734). The company has legal personality only from its registration in the commercial register; those who contract in its name before then are jointly and indefinitely liable unless the regularly formed company takes over the commitments, which are then deemed made by it from the start (art. 549)."
+  },
+  {
+    "rule_id": "commercial.company.nullity_regime",
+    "area": "commercial",
+    "title": "A commercial company or a statutory amendment is void only for an express cause, and the nullity can be cured",
+    "applies_to": {
+      "contract_types": ["societe"],
+      "parties": [],
+      "features": [],
+      "conditions": "a ground of nullity is found against a commercial company, its statutes, an amendment or a later act or resolution"
+    },
+    "requirement": "Nullity of a company or of an act amending its statutes can only result from an express provision of the Code de commerce or from the rules on nullity of contracts. For SARLs and SPAs it cannot result from a defect of consent or from incapacity, unless the incapacity affects all founding partners, nor from the clauses prohibited by Code civil art. 426 (al. 1). The nullity action is extinguished if its cause has ceased on the day the court rules on the merits at first instance, unless the nullity rests on the unlawfulness of the corporate object; it is time-barred three years after the nullity arose. Neither the company nor the partners may invoke a nullity against third parties in good faith, but nullity for incapacity or defect of consent can be raised even against third parties by the incapable person and their legal representatives or by the partner whose consent was vitiated.",
+    "check_hint": "Use this to grade findings from general rules on company statutes: for an SARL or SPA, a leonine clause or one partner's defect of consent does not make the company void. An unlawful corporate object cannot be cured.",
+    "sanction": "information",
+    "severity": "info",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "733"},
+      {"text_key": "ordonnance:75-59", "article": "735"},
+      {"text_key": "ordonnance:75-59", "article": "740"},
+      {"text_key": "ordonnance:75-59", "article": "742"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Qualifies civil.company.leonine_clause and civil.consent.defects for commercial companies. The court may set a time limit to cover the nullity and cannot pronounce it less than two months after the summons (art. 736); for defects of consent or incapacity, an interested party may give formal notice to regularize or sue within six months, on pain of foreclosure (art. 738)."
+  },
+  {
+    "rule_id": "commercial.company.share_transfer_consent",
+    "area": "commercial",
+    "title": "Transfers of SNC or SARL shares need the other partners' consent and an authentic act",
+    "applies_to": {
+      "contract_types": ["cession_parts_sociales"],
+      "parties": [],
+      "features": [],
+      "conditions": "transfer of shares (parts sociales) of an SNC, a limited partnership (société en commandite simple) or an SARL"
+    },
+    "requirement": "In an SNC, and in a limited partnership to which the SNC rules apply, shares cannot be represented by negotiable instruments and can be transferred only with the consent of all partners; a contrary clause is deemed unwritten. In an SARL, shares pass freely by succession and between spouses, ascendants and descendants (the statutes may require approval for them, within the time limits and majority of art. 571, on pain of nullity of the clause), but can be transferred to outsiders only with the consent of a majority of partners holding at least three quarters of the capital, following the notification and buy-out procedure of art. 571 (consent is deemed given if the company does not answer within three months); any clause contrary to art. 571 is deemed unwritten. The transfer must be recorded in an authentic act and is enforceable against the company only after notice to it or its acceptance in an authentic act; against third parties, also after those formalities (and, for an SNC, publication in the commercial register).",
+    "check_hint": "For a transfer to a non-partner, look for the partners' consent (unanimous in an SNC; a majority holding three quarters of the capital in an SARL) or proof that the three-month period lapsed. Check authentic form and the notice to the company. Flag statutory clauses that make SARL transfers easier or harder than art. 571 allows.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "560"},
+      {"text_key": "ordonnance:75-59", "article": "561"},
+      {"text_key": "ordonnance:75-59", "article": "563 bis"},
+      {"text_key": "ordonnance:75-59", "article": "570"},
+      {"text_key": "ordonnance:75-59", "article": "571"},
+      {"text_key": "ordonnance:75-59", "article": "572"}
+    ],
+    "in_force_from": "1996-12-09",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The Code does not state the sanction for a transfer made without the required consent; reported as voidable at the request of the company or the other partners. A lawyer should confirm. Authentic form is also required by Code civil 324 bis 1 (civil.form.notarial_transfers). Art. 571 is in the wording of ordonnance 96-27 (notification required only 'when the company has more than one partner'). SPA share-approval clauses (arts. 715 bis 55-58) are poorly parsed in the corpus (stored under article '715') and are not covered."
+  },
+  {
+    "rule_id": "commercial.sarl.formation",
+    "area": "commercial",
+    "title": "SARL formation: all partners take part, capital set in the statutes, contributions paid and valued as required",
+    "applies_to": {
+      "contract_types": ["societe"],
+      "parties": [],
+      "features": [],
+      "conditions": "constitution of an SARL or EURL (single-partner SARL), or a capital increase"
+    },
+    "requirement": "An SARL is formed by one or more persons who bear losses only up to their contributions (with a single partner it is an EURL); its name must be immediately preceded or followed by 'société à responsabilité limitée' or 'SARL' and the statement of the capital. All partners must take part in the constitutive act in person or through a proxy with a special power. Since law 15-20, the capital is freely fixed by the partners in the statutes and divided into equal shares, which must be allocated among the partners in the statutes and fully subscribed; shares for contributions in kind must be fully paid up, shares for cash by at least one fifth, the balance within five years of registration as the manager decides; funds are deposited with the notary and handed to the manager after registration. A contribution in industry is allowed, valued in the statutes with its share of profits, and is not part of the capital. The statutes must contain the valuation of each contribution in kind, made on the report of a contributions auditor (commissaire aux apports) annexed to them. An SARL may have no more than fifty partners.",
+    "check_hint": "Check the list of partners and their signatures or special proxies, the capital and share allocation, the paid-up fraction of cash contributions (at least 1/5), full payment of contributions in kind with the auditor's report annexed, the valuation of any industry contribution, and at most 50 partners.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "564"},
+      {"text_key": "ordonnance:75-59", "article": "565"},
+      {"text_key": "ordonnance:75-59", "article": "568"},
+      {"text_key": "loi:15-20", "article": "2"},
+      {"text_key": "loi:15-20", "article": "3"},
+      {"text_key": "loi:15-20", "article": "4"}
+    ],
+    "in_force_from": "2015-12-30",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The 2007 consolidated code still shows the old arts. 566-567 (minimum capital 100,000 DA, full payment, no industry contributions) and art. 590 (20 partners); the wording here follows law 15-20 of 30 December 2015 (JO no. 71), arts. 2-4, which rewrote arts. 566, 567 and 590 and added 567 bis and 567 bis 1. The Code does not state that these defects void the company (art. 733); the consequences are joint liability of partners to third parties for five years for in-kind values (art. 568), dissolution (art. 590) or nullity of a later cash subscription made before full payment of the capital (new art. 567). A natural person may be sole partner of only one SARL, and an SARL may not have as sole partner another single-partner SARL (art. 590 bis 2; dissolution on request). If the company is not formed within six months of the deposit, a partner may ask the notary to return the contribution (art. 567 bis 1)."
+  },
+  {
+    "rule_id": "commercial.company.void_statutory_clauses",
+    "area": "commercial",
+    "title": "Statutory clauses contrary to mandatory SARL governance rules, or giving partners a fixed interest, are void",
+    "applies_to": {
+      "contract_types": ["societe"],
+      "parties": [],
+      "features": [],
+      "conditions": "statutes of an SARL; for the fixed-interest rule, statutes of any commercial company"
+    },
+    "requirement": "In an SARL, the manager can be dismissed by partners representing more than half of the capital, and by the court for a legitimate cause; partners are convened at least 15 days before a meeting by registered letter stating the agenda, and partners holding at least a quarter of the capital may require a meeting; each partner has as many votes as shares, may be represented by another partner or the spouse (by another person only if the statutes allow), and may not vote part of the shares by proxy and the rest in person. Clauses contrary to these rules are deemed unwritten. In commercial companies, stipulating a fixed or interim interest for the partners is prohibited and a contrary clause is deemed unwritten, unless the State has guaranteed the shares a minimum dividend.",
+    "check_hint": "Flag clauses that entrench the SARL manager (unanimity or a higher majority to dismiss), shorten the convening notice, weight votes otherwise than by shares, bar representation by another partner or the spouse, or promise partners a fixed return regardless of profits.",
+    "sanction": "clause_nulle",
+    "severity": "minor",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "579"},
+      {"text_key": "ordonnance:75-59", "article": "580"},
+      {"text_key": "ordonnance:75-59", "article": "581"},
+      {"text_key": "ordonnance:75-59", "article": "725"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The statutes may still allow written consultations (art. 580) and set a different majority for amendments (art. 586, three quarters of the capital unless stipulated otherwise). The fixed-interest ban is in the provisions common to commercial companies (Livre V, chapitre IV, comptes sociaux)."
+  },
+  {
+    "rule_id": "commercial.spa.formation",
+    "area": "commercial",
+    "title": "SPA formation: at least 7 shareholders, minimum capital, subscription and valuation rules",
+    "applies_to": {
+      "contract_types": ["societe"],
+      "parties": [],
+      "features": [],
+      "conditions": "constitution of a société par actions (SPA); the rules on the statutes (valuation report, signatures, first directors) are those for formation without public offering"
+    },
+    "requirement": "An SPA has its capital divided into shares and at least seven shareholders (not required for companies with public capital). Its capital must be at least 5 million DA if it makes a public offering and at least 1 million DA otherwise. The capital must be fully subscribed; cash shares are paid up by at least a quarter of their nominal value on subscription, the balance within five years of registration on the decision of the board of directors or management board; in-kind shares are fully paid on issue. Without public offering, the statutes contain the valuation of contributions in kind, made on a contributions auditor's report annexed to them (the same procedure applies to special benefits), and are signed by the shareholders in person or by proxy with a special power after the notarial declaration of payments and after the auditor's report has been made available; the first directors or supervisory board members and the first auditors are designated in the statutes.",
+    "check_hint": "Count shareholders (at least 7 unless public capital), check capital of at least 1,000,000 DA (5,000,000 DA with public offering), full subscription and at least 1/4 paid on cash shares, the auditor's report on contributions in kind, signatures of all shareholders, and designation of the first directors and auditors.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "592"},
+      {"text_key": "ordonnance:75-59", "article": "594"},
+      {"text_key": "ordonnance:75-59", "article": "596"},
+      {"text_key": "ordonnance:75-59", "article": "607"},
+      {"text_key": "ordonnance:75-59", "article": "608"},
+      {"text_key": "ordonnance:75-59", "article": "609"}
+    ],
+    "in_force_from": "1993-04-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Wording from décret législatif 93-08 of 25 April 1993. No express nullity (art. 733): if the capital falls below the minimum and is not restored within a year, any interested party may seek dissolution (art. 594); with public offering, the company is not formed without the in-kind contributors' express approval (art. 601). The SAS is exempt from several of these rules (commercial.sas.startup_form). No later amendment of these articles was found in the corpus, but the corpus holds no consolidated text after 2007 apart from laws 15-20 and 22-09."
+  },
+  {
+    "rule_id": "commercial.spa.director_loans_prohibited",
+    "area": "commercial",
+    "title": "An SPA cannot lend to, grant an overdraft to, or guarantee the commitments of its directors",
+    "applies_to": {
+      "contract_types": ["pret", "cautionnement"],
+      "parties": [],
+      "features": [],
+      "conditions": "the lender or guarantor is an SPA and the beneficiary is one of its directors (administrateurs), a natural-person member of its management board or supervisory board, or the permanent representative of a legal-person supervisory board member"
+    },
+    "requirement": "On pain of absolute nullity of the contract, directors of an SPA may not, in any form, borrow from the company, obtain from it an overdraft on current account or otherwise, or have it guarantee or endorse (aval) their commitments to third parties. Members of the management board and of the supervisory board, other than legal persons, and the permanent representatives of legal persons sitting on the supervisory board are likewise forbidden, on pain of absolute nullity of the contract, to borrow from the company in any form or to have it guarantee or endorse their personal commitments to third parties.",
+    "check_hint": "If an SPA lends money, advances funds, or stands surety for one of its directors or board members, the contract is void even if approved by the board or the general meeting.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "628"},
+      {"text_key": "ordonnance:75-59", "article": "671"}
+    ],
+    "in_force_from": "1993-04-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 628 is in the wording of décret législatif 93-08 ('nullité absolue'; the 1975 text said 'à peine de nullité'). Art. 671 (directoire model) excludes legal-person board members from the prohibition and does not mention overdrafts. No equivalent prohibition for SARL managers was found in the consolidated code."
+  },
+  {
+    "rule_id": "commercial.spa.related_party_agreements",
+    "area": "commercial",
+    "title": "Agreements between an SPA and its directors need prior board authorization",
+    "applies_to": {
+      "contract_types": ["any"],
+      "parties": [],
+      "features": [],
+      "conditions": "one party is an SPA and the other is one of its directors or board members (directly, indirectly or through an intermediary), or an enterprise of which such a person is owner, partner, manager, director or general manager; ordinary operations with customers are excluded"
+    },
+    "requirement": "Any agreement between an SPA and one of its directors, directly or indirectly, and any agreement between the SPA and another enterprise of which a director is owner, partner or not, manager, director or officer, must on pain of nullity be submitted for prior authorization of the board of directors after the auditor's report; normal agreements on the company's operations with customers are exempt. Agreements concluded without that authorization may be annulled if they had harmful consequences for the company; the action is time-barred three years after the agreement (or after its disclosure if it was concealed), and the nullity can be covered by a general-meeting vote on a special auditors' report. In an SPA with a management board and supervisory board, such agreements need prior authorization of the supervisory board, and any agreement made in breach is absolutely void.",
+    "check_hint": "Find out whether a signatory or owner of the counterparty is also a director or board member of the SPA. Look for a recital of the prior authorization of the board of directors (or supervisory board) and flag its absence.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "628"},
+      {"text_key": "ordonnance:75-59", "article": "630"},
+      {"text_key": "ordonnance:75-59", "article": "670"}
+    ],
+    "in_force_from": "1993-04-25",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Two regimes: in an SPA with a board of directors (arts. 628-630) annulment requires harm to the company and can be covered; in an SPA with a management board and supervisory board (art. 670) the text says 'nullité absolue', so treat that case as blocking. Agreements approved or disapproved by the general meeting produce their effects towards third parties unless annulled for fraud (arts. 629, 672)."
+  },
+  {
+    "rule_id": "commercial.sas.startup_form",
+    "area": "commercial",
+    "title": "An SAS is reserved for certified start-ups, fixes its own organization and cannot offer shares to the public",
+    "applies_to": {
+      "contract_types": ["societe"],
+      "parties": [],
+      "features": [],
+      "conditions": "constitution or statutes of a société par actions simplifiée (SAS) or single-partner SAS, from 2022-05-05"
+    },
+    "requirement": "The SAS is a company whose capital is divided into shares and whose partners bear losses only up to their contributions; it may be formed by one or more natural and/or legal persons (a single-partner SAS is a 'société par actions simplifiée unipersonnelle') and exclusively by companies certified as 'start-up'. It needs no minimum number of partners or capital; its capital is fixed in its statutes, which set its organization and functioning and determine the decisions to be taken collectively; decisions on capital increase, amortization or reduction, merger, demerger, dissolution, transformation, appointment of auditors, annual accounts and profits must be taken collectively as the statutes provide. The SAS may not make a public offering or have its shares admitted to the stock exchange. It may issue inalienable shares for contributions in industry, valued in the statutes, which do not form part of the capital. Partners may unanimously decide not to use a contributions auditor when the in-kind contributions not assessed by an auditor do not exceed half of the capital; if no auditor was appointed or the value retained differs from the auditor's, partners are jointly liable to third parties for five years for the value of in-kind contributions. SPA rules apply where compatible, except arts. 594 (al. 1), 601 (al. 1), 607, 610, 619 and 715 bis 15.",
+    "check_hint": "Check the start-up certification of the founder(s), the capital stated in the statutes, a clause listing collective decisions that covers at least the matters listed by the law, no public offering or listing, and either an auditor's report or a unanimous waiver for contributions in kind.",
+    "sanction": "obligation",
+    "severity": "major",
+    "basis": [
+      {"text_key": "loi:22-09", "article": "3"}
+    ],
+    "in_force_from": "2022-05-05",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Law 22-09 of 5 May 2022 (JO no. 32 of 14 May 2022), art. 3, inserted arts. 715 bis 133 to 715 bis 143, which are not in the 2007 consolidated code in the corpus; its art. 2 adds the SAS to the companies commercial by form (art. 544). The text says the SAS 'est instituée exclusivement par des sociétés ayant été certifiées start-up' (by companies certified start-up); whether the founders must themselves be certified companies or the SAS itself must hold the label is unclear, and the start-up label is governed by texts not reviewed here. No express nullity: art. 733 limits company nullity to express provisions, so non-compliance is reported as an irregularity, not a nullity."
+  },
+  {
+    "rule_id": "commercial.capacity.minor_trader",
+    "area": "commercial",
+    "title": "A minor trader needs prior written authorization to be bound by commercial commitments",
+    "applies_to": {
+      "contract_types": ["any"],
+      "parties": ["mineur", "commercant"],
+      "features": [],
+      "conditions": "a natural-person party under 19 acts as a trader or for commercial purposes"
+    },
+    "requirement": "An emancipated minor of either sex aged 18 full years who wants to trade cannot start commercial operations, nor be deemed of age for commitments made for commercial purposes, unless previously authorized by the father, or by the mother if the father is deceased, absent, deprived of paternal authority or unable to exercise it, or, failing both, by a family council decision approved by the court. This written authorization must support the application for registration in the commercial register. Minor traders so authorized may commit and mortgage their real estate, but its sale, voluntary or forced, must follow the procedure for sales of minors' or incapable persons' property.",
+    "check_hint": "If a trader party is under 19, look for the emancipation, the written authorization and the commercial register entry. Without them, apply the general rules on minors (family.capacity.*). A sale of the minor trader's real estate needs the minors' sale procedure.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "5"},
+      {"text_key": "ordonnance:75-59", "article": "6"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Wording from 1975 (paternal authority, family council); same content in the Arabic text. A lawyer should check consistency with the Code de la famille. Revocation of the authorization is opposable to third parties only if entered in the commercial register (arts. 24-25)."
+  },
+  {
+    "rule_id": "commercial.activity.no_trading_proxy",
+    "area": "commercial",
+    "title": "A trader cannot give a power of attorney to carry on its registered trade, except to close family",
+    "applies_to": {
+      "contract_types": ["mandat"],
+      "parties": ["commercant"],
+      "features": [],
+      "conditions": "a power of attorney (procuration) by which the holder of a commercial register entry lets another person carry on the commercial activity in the holder's name"
+    },
+    "requirement": "A commercial activity may be carried on only by the holder of the commercial register entry. A power of attorney, in whatever form, given by a trader to a third person to carry on a commercial activity in the name of the register holder is prohibited, except for the spouse, ascendants and descendants in the first degree. The register holder, the attorney and the notary or other person who drew up the power are liable to a fine of 1,000,000 to 5,000,000 DA, and the judge strikes off the register entry concerned.",
+    "check_hint": "Flag a procuration that lets someone other than the spouse, a parent or a child carry on the trader's commercial activity under the trader's register entry. The text targets a power 'pour l'exercice d'une activité commerciale'; a mandate for a single transaction is not clearly covered.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {"text_key": "loi:04-08", "article": "38"},
+      {"text_key": "ordonnance:75-58", "article": "93"}
+    ],
+    "in_force_from": "2004-08-14",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 38 states a criminal fine and striking off but not nullity; nullity of the power is inferred from the prohibition (object contrary to public order, Code civil art. 93). A lawyer should confirm. Laws 13-06 and 18-08, which amend loi 04-08 in the corpus, do not touch art. 38. Related: no one may trade while subject to a statutory incompatibility, but acts done in that situation remain valid for good-faith third parties, who may rely on them while the person concerned may not (loi 04-08 art. 9)."
+  },
+  {
+    "rule_id": "commercial.transport.liability_clauses",
+    "area": "commercial",
+    "title": "Carrier clauses excluding liability for loss, damage or passenger injury are void",
+    "applies_to": {
+      "contract_types": ["transport"],
+      "parties": [],
+      "features": ["liability_clause"],
+      "conditions": "land carriage of goods or persons, or transport commission contract (Code de commerce, Livre I, titre IV, chapitre IV)"
+    },
+    "requirement": "In the carriage of goods, a written clause inserted in the transport document, compliant with the regulations and brought to the sender's attention, may, except for intentional or gross fault of the carrier or its agents, limit the carrier's liability for loss or damage provided the compensation is not so low as to be illusory, and may exclude liability for delay in whole or in part; a clause by which the carrier fully excludes liability for total or partial loss or damage is void. In the carriage of persons, any clause by which the carrier, or the transport commission agent, excludes liability in whole or in part for bodily injury to passengers is void.",
+    "check_hint": "Flag clauses excluding the carrier's liability for loss of or damage to goods, caps so low they are illusory, limitations not written in the transport document or not shown to the sender, and any exclusion or limitation of liability for passenger injury.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {"text_key": "ordonnance:75-59", "article": "52"},
+      {"text_key": "ordonnance:75-59", "article": "65"},
+      {"text_key": "ordonnance:75-59", "article": "71"}
+    ],
+    "in_force_from": "1975-09-26",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The transport and transport commission contracts are formed by the parties' agreement alone (art. 38). The chapter is headed 'Du contrat de transport terrestre' (land transport)."
+  }
+]

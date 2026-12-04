@@ -1,0 +1,793 @@
+[
+  {
+    "rule_id": "employment.duration.open_ended_default",
+    "area": "employment",
+    "title": "Contract is open-ended unless a fixed term is stated in writing",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "No particular form is required: the employment relationship arises from a written or unwritten contract, and in any case from the mere fact of working for an employer; the contract takes the form the parties choose and can be proved by any means. The contract is deemed concluded for an indefinite duration unless otherwise provided in writing; without a written contract, the relationship is presumed open-ended.",
+    "check_hint": "If the contract is presented as fixed-term (CDD), confirm that it is written and states the term. An oral arrangement, or a document called fixed-term that gives no end date or terminating event, is treated as open-ended (CDI). A missing written contract does not void the relationship.",
+    "sanction": "requalification",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "8"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "9"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "10"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "11"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 9 leaves form to the parties, so the absence of a written contract is not a nullity; its effect is the open-ended presumption of art. 11. Arts. 8-11 are not amended by any text in the corpus (91-29, 94-03, 96-21, 97-02, 22-16 checked). French base text is an OCR of JO n° 17/1990."
+  },
+  {
+    "rule_id": "employment.duration.fixed_term_cases",
+    "area": "employment",
+    "title": "Fixed-term contract allowed only in the cases listed by law",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": "contract concluded for a fixed term (CDD)"
+    },
+    "requirement": "A fixed-term contract, full or part time, may be concluded only in the cases expressly listed: work linked to non-renewable works or service contracts; replacement of a post-holder who is temporarily absent and whose post the employer must keep; periodic work of a discontinuous nature; an increase in workload or seasonal reasons. A fixed-term contract concluded in breach of the law is deemed an open-ended contract. Since ordonnance 96-21 the labour inspector checks that the fixed-term contract was concluded for one of the cases expressly provided in art. 12, and using a fixed-term contract outside the cases and conditions of arts. 12 and 12 bis is fined.",
+    "check_hint": "Identify the stated reason for the fixed term and map it to one of the listed cases. Flag a CDD for a permanent, ongoing job, a generic reason (e.g. 'besoins du service'), or no reason. If no listed case fits, report requalification into an open-ended contract.",
+    "sanction": "requalification",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "12"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "14"
+      },
+      {
+        "text_key": "ordonnance:96-21",
+        "article": "12"
+      },
+      {
+        "text_key": "ordonnance:96-21",
+        "article": "146"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 12 bis (inspector control) and art. 146 bis (fine of 1,000-2,000 DA per violation) apply from 1996-07-09. Ordonnance 96-21 art. 2 also completed art. 12 with an extra case; only its opening words survive in the raw OCR page ('عندما يتعلق الأمر بنشاطات أو أشغال ذات مدة ...', activities or works of [limited] duration) and no article row holds it, so it is not cited: a lawyer must confirm the full wording from JO n° 43/1996 before treating such a contract as outside the cases. The French texts of 96-21, 91-29 and 97-02 are missing from the corpus (404); 96-21 is cited from the Arabic OCR. Corpus quirks: the text of art. 12 bis is stored as ordonnance:96-21 art. '12' (the word 'مكرر' was split off), and the same document has a second row numbered '12' (art. 12 of 96-21, on art. 93 bis); art. 146 bis is stored as '146'."
+  },
+  {
+    "rule_id": "employment.duration.fixed_term_mentions",
+    "area": "employment",
+    "title": "Fixed-term contract must state its duration and the reasons for it",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": "contract concluded for a fixed term (CDD)"
+    },
+    "requirement": "In every permitted fixed-term case the contract must specify the duration of the employment relationship and the reasons for the duration chosen. Since 1996 the stipulated duration must also match the activity for which the worker was hired. A fixed-term contract concluded in breach of these provisions is deemed open-ended.",
+    "check_hint": "Look for an explicit term (end date, or a precisely defined event such as the return of the replaced worker) and a stated reason for that duration. Flag a CDD with no duration, no reason, or a duration out of proportion with the stated activity (e.g. a multi-year CDD for a seasonal peak).",
+    "sanction": "requalification",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "12"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "14"
+      },
+      {
+        "text_key": "ordonnance:96-21",
+        "article": "12"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The duration-matches-activity condition comes from art. 12 bis (ordonnance 96-21 art. 3, from 1996-07-09), stored in the corpus as ordonnance:96-21 art. '12' (see employment.duration.fixed_term_cases). The corpus has no rule on the number of renewals of a CDD; successive renewals for a permanent need should be assessed against arts. 12 and 12 bis by a lawyer."
+  },
+  {
+    "rule_id": "employment.part_time.conditions",
+    "area": "employment",
+    "title": "Part-time work only on legal grounds and never below half the legal duration",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": "part-time contract"
+    },
+    "requirement": "An open-ended contract may be concluded for part time (average hours below the legal working duration) when the available volume of work does not allow full-time employment, or when a worker in service asks for it for family or personal reasons and the employer accepts. Part-time work can in no case be less than half the legal working duration. A contract clause contrary to the law is void and replaced by the legal provisions.",
+    "check_hint": "Compute the contractual weekly hours: fewer than half the legal weekly duration (that is, below 20 hours against the 40-hour legal week of ordonnance 97-03) is not allowed. Check that the contract states which ground for part time applies.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "13"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "136"
+      },
+      {
+        "text_key": "ordonnance:97-03",
+        "article": "2"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Ordonnance 96-21 art. 4 added a second paragraph to art. 13; its text is lost in the corpus OCR (only the heading 'تتمم المادة 13 ... بفقرة 2' survives), so the current wording of art. 13 cannot be fully confirmed. Art. 13 states no sanction; clause nullity rests on art. 136. The legal weekly duration is 40 hours since 1997 (ordonnance 97-03 art. 2; see employment.working_time.limits)."
+  },
+  {
+    "rule_id": "employment.capacity.minimum_age",
+    "area": "employment",
+    "title": "Worker must be at least 16, except under an apprenticeship contract",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie",
+        "mineur"
+      ],
+      "features": [],
+      "conditions": "worker under 16 at hiring"
+    },
+    "requirement": "The minimum age for recruitment can in no case be under sixteen, except under apprenticeship contracts made in accordance with the law. An employment relationship that does not comply with the legislation in force is null and void, but its annulment cannot deprive the worker of the pay due for work performed. Recruiting a young worker below the legal age, outside apprenticeship, is also punished by a fine (and prison on repeat offence).",
+    "check_hint": "Compare the worker's date of birth with the hiring date. Under 16 and not an apprenticeship contract: report the contract void, while noting that wages for work already done remain due.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "15"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "135"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "140"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Absolute nullity is derived from art. 135 (non-conforming relationship null and void); art. 15 itself states no sanction. Fine amounts in art. 140 are the 1990 figures and may have been revised by texts outside the corpus."
+  },
+  {
+    "rule_id": "employment.capacity.minor_worker",
+    "area": "employment",
+    "title": "Minor worker needs the guardian's authorization and cannot do dangerous work",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie",
+        "mineur"
+      ],
+      "features": [],
+      "conditions": "worker aged 16 to 18 at hiring"
+    },
+    "requirement": "A minor worker may be recruited only on presentation of an authorization issued by their legal guardian, and may not be employed on dangerous or unhealthy work, or work harmful to their health or morality. Civil majority is 19 full years.",
+    "check_hint": "If the worker is under 19, look for the guardian's written authorization (attached or referred to) and check the job description for hazardous or unhealthy tasks. For night work see employment.working_time.night_work.",
+    "sanction": "nullite_relative",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "15"
+      },
+      {
+        "text_key": "ordonnance:75-58",
+        "article": "40"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Law 90-11 does not define 'mineur' nor state the sanction for a missing authorization; relative nullity in the minor's interest is an inference (art. 135 nullity of a non-conforming relationship, read with civil-law capacity rules). Assignment to prohibited dangerous work affects the clause or post rather than the whole contract; a lawyer should confirm."
+  },
+  {
+    "rule_id": "employment.working_time.night_work",
+    "area": "employment",
+    "title": "No night work under 19; women only with a labour inspector derogation",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": "contract or schedule includes work between 21:00 and 05:00"
+    },
+    "requirement": "Night work is any work performed between 21:00 and 05:00; its rules, conditions and related rights are set by collective agreements. Workers of either sex under 19 full years cannot be assigned to night work. The employer may not use female staff for night work, unless the territorially competent labour inspector grants a special derogation because the nature of the activity and the post justify it.",
+    "check_hint": "Check shift and schedule clauses. Flag night shifts for a worker under 19, or for a female worker without reference to a labour inspector derogation, and check the night-work rights of the applicable collective agreement.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "27"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "28"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "29"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "1990 wording, not amended by any text in the corpus. Art. 143 (Arabic text only in the corpus) fines breaches of the night-work limits for young people and women. Later texts outside the corpus may have changed art. 29; confirm before flagging a female worker's night shift."
+  },
+  {
+    "rule_id": "employment.discrimination.clause_void",
+    "area": "employment",
+    "title": "Discriminatory clauses are void; equal pay for work of equal value",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Any provision of a collective agreement or of an employment contract that establishes any discrimination between workers in employment, pay or working conditions, based on age, sex, social or marital status, family ties, political convictions, or membership or non-membership of a union, is null and void. Every employer must ensure equal pay between workers for work of equal value, without any discrimination.",
+    "check_hint": "Look for pay, bonuses, promotion, or conditions that differ by sex, age, marital status, family ties, politics, or union membership; clauses requiring the worker not to join a union; clauses ending the contract on marriage.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "17"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "84"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 142 (Arabic text only in the corpus) also fines anyone who signs a collective agreement with discriminatory provisions."
+  },
+  {
+    "rule_id": "employment.trial_period.limits",
+    "area": "employment",
+    "title": "Trial period capped at 6 months (12 for highly qualified posts)",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": "contract includes a trial period"
+    },
+    "requirement": "A newly recruited worker may be subject to a trial period of no more than six months, which may be extended to twelve months for highly qualified posts; the trial period is set by collective negotiation for each category of workers or for all workers. During the trial the worker has the same rights and obligations as workers in similar posts, and the period counts toward seniority once the worker is confirmed. During the trial either party may end the relationship at any time without indemnity or notice.",
+    "check_hint": "Check the trial length, including any renewal, against 6 months (12 for a highly qualified post) and against the applicable collective agreement. Flag reduced pay or rights during the trial compared with confirmed staff in similar posts.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "18"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "19"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "20"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "137"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Discrepancy in the corpus: the French OCR of art. 18 reads 'dix (10) mois', the Arabic text reads 'ستة (06) أشهر' (six months). Six months is used here, from the Arabic text; confirm against JO n° 17/1990. Art. 18 states no sanction; voiding the excess rests on art. 137. What happens to a worker kept beyond the legal maximum (e.g. deemed confirmed) is for a lawyer to confirm."
+  },
+  {
+    "rule_id": "employment.working_time.limits",
+    "area": "employment",
+    "title": "Legal working week of 40 hours, 12-hour daily span and overtime cap",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "The legal weekly working duration is 40 hours in normal working conditions, spread over at least five working days. Collective agreements may reduce it for arduous or dangerous work and increase it for posts with periods of inactivity; in farming the reference duration is 1,800 hours a year. The daily span of effective work may in no case exceed twelve hours. Overtime must meet an absolute necessity of service and be exceptional; the employer may require overtime beyond the legal duration up to 20% of that duration, subject to the 12-hour span. Since 1996 these limits may be exceeded only in the cases expressly listed, preventing imminent accidents or repairing damage caused by accidents, and workers' representatives must then be consulted.",
+    "check_hint": "Compute contractual weekly hours and the daily span. Flag a normal schedule above 40 hours a week (or above the figure of the applicable collective agreement for listed posts) without overtime treatment, fewer than five working days for a full-time week, working days longer than 12 hours, and clauses obliging the worker to routine or unlimited overtime (more than 20% of the legal duration).",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "ordonnance:97-03",
+        "article": "2"
+      },
+      {
+        "text_key": "ordonnance:97-03",
+        "article": "4"
+      },
+      {
+        "text_key": "ordonnance:97-03",
+        "article": "5"
+      },
+      {
+        "text_key": "ordonnance:97-03",
+        "article": "7"
+      },
+      {
+        "text_key": "ordonnance:97-03",
+        "article": "8"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "31"
+      },
+      {
+        "text_key": "ordonnance:96-21",
+        "article": "5"
+      }
+    ],
+    "in_force_from": "1997-03-12",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Ordonnance 97-03 of 11 January 1997 (JO n° 3/1997, French text OCR'd from the scanned issue) fixes the legal duration and repeals arts. 22 to 26 of law 90-11 (its art. 8), which set 44 hours; it took effect two months after publication (art. 9), hence in_force_from about 1997-03-12, to be confirmed. For contracts signed between 1990-04-21 and that date the 1990 figure of 44 hours applied. Art. 6 (break in a continuous shift) is partly lost in the OCR. The 96-21 exception (art. 5, from 1996-07-09) is Arabic OCR with lost words. Art. 143 bis (stored as ordonnance:96-21 art. '143') fines overtime overruns. Check whether a later text changed the 40-hour figure."
+  },
+  {
+    "rule_id": "employment.wage.overtime_premium",
+    "area": "employment",
+    "title": "Overtime premium of at least 50%; rest-day work compensated",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": "contract provides for overtime or work on rest days"
+    },
+    "requirement": "Overtime hours give rise to a premium that can in no case be lower than 50% of the normal hourly wage. The weekly rest day and public holidays are legal rest days; a worker who works on a legal rest day is entitled to compensatory rest of equal duration and to the overtime premium.",
+    "check_hint": "Flag overtime premiums below 50%, clauses saying overtime is unpaid or covered by the base salary without the premium, and rest-day work without compensatory rest and premium.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "32"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "35"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "36"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "1990 wording, not amended by any text in the corpus."
+  },
+  {
+    "rule_id": "employment.rest.weekly_rest_and_paid_leave",
+    "area": "employment",
+    "title": "Weekly rest day and non-waivable paid annual leave",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "The worker is entitled to one full day of rest per week, normally Friday under ordinary conditions; it may be deferred or taken on another day, or given by rotation, where economic or production requirements demand it. Every worker is entitled to annual leave paid by the employer, at two and a half days per month of work, up to thirty calendar days per year of work. Any waiver by the worker of all or part of the leave is null and void.",
+    "check_hint": "Flag schedules without a full weekly rest day, annual leave below 2.5 days per month worked, and clauses by which the worker waives leave or accepts payment instead of taking it.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "33"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "37"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "39"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "41"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Friday as the normal weekly rest day is the 1990 wording; a later text outside the corpus may have changed it. Ordonnance 96-21 rewrote art. 42 (at least 10 extra leave days in the southern wilayas) and art. 44; ordonnance 97-02 added arts. 52 bis to 52 bis 3 (special fund paying leave in some sectors). The Arabic text of art. 39 is truncated in the corpus; the French text carries the nullity of the waiver."
+  },
+  {
+    "rule_id": "employment.wage.monetary_and_regular_payment",
+    "area": "employment",
+    "title": "Pay must be in money, paid regularly, and not withheld",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "In return for the work performed, the worker is entitled to remuneration, as a salary or as income proportional to output. Remuneration is expressed exclusively in monetary terms and paid exclusively by monetary means. The employer must pay each worker regularly, at the end of each pay period, the remuneration due. Remuneration owed by the employer cannot be subjected to opposition or seizure, or withheld for any reason, to the detriment of the workers.",
+    "check_hint": "Flag pay stated in goods, housing or other benefits in kind instead of money, pay without a fixed period, and clauses allowing the employer to retain or withhold salary (e.g. as a deposit, guarantee or penalty).",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "80"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "85"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "88"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "90"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Reading art. 90 ('retenues pour quelque motif que ce soit') as barring contractual withholding clauses is an interpretation; deductions allowed by tax, social security or seizure rules outside 90-11 may apply. Art. 150 (Arabic text only in the corpus) fines failure to pay wages when due; art. 86 requires a pay slip listing every pay component."
+  },
+  {
+    "rule_id": "employment.wage.minimum",
+    "area": "employment",
+    "title": "Pay may not be below the SNMG or the collective-agreement minimum",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "The guaranteed national minimum wage (SNMG) is fixed by decree after consulting the most representative unions of workers and employers. Paying a worker less than the SNMG, or less than the minimum wage set by a collective agreement, is fined. A contract clause setting pay below these minima is contrary to law, void, and replaced by the legal rule.",
+    "check_hint": "Compare the base salary (prorated for part time) with the SNMG in force at signature and with the minimum wage of the applicable collective agreement for the post's classification.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "87"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "149"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "136"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The SNMG amount is set by decree and is not in this corpus. Art. 149 exists only in the Arabic text in the corpus (the French base text stops at art. 140); its fine amounts are the 1990 figures."
+  },
+  {
+    "rule_id": "employment.clauses.less_favourable_void",
+    "area": "employment",
+    "title": "Clauses contrary to law or less favourable than law or collective agreements are void",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Any clause of an employment contract contrary to legislative or regulatory provisions is null and void and replaced by right by the provisions of the law. Any clause that derogates, to the worker's detriment, from rights granted by legislation, regulations and collective agreements is null and void. The contract is modified when law, regulations or collective agreements set rules more favourable than its terms, and the most favourable provisions of the collective agreements the employer signed or joined apply to its workers, unless the employment contract is more favourable.",
+    "check_hint": "For each clause on pay, hours, leave, trial, notice or termination, compare it with the law and the applicable collective agreement. A less favourable clause is void and the more favourable rule applies; the rest of the contract stands.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "136"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "137"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "62"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "118"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "This is the general basis for the clause_nulle sanction of the other employment rules. Ordonnance 96-21 art. 18 inserts 'accord collectif' after 'convention collective' in arts. 115 to 133 (including 118), so collective agreements of both kinds count."
+  },
+  {
+    "rule_id": "employment.foreign_worker.conditions",
+    "area": "employment",
+    "title": "Foreign workers only under the legal conditions",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie",
+        "etranger"
+      ],
+      "features": [],
+      "conditions": "worker is a foreign national"
+    },
+    "requirement": "An employer may recruit foreign workers under the conditions set by the legislation and regulations in force, when no qualified national workforce is available. An employment relationship that does not comply with the legislation in force is null and void, but the worker keeps the pay due for work performed.",
+    "check_hint": "If the worker is a foreign national, look for the work authorization or permit and its validity for this employer and post, and for any justification that no qualified national worker was available.",
+    "sanction": "nullite_absolue",
+    "severity": "blocking",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "21"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "135"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The detailed conditions (work permit, etc.) are in a separate text on the employment of foreign workers that is not in the corpus; art. 21 only refers to it. Absolute nullity is derived from art. 135; a lawyer should confirm against the specific text. The 22-16 Arabic document in the corpus also carries free-zone rules on foreign staff (arts. 17-19 of another 2022 law), which are not part of law 90-11."
+  },
+  {
+    "rule_id": "employment.modification.mutual_consent",
+    "area": "employment",
+    "title": "Contract terms change only by mutual agreement or more favourable law",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Subject to the provisions of law 90-11, the terms and nature of the employment contract may be modified by the joint will of the worker and the employer. The contract is also modified when law, regulations or collective agreements set rules more favourable to the workers than its terms.",
+    "check_hint": "Flag clauses letting the employer change pay, job classification or contract duration unilaterally, without the worker's agreement.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "63"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "62"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "137"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Art. 63 states no sanction; treating a unilateral-change clause as void rests on arts. 63 and 137 and is an interpretation for a lawyer to confirm, especially for mobility or schedule clauses agreed in advance. The French OCR reads 'les clauses et la mesure du contrat'; the Arabic text reads 'شروط عقد العمل وطبيعته' (terms and nature)."
+  },
+  {
+    "rule_id": "employment.transfer.contracts_continue",
+    "area": "employment",
+    "title": "Contracts continue with the new employer when the employer's legal situation changes",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "If the legal situation of the employer changes, all employment relationships in force on the day of the change continue between the new employer and the workers. Any change to these relationships can only be made in the forms and conditions of law 90-11, through collective negotiation.",
+    "check_hint": "Flag clauses saying the contract ends automatically, or the worker loses seniority or rights, on sale, merger, transfer of the business or change of the employer's legal form.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "74"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "137"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "1990 wording, not amended by any text in the corpus."
+  },
+  {
+    "rule_id": "employment.termination.resignation",
+    "area": "employment",
+    "title": "Resignation is the worker's right, with notice set by collective agreement",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Resignation is a right of the worker. A worker who wants to end the relationship gives the employer a written resignation and leaves the post after a notice period under the conditions set by the collective agreements. A clause that derogates from this right to the worker's detriment is void.",
+    "check_hint": "Flag clauses that forbid resignation, make it depend on the employer's acceptance, impose a notice longer than the applicable collective agreement, or penalize resignation by forfeiting pay already earned.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:90-11",
+        "article": "68"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "137"
+      }
+    ],
+    "in_force_from": "1990-04-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "Clauses requiring repayment of training costs on early resignation are not addressed by law 90-11 in the corpus; assess them under general contract law."
+  },
+  {
+    "rule_id": "employment.termination.dismissal",
+    "area": "employment",
+    "title": "Dismissal only for serious fault, with procedure and notice; otherwise abusive",
+    "applies_to": {
+      "contract_types": [
+        "travail"
+      ],
+      "parties": [
+        "employeur",
+        "salarie"
+      ],
+      "features": [],
+      "conditions": ""
+    },
+    "requirement": "Dismissal without notice or allowances is possible for serious faults: besides serious faults punishable by criminal law committed at work, art. 73 as rewritten by law 91-29 lists acts such as refusing work instructions from the hierarchy, disclosing professional information or internal documents without authorization, taking part in a concerted work stoppage in breach of the law, and using alcohol or drugs at the workplace. In qualifying the fault the employer must weigh the circumstances, extent, gravity, harm caused and the worker's past conduct (73-1). Dismissal follows the procedure of the internal regulations, which must provide written notification and a hearing where the worker may be assisted by a co-worker (73-2). Any individual dismissal in breach of the law is deemed abusive, and the employer bears the burden of proof (73-3). A dismissed worker who committed no serious fault is entitled to notice, with a minimum set by collective agreements and two paid hours a day during notice, or a payment in lieu (73-5, 73-6). Under art. 73-4 as rewritten in 1996, a dismissal in breach of procedure is annulled with compensation, and an abusive dismissal leads to reinstatement or, if a party refuses, compensation of at least six months' pay.",
+    "check_hint": "Flag clauses letting the employer dismiss at will or for grounds that are not serious faults without notice, skip the written notification and hearing, or have the worker waive notice or the right to challenge the dismissal in court.",
+    "sanction": "clause_nulle",
+    "severity": "major",
+    "basis": [
+      {
+        "text_key": "loi:91-29",
+        "article": "2"
+      },
+      {
+        "text_key": "loi:91-29",
+        "article": "3"
+      },
+      {
+        "text_key": "ordonnance:96-21",
+        "article": "73"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "73"
+      },
+      {
+        "text_key": "loi:90-11",
+        "article": "137"
+      }
+    ],
+    "in_force_from": "1991-12-21",
+    "in_force_to": null,
+    "review_status": "draft",
+    "notes": "The French text of law 91-29 is missing from the corpus (404); the Arabic OCR drops lines in the art. 73 list (other listed acts are lost) and at the end of art. 73-3, where the burden-of-proof sentence is cut ('وعلى المستخدم ان يثبت'). In the corpus loi:91-29 has two rows numbered '2'; the art. 73 rewording is the second (the first is the end of law 91-28 and the heading of 91-29). Arts. 73-1 to 73-6 are in loi:91-29 art. '3'. Art. 73-4 of 1991 was replaced by ordonnance 96-21 art. 9 (from 1996-07-09), stored as ordonnance:96-21 art. '73'. loi:90-11 art. 73 is the superseded 1990 wording, cited for reference. The dismissal indemnity of art. 72 and economic dismissals (arts. 69-71) are outside this rule; later texts on them may exist outside the corpus."
+  }
+]

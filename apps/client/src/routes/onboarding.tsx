@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BuildingsIcon, CircleNotchIcon, UserPlusIcon, XIcon } from "@phosphor-icons/react";
@@ -8,6 +9,17 @@ import { organizationsActions } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
 
 export const Route = createFileRoute("/onboarding")({
+  // Only for a signed-in user without an org: a member landing here (back button, stale cache) would get
+  // 409 "You already belong to an organisation" on Continue.
+  beforeLoad: async ({ context }) => {
+    let user;
+    try {
+      user = await context.queryClient.fetchQuery(currentUserQueryOptions);
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+    if (user.org_id) throw redirect({ to: "/dashboard" });
+  },
   component: OnboardingPage,
 });
 
