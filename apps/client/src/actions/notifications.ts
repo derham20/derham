@@ -22,11 +22,11 @@ export interface NotificationPreferences {
 }
 
 export const notificationsActions = {
+  // No notifications backend yet (FR-NOT-01). The demo entries in mock-data
+  // point at contracts real accounts don't have and gave every new account a
+  // fake unread badge, so the inbox stays empty until the endpoint exists.
   getInbox(): Promise<NotificationInbox> {
-    return mock({
-      notifications: mockNotifications,
-      unread_count: mockNotifications.filter((n) => !n.read).length,
-    });
+    return mock({ notifications: [], unread_count: 0 });
   },
 
   markRead(id: string): Promise<NotificationEntry> {

@@ -7,6 +7,8 @@ import { ContractStatus, type ContractDocument } from "@/actions/contracts";
 import { isTreated } from "@/lib/contract-status";
 import { cn } from "@/lib/utils";
 
+// Colours: Derham's orange ramp (ink-orange → primary → secondary → peach),
+// darkest for the widest stage.
 // Look modelled on BoardUI's Pro "Funnel Chart Card" (from its public
 // screenshot; no Pro source used): S-curved bands sized to their share of the
 // first stage, haloed, a % pill per stage, swatched footer tiles. Hovering or
@@ -21,16 +23,16 @@ const RANGES: { id: Range; label: string }[] = [
 ];
 
 const STAGES: { name: string; verb: string; color: string; swatch: string; match: (c: ContractDocument) => boolean }[] = [
-  { name: "Added", verb: "added", color: "var(--color-orange-500)", swatch: "bg-orange-500", match: () => true },
-  { name: "Analysed", verb: "analysed", color: "var(--color-sky-500)", swatch: "bg-sky-500", match: isTreated },
+  { name: "Added", verb: "added", color: "var(--color-orange-700)", swatch: "bg-orange-700", match: () => true },
+  { name: "Analysed", verb: "analysed", color: "var(--primary)", swatch: "bg-primary", match: isTreated },
   {
     name: "Approved",
     verb: "approved",
-    color: "var(--color-violet-400)",
-    swatch: "bg-violet-400",
+    color: "var(--secondary)",
+    swatch: "bg-secondary",
     match: (c) => c.status === ContractStatus.APPROVED || c.status === ContractStatus.SIGNED,
   },
-  { name: "Signed", verb: "signed", color: "var(--color-lime-500)", swatch: "bg-lime-500", match: (c) => c.status === ContractStatus.SIGNED },
+  { name: "Signed", verb: "signed", color: "var(--color-orange-200)", swatch: "bg-orange-200", match: (c) => c.status === ContractStatus.SIGNED },
 ];
 
 // SVG geometry: each stage is a 100-wide slot in a 400×100 box, bands centred on y=50.

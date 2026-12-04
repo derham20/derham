@@ -71,7 +71,8 @@ function Signal({ contract }: { contract: ContractDocument }) {
     );
   }
   if (contract.compliance?.status !== "done") {
-    return <span className="text-sm text-muted-foreground">Not analysed</span>;
+    const running = [contract.extraction?.status, contract.compliance?.status].includes("running");
+    return <span className="text-sm text-muted-foreground">{running ? "Analysing…" : "Not analysed"}</span>;
   }
   const worst = worstSeverity(contract);
   if (!worst) {
