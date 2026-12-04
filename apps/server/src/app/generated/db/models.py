@@ -85,6 +85,7 @@ class ContractVersion:
     version: int
     content_hash: str
     author_id: Optional[uuid.UUID]
+    co_author_ids: List[uuid.UUID]
     lines_added: int
     lines_removed: int
     changed_fields: List[str]

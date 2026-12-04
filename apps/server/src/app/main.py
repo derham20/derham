@@ -8,13 +8,15 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.errors import install_error_handlers
 from app.core.redis import redis
+from app.modules.collab.rooms import rooms
 from app.modules.notifications.hub import hub
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     yield
-    await hub.stop()
+    await rooms.flush_all()  # save what people typed since the last save (needs the database, so first)
+    await hub.stop()  # the notification listener
     await engine.dispose()
     await redis.aclose()
 

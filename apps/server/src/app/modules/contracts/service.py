@@ -11,7 +11,7 @@ from app.api.dependencies import OrgUser
 from app.core.errors import AppError
 from app.generated.db import models
 from app.core.llm import LLMError, chat_json
-from app.core.storage import delete_file, put_file
+from app.core.storage import delete_file, get_file, put_file
 from app.generated.db.contracts import (
     CreateContractParams,
     InsertContractFileParams,
@@ -142,7 +142,7 @@ class ContractService:
         await self.repo.add_version(
             InsertContractVersionParams(
                 contract_id=row.id, version=1, content_hash=content_hash(content), author_id=user.id,
-                lines_added=len(content.splitlines()), lines_removed=0, changed_fields=["content"],
+                co_author_ids=[], lines_added=len(content.splitlines()), lines_removed=0, changed_fields=["content"],
             )
         )
         await log_activity(
@@ -225,14 +225,16 @@ class ContractService:
         if await active_job_for(contract_id):
             raise AppError(409, "This contract is being processed. Wait for it to finish, then save again.")
 
-    async def _record_version(self, user: OrgUser, old: models.Contract, new: models.Contract, fields: list[str]) -> None:
+    async def _record_version(self, user: OrgUser, old: models.Contract, new: models.Contract, fields: list[str],
+                              co_author_ids: list[UUID] | None = None) -> tuple[int, int]:
         added, removed = line_diff(old.content, new.content)
         await self.repo.add_version(
             InsertContractVersionParams(
                 contract_id=new.id, version=new.version, content_hash=content_hash(new.content), author_id=user.id,
-                lines_added=added, lines_removed=removed, changed_fields=fields,
+                co_author_ids=co_author_ids or [], lines_added=added, lines_removed=removed, changed_fields=fields,
             )
         )
+        return added, removed
 
     async def _log(self, user: OrgUser, action: str, contract_id: UUID, metadata: dict[str, Any]) -> None:
         await log_activity(
@@ -283,7 +285,55 @@ class ContractService:
         if content_changed:
             policy_ids = from_json(old.compliance).get("policy_ids") or []
             await self.start_job(user, contract_id, "extract_clauses", policy_ids, chain_compliance=True)
+            from app.modules.collab.rooms import rooms  # avoids an import cycle
+
+            await rooms.text_saved(contract_id, row.content, row.version)  # people editing live see this save
         return row
+
+    async def save_live_change(self, author: OrgUser, contract_id: UUID, content: str,
+                               co_author_ids: list[UUID], sections: list[str]) -> tuple[models.Contract, bool] | None:
+        """Saves one live co-editing change (FR-COL-02): a version and a `contract.edited` entry for its author, with
+        those who edited the same section as co-authors. Unlike update() it is never refused: the live document is
+        the latest text, so it saves on top of any save made meanwhile, and saves while an analysis runs.
+
+        Returns the row and whether the analysis (re-run on each change) can start now: not while one is running,
+        whose result is about older text, so the room starts it once that one is done. None if the contract is gone."""
+        for _ in range(3):  # a REST save can land between the read and the write: write on top of it
+            old = await self.repo.get(contract_id, author.org_id)
+            if old is None:
+                return None
+            if content == old.content:
+                return old, False
+            busy = await active_job_for(contract_id) is not None
+            pending = None if busy else json.dumps(stage("pending"))
+            row = await self.repo.update_fields(
+                UpdateContractFieldsParams(
+                    content=content, file_name=None, category=None, extraction=pending, compliance=pending,
+                    id=contract_id, org_id=author.org_id, expected_version=old.version,
+                )
+            )
+            if row is None:
+                continue
+            added, removed = await self._record_version(author, old, row, ["content"], co_author_ids)
+            await self._log(author, "contract.edited", contract_id, {
+                "version": row.version, "lines_added": added, "lines_removed": removed, "sections": sections,
+                "co_author_ids": [str(u) for u in co_author_ids],
+            })
+            return row, not busy
+        raise AppError(409, "This contract keeps changing: the live change will be saved on the next try")
+
+    async def start_analysis(self, user: OrgUser, contract_id: UUID) -> bool:
+        """Re-runs extraction then compliance (same policies as before) after a live change. False when one is
+        already running."""
+        row = await self.get_row(user, contract_id)
+        policy_ids = from_json(row.compliance).get("policy_ids") or []
+        try:
+            await self.start_job(user, contract_id, "extract_clauses", policy_ids, chain_compliance=True)
+        except AppError as exc:
+            if exc.status == 409:
+                return False
+            raise
+        return True
 
     async def update_clause(self, user: OrgUser, contract_id: UUID, clause_id: str, data: ClauseUpdateIn) -> models.Contract:
         old = await self.get_row(user, contract_id)
@@ -391,6 +441,7 @@ class ContractService:
             VersionOut(
                 id=str(v.id), version=v.version, content_hash=v.content_hash,
                 author_id=str(v.author_id) if v.author_id else None,
+                co_author_ids=[str(u) for u in v.co_author_ids],
                 diff_summary=DiffSummary(
                     lines_added=v.lines_added, lines_removed=v.lines_removed, changed=bool(v.changed_fields)
                 ),
@@ -398,6 +449,14 @@ class ContractService:
             )
             for v in await self.repo.versions(contract_id, limit, skip)
         ]
+
+    async def original_file(self, user: OrgUser, contract_id: UUID) -> tuple[bytes, str, str]:
+        """The uploaded original as stored (#27): its bytes, content type and file name."""
+        await self.get_row(user, contract_id)  # 404 unless it's in the user's organisation
+        file = await self.repo.get_file(contract_id)
+        if file is None:  # written in the app
+            raise AppError(404, "This contract has no original file")
+        return await get_file(file.storage_key), file.content_type, file.file_name
 
     async def export_pdf(self, user: OrgUser, contract_id: UUID) -> tuple[str, bytes]:
         from app.modules.contracts.pdf import render_pdf

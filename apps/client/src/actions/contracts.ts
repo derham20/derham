@@ -234,7 +234,10 @@ export interface ContractVersionEntry {
   id: string;
   version: number;
   content_hash: string;
-  author_id: string;
+  /** null once the account is deleted. */
+  author_id: string | null;
+  /** Who edited this version with the author, live in the same section (FR-COL-02). */
+  co_author_ids: string[];
   diff_summary: DiffSummary;
   changed_fields: string[];
   created_at: string;

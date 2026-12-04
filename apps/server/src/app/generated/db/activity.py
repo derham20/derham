@@ -4,7 +4,7 @@
 # source: activity.sql
 import dataclasses
 import datetime
-from typing import Any, Optional
+from typing import Any, AsyncIterator, Optional
 import uuid
 
 import sqlalchemy
@@ -37,6 +37,43 @@ class InsertActivityParams:
     hash: str
 
 
+LIST_CONTRACT_CHANGES = """-- name: list_contract_changes \\:many
+SELECT a.id, a.action_type, a.created_at, a.metadata\\:\\:text AS metadata,
+       c.id AS contract_id, c.file_name AS contract_name,
+       v.version, v.lines_added, v.lines_removed,
+       u.id AS author_id, u.full_name AS author_name, u.email AS author_email,
+       COALESCE((SELECT json_agg(json_build_object('id', cu.id, 'full_name', cu.full_name, 'email', cu.email)
+                                 ORDER BY cu.full_name)
+                 FROM users cu WHERE cu.id = ANY(v.co_author_ids)), '[]')\\:\\:text AS co_authors
+FROM activity_log a
+JOIN contracts c ON c.id\\:\\:text = a.target_id AND c.org_id = a.org_id
+JOIN contract_versions v ON v.contract_id = c.id AND v.version = (a.metadata->>'version')\\:\\:int
+LEFT JOIN users u ON u.id = a.actor_id
+WHERE a.org_id = :p1
+  AND a.action_type IN ('contract.edited', 'contract.updated')
+  AND (:p2\\:\\:bigint IS NULL OR a.id < :p2\\:\\:bigint)
+ORDER BY a.id DESC
+LIMIT :p3
+"""
+
+
+@dataclasses.dataclass()
+class ListContractChangesRow:
+    id: int
+    action_type: str
+    created_at: datetime.datetime
+    metadata: str
+    contract_id: uuid.UUID
+    contract_name: str
+    version: int
+    lines_added: int
+    lines_removed: int
+    author_id: Optional[uuid.UUID]
+    author_name: Optional[str]
+    author_email: Optional[str]
+    co_authors: str
+
+
 LOCK_ACTIVITY_CHAIN = """-- name: lock_activity_chain \\:exec
 SELECT pg_advisory_xact_lock(hashtext(:p1\\:\\:text))
 """
@@ -64,6 +101,25 @@ class AsyncQuerier:
             "p8": arg.prev_hash,
             "p9": arg.hash,
         })
+
+    async def list_contract_changes(self, *, org_id: uuid.UUID, before_id: Optional[int], max_rows: int) -> AsyncIterator[ListContractChangesRow]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_CONTRACT_CHANGES), {"p1": org_id, "p2": before_id, "p3": max_rows})
+        async for row in result:
+            yield ListContractChangesRow(
+                id=row[0],
+                action_type=row[1],
+                created_at=row[2],
+                metadata=row[3],
+                contract_id=row[4],
+                contract_name=row[5],
+                version=row[6],
+                lines_added=row[7],
+                lines_removed=row[8],
+                author_id=row[9],
+                author_name=row[10],
+                author_email=row[11],
+                co_authors=row[12],
+            )
 
     async def lock_activity_chain(self, *, org_id: str) -> None:
         await self._conn.execute(sqlalchemy.text(LOCK_ACTIVITY_CHAIN), {"p1": org_id})

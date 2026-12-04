@@ -126,6 +126,7 @@ class VersionOut(BaseModel):
     version: int
     content_hash: str
     author_id: str | None
+    co_author_ids: list[str]  # who edited this version with the author, live in the same section
     diff_summary: DiffSummary
     changed_fields: list[str]
     created_at: datetime
