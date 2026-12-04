@@ -1,0 +1,86 @@
+"""Turn an uploaded file into contract text (FR-CON-01)."""
+
+import asyncio
+import base64
+import io
+from pathlib import Path
+
+import pypdfium2
+from docx import Document
+from pillow_heif import register_heif_opener
+from PIL import Image
+from pypdf import PdfReader
+
+from app.core.errors import AppError
+from app.core.llm import chat
+
+register_heif_opener()
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+MAX_OCR_PAGES = 20
+TEXT_TYPES = {".txt", ".md"}
+IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
+ALLOWED = TEXT_TYPES | IMAGE_TYPES | {".pdf", ".docx"}
+
+OCR_PROMPT = (
+    "Transcribe all the text on this contract page exactly, keeping its original language "
+    "(Arabic, French or English). Use Markdown headings for article titles. "
+    "Output only the transcription, no commentary. If the page has no text, output nothing."
+)
+
+
+def extension(file_name: str) -> str:
+    ext = Path(file_name).suffix.lower()
+    if ext not in ALLOWED:
+        raise AppError(415, "Unsupported file type. Upload a PDF, DOCX, TXT or an image (JPG, PNG, WEBP, HEIC).")
+    return ext
+
+
+def quick_text(file_name: str, data: bytes) -> str | None:
+    """Text that's in the file itself. None means the file needs OCR (scan or photo)."""
+    ext = extension(file_name)
+    if ext in TEXT_TYPES:
+        return data.decode("utf-8", errors="replace")
+    if ext == ".docx":
+        try:
+            doc = Document(io.BytesIO(data))
+        except Exception as exc:
+            raise AppError(422, "This DOCX file can't be read") from exc
+        return "\n\n".join(p.text for p in doc.paragraphs if p.text.strip())
+    if ext == ".pdf":
+        try:
+            reader = PdfReader(io.BytesIO(data))
+            text = "\n\n".join((page.extract_text() or "") for page in reader.pages)
+        except Exception as exc:
+            raise AppError(422, "This PDF file can't be read") from exc
+        # A scanned PDF has (almost) no text layer.
+        return text if len(text.strip()) >= 30 * max(len(reader.pages), 1) else None
+    return None
+
+
+def _page_images(file_name: str, data: bytes) -> list[bytes]:
+    if extension(file_name) == ".pdf":
+        pdf = pypdfium2.PdfDocument(data)
+        pages = [pdf[i].render(scale=2).to_pil() for i in range(min(len(pdf), MAX_OCR_PAGES))]
+    else:
+        pages = [Image.open(io.BytesIO(data))]
+    out = []
+    for img in pages:
+        img = img.convert("RGB")
+        img.thumbnail((2000, 2000))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=85)
+        out.append(buf.getvalue())
+    return out
+
+
+async def ocr(file_name: str, data: bytes) -> str:
+    images = await asyncio.to_thread(_page_images, file_name, data)
+    texts = []
+    for jpeg in images:
+        url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
+        texts.append(await chat([{"role": "user", "content": [
+            {"type": "image_url", "image_url": {"url": url}},
+            {"type": "text", "text": OCR_PROMPT},
+        ]}]))
+    return "\n\n".join(t.strip() for t in texts if t.strip())

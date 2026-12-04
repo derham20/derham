@@ -46,6 +46,15 @@ class Contract:
 
 
 @dataclasses.dataclass()
+class ContractFile:
+    contract_id: uuid.UUID
+    file_name: str
+    content_type: str
+    data: memoryview
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
 class ContractVersion:
     id: uuid.UUID
     contract_id: uuid.UUID
@@ -82,6 +91,23 @@ class Organization:
     id: uuid.UUID
     name: str
     created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class Policy:
+    id: uuid.UUID
+    org_id: Optional[uuid.UUID]
+    created_by: str
+    name: str
+    country: str
+    policy_type: str
+    description: Optional[str]
+    version: int
+    status: str
+    clauses: Any
+    source_policy_id: Optional[uuid.UUID]
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
 
 
 @dataclasses.dataclass()

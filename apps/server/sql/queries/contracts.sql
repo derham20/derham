@@ -40,3 +40,28 @@ SELECT
   count(*) FILTER (WHERE created_by = sqlc.arg(user_id))::int AS mine
 FROM contracts
 WHERE org_id = sqlc.arg(org_id);
+
+-- name: SetContractStages :exec
+UPDATE contracts
+SET extraction   = COALESCE(sqlc.narg(extraction)::jsonb, extraction),
+    compliance   = COALESCE(sqlc.narg(compliance)::jsonb, compliance),
+    status       = COALESCE(sqlc.narg(status)::text, status),
+    last_updated = now()
+WHERE id = sqlc.arg(id);
+
+-- name: SaveExtraction :exec
+UPDATE contracts
+SET content = $2, clauses = $3, extraction = $4, last_updated = now()
+WHERE id = $1;
+
+-- name: SaveCompliance :exec
+UPDATE contracts
+SET findings = $2, metrics = $3, compliance_score = $4, executive_summary = $5,
+    recommendation = $6, compliance = $7, last_updated = now()
+WHERE id = $1;
+
+-- name: InsertContractFile :exec
+INSERT INTO contract_files (contract_id, file_name, content_type, data) VALUES ($1, $2, $3, $4);
+
+-- name: GetContractFile :one
+SELECT * FROM contract_files WHERE contract_id = $1;

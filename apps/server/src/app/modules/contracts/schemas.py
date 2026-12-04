@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -70,6 +71,14 @@ class DashboardStatsOut(BaseModel):
     discardedContracts: int
     untreatedContracts: int
     myContracts: int
+
+
+class ComplianceCheckIn(BaseModel):
+    policy_ids: list[UUID] | None = None
+
+
+class JobStarted(BaseModel):
+    job_id: str
 
 
 class MessageOut(BaseModel):

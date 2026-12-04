@@ -40,6 +40,11 @@ SELECT id, org_id, created_by, file_name, category, content, status, version, cl
 """
 
 
+GET_CONTRACT_FILE = """-- name: get_contract_file \\:one
+SELECT contract_id, file_name, content_type, data, created_at FROM contract_files WHERE contract_id = :p1
+"""
+
+
 GET_CONTRACT_STATS = """-- name: get_contract_stats \\:one
 SELECT
   count(*)\\:\\:int AS total,
@@ -62,6 +67,11 @@ class GetContractStatsRow:
     discarded: int
     untreated: int
     mine: int
+
+
+INSERT_CONTRACT_FILE = """-- name: insert_contract_file \\:exec
+INSERT INTO contract_files (contract_id, file_name, content_type, data) VALUES (:p1, :p2, :p3, :p4)
+"""
 
 
 INSERT_CONTRACT_VERSION = """-- name: insert_contract_version \\:exec
@@ -106,6 +116,42 @@ class ListContractsParams:
     sort: str
     off: int
     lim: int
+
+
+SAVE_COMPLIANCE = """-- name: save_compliance \\:exec
+UPDATE contracts
+SET findings = :p2, metrics = :p3, compliance_score = :p4, executive_summary = :p5,
+    recommendation = :p6, compliance = :p7, last_updated = now()
+WHERE id = :p1
+"""
+
+
+@dataclasses.dataclass()
+class SaveComplianceParams:
+    id: uuid.UUID
+    findings: Any
+    metrics: Optional[Any]
+    compliance_score: Optional[float]
+    executive_summary: Optional[str]
+    recommendation: Optional[str]
+    compliance: Any
+
+
+SAVE_EXTRACTION = """-- name: save_extraction \\:exec
+UPDATE contracts
+SET content = :p2, clauses = :p3, extraction = :p4, last_updated = now()
+WHERE id = :p1
+"""
+
+
+SET_CONTRACT_STAGES = """-- name: set_contract_stages \\:exec
+UPDATE contracts
+SET extraction   = COALESCE(:p1\\:\\:jsonb, extraction),
+    compliance   = COALESCE(:p2\\:\\:jsonb, compliance),
+    status       = COALESCE(:p3\\:\\:text, status),
+    last_updated = now()
+WHERE id = :p4
+"""
 
 
 class AsyncQuerier:
@@ -178,6 +224,18 @@ class AsyncQuerier:
             last_updated=row[19],
         )
 
+    async def get_contract_file(self, *, contract_id: uuid.UUID) -> Optional[models.ContractFile]:
+        row = (await self._conn.execute(sqlalchemy.text(GET_CONTRACT_FILE), {"p1": contract_id})).first()
+        if row is None:
+            return None
+        return models.ContractFile(
+            contract_id=row[0],
+            file_name=row[1],
+            content_type=row[2],
+            data=row[3],
+            created_at=row[4],
+        )
+
     async def get_contract_stats(self, *, user_id: Optional[uuid.UUID], org_id: uuid.UUID) -> Optional[GetContractStatsRow]:
         row = (await self._conn.execute(sqlalchemy.text(GET_CONTRACT_STATS), {"p1": user_id, "p2": org_id})).first()
         if row is None:
@@ -190,6 +248,14 @@ class AsyncQuerier:
             untreated=row[4],
             mine=row[5],
         )
+
+    async def insert_contract_file(self, *, contract_id: uuid.UUID, file_name: str, content_type: str, data: memoryview) -> None:
+        await self._conn.execute(sqlalchemy.text(INSERT_CONTRACT_FILE), {
+            "p1": contract_id,
+            "p2": file_name,
+            "p3": content_type,
+            "p4": data,
+        })
 
     async def insert_contract_version(self, arg: InsertContractVersionParams) -> None:
         await self._conn.execute(sqlalchemy.text(INSERT_CONTRACT_VERSION), {
@@ -233,3 +299,30 @@ class AsyncQuerier:
                 uploaded_at=row[18],
                 last_updated=row[19],
             )
+
+    async def save_compliance(self, arg: SaveComplianceParams) -> None:
+        await self._conn.execute(sqlalchemy.text(SAVE_COMPLIANCE), {
+            "p1": arg.id,
+            "p2": arg.findings,
+            "p3": arg.metrics,
+            "p4": arg.compliance_score,
+            "p5": arg.executive_summary,
+            "p6": arg.recommendation,
+            "p7": arg.compliance,
+        })
+
+    async def save_extraction(self, *, id: uuid.UUID, content: str, clauses: Any, extraction: Any) -> None:
+        await self._conn.execute(sqlalchemy.text(SAVE_EXTRACTION), {
+            "p1": id,
+            "p2": content,
+            "p3": clauses,
+            "p4": extraction,
+        })
+
+    async def set_contract_stages(self, *, extraction: Optional[Any], compliance: Optional[Any], status: Optional[str], id: uuid.UUID) -> None:
+        await self._conn.execute(sqlalchemy.text(SET_CONTRACT_STAGES), {
+            "p1": extraction,
+            "p2": compliance,
+            "p3": status,
+            "p4": id,
+        })
