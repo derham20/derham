@@ -44,6 +44,12 @@ import)
   dc exec -T postgres psql -U derham -d postgres -q -v ON_ERROR_STOP=1 \
     -c 'DROP DATABASE IF EXISTS derham WITH (FORCE)' -c 'CREATE DATABASE derham OWNER derham'
   dc exec -T postgres pg_restore -U derham -d derham --no-owner --exit-on-error < "$work/db.dump"
+  # A dump from before a schema change gets it here. Each migration is safe to run on data that already has it.
+  for migration in apps/server/sql/migrations/*.sql; do
+    [ -f "$migration" ] || continue
+    echo "Applying $(basename "$migration")..."
+    dc exec -T postgres psql -U derham -d derham -q -v ON_ERROR_STOP=1 < "$migration"
+  done
 
   echo "Loading the uploaded files..."
   dc build server
