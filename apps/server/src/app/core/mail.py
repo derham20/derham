@@ -10,7 +10,7 @@ import smtplib
 import ssl
 import sys
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
+from email.utils import formataddr, formatdate, make_msgid
 
 from app.core.config import settings
 
@@ -38,11 +38,13 @@ def build_message(to: str, subject: str, text: str, html: str | None = None,
     msg["From"] = formataddr((settings.smtp_from_name, sender))
     msg["To"] = to
     msg["Subject"] = subject
+    msg["Date"] = formatdate(localtime=True)  # smtplib doesn't add it, and spam filters score its absence
     msg["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
     msg.set_content(text)
     if html:
         msg.add_alternative(html, subtype="html")
-        html_part = msg.get_payload()[1]
+        html_part = msg.get_body(("html",))
+        assert html_part is not None  # just added
         for name, data in (images or {}).items():
             html_part.add_related(data, "image", "png", cid=f"<{name}>", filename=f"{name}.png",
                                   disposition="inline")

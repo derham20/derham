@@ -60,6 +60,7 @@ def test_sends_over_ssl_with_login_and_an_html_alternative(smtp):
     [msg] = smtp.sent
     assert msg["From"] == "Derham <team@example.dz>" and msg["To"] == "new@acme.dz" and msg["Subject"] == "Welcome"
     assert msg["Message-ID"].endswith("@example.dz>")
+    assert msg["Date"]  # filters score mail without one as spam
     assert [p.get_content_type() for p in msg.iter_parts()] == ["text/plain", "text/html"]
 
 
