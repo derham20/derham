@@ -31,6 +31,7 @@ import {
   createCollabConnection,
   cursorColorFor,
   type CollabStatus,
+  type CollabUser,
 } from "@/lib/collab-ws";
 
 // FR-COL-08/09 (#85): CodeMirror 6 bound to the contract's shared Y.Text
@@ -149,10 +150,12 @@ interface Collaborator {
 
 interface CollabTextEditorProps {
   contractId: string;
-  /** The contract's last-saved content — shown read-only if the room denies write access (viewer-only role). */
+  /** The contract's last-saved content: shown read-only when the room refuses this person. */
   initialContent: string;
   collaborator: Collaborator;
   onContentChange: (content: string) => void;
+  /** Lets the page know whether edits are being saved by the room (live) or must be saved by hand. */
+  onStatusChange?: (status: CollabStatus) => void;
 }
 
 const STATUS_LABEL: Record<CollabStatus, string> = {
@@ -164,11 +167,13 @@ const STATUS_LABEL: Record<CollabStatus, string> = {
 };
 
 export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorProps>(
-  function CollabTextEditor({ contractId, initialContent, collaborator, onContentChange }, ref) {
+  function CollabTextEditor({ contractId, initialContent, collaborator, onContentChange, onStatusChange }, ref) {
     const [mode, setMode] = useState<"write" | "preview">("write");
     const [docText, setDocText] = useState("");
     const [status, setStatus] = useState<CollabStatus>("connecting");
-    const [peers, setPeers] = useState<{ name: string; color: string }[]>([]);
+    // The text comes from the server: typing before the first sync would land in an empty document.
+    const [synced, setSynced] = useState(false);
+    const [peers, setPeers] = useState<CollabUser[]>([]);
 
     const editorParentRef = useRef<HTMLDivElement | null>(null);
     const viewRef = useRef<EditorView | null>(null);
@@ -177,12 +182,15 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
     // One CRDT connection per contract for the lifetime of this component —
     // independent of write/preview mode so switching tabs never drops sync.
     useEffect(() => {
-      const connection = createCollabConnection(initialContent);
+      const connection = createCollabConnection(contractId);
       connectionRef.current = connection;
+      const color = cursorColorFor(collaborator.id);
       connection.awareness.setLocalStateField("user", {
+        id: collaborator.id,
         name: collaborator.name,
-        color: cursorColorFor(collaborator.id),
-      });
+        color,
+        colorLight: `${color}33`, // the selection highlight y-codemirror draws for this person
+      } satisfies CollabUser);
 
       const ytext = connection.doc.getText("content");
       const syncText = () => {
@@ -192,19 +200,23 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
       };
       ytext.observe(syncText);
 
+      // Everyone else in the document, once each (a person may have it open in several tabs).
       const syncPeers = () => {
-        const others = [...connection.awareness.getStates().entries()].filter(
-          ([clientId]) => clientId !== connection.awareness.clientID
-        );
-        setPeers(
-          others
-            .map(([, state]) => state.user)
-            .filter((user): user is { name: string; color: string } => !!user?.name)
-        );
+        const byId = new Map<string, CollabUser>();
+        for (const [clientId, state] of connection.awareness.getStates()) {
+          const user = state.user as CollabUser | undefined;
+          if (clientId === connection.awareness.clientID || !user?.name) continue;
+          if (user.id !== collaborator.id) byId.set(user.id ?? String(clientId), user);
+        }
+        setPeers([...byId.values()]);
       };
       connection.awareness.on("change", syncPeers);
 
-      const unsubscribeStatus = connection.onStatus(setStatus);
+      const unsubscribeStatus = connection.onStatus((next) => {
+        setStatus(next);
+        if (next === "live") setSynced(true);
+        onStatusChange?.(next);
+      });
 
       connection.connect();
 
@@ -214,6 +226,8 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
         ytext.unobserve(syncText);
         connection.disconnect();
         connectionRef.current = null;
+        setSynced(false);
+        setPeers([]);
       };
       // contractId is the only thing that should ever tear down and
       // reopen this room's connection — collaborator identity is stable
@@ -227,7 +241,7 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
     // so a remount here never loses or duplicates content.
     useEffect(() => {
       const connection = connectionRef.current;
-      if (mode !== "write" || status === "denied" || !editorParentRef.current || !connection) {
+      if (mode !== "write" || status === "denied" || !synced || !editorParentRef.current || !connection) {
         return;
       }
       const ytext = connection.doc.getText("content");
@@ -244,8 +258,31 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
             EditorView.theme({
               "&": { fontSize: "0.875rem" },
               "&.cm-focused": { outline: "none" },
-              ".cm-content": { fontFamily: "inherit", padding: "0.75rem" },
+              // Extra room on top so a name label over the first line isn't cut off.
+              ".cm-content": { fontFamily: "inherit", padding: "1.5rem 0.75rem 0.75rem" },
               ".cm-scroller": { fontFamily: "inherit", overflow: "auto" },
+              // Others' cursors (y-codemirror): by default a black hairline whose name only shows on hover.
+              // Here: a 2px caret in the person's colour, always labelled with their name.
+              ".cm-ySelectionCaret": {
+                borderLeft: "none",
+                borderRight: "none",
+                padding: "0 1px",
+                marginLeft: "-1px",
+                marginRight: "-1px",
+              },
+              ".cm-ySelectionCaretDot": { display: "none" },
+              ".cm-ySelectionInfo": {
+                opacity: 1,
+                top: "-1.4em",
+                left: "-1px",
+                padding: "1px 5px",
+                borderRadius: "4px 4px 4px 0",
+                fontFamily: "inherit",
+                fontSize: "0.7rem",
+                fontWeight: "600",
+                lineHeight: "1.3",
+                pointerEvents: "none",
+              },
             }),
           ],
         }),
@@ -256,7 +293,7 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
         view.destroy();
         viewRef.current = null;
       };
-    }, [mode, status === "denied"]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [mode, status === "denied", synced]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useImperativeHandle(
       ref,
@@ -397,20 +434,7 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
           )}
 
           <span className="text-xs text-muted-foreground ml-auto flex items-center gap-3">
-            {peers.length > 0 && (
-              <span className="flex items-center gap-1.5">
-                {peers.map((peer, i) => (
-                  <span
-                    key={`${peer.name}-${i}`}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium"
-                    style={{ backgroundColor: `${peer.color}22`, color: peer.color }}
-                  >
-                    <span className="size-1.5 rounded-full" style={{ backgroundColor: peer.color }} />
-                    {peer.name}
-                  </span>
-                ))}
-              </span>
-            )}
+            {peers.length > 0 && <PresenceBar peers={peers} />}
             <span
               className={cn(
                 "inline-flex items-center gap-1",
@@ -435,10 +459,21 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
               {initialContent || "You don't have permission to edit this contract."}
             </div>
           ) : (
-            <div
-              ref={editorParentRef}
-              className="min-h-[250px] h-[calc(95vh-30.5rem)] overflow-y-auto rounded-md border border-border bg-muted/80 [&_.cm-editor]:h-full [&_.cm-editor]:outline-none"
-            />
+            <div className="relative">
+              <div
+                ref={editorParentRef}
+                className="min-h-[250px] h-[calc(95vh-30.5rem)] overflow-y-auto rounded-md border border-border bg-muted/80 [&_.cm-editor]:h-full [&_.cm-editor]:outline-none"
+              />
+              {!synced && (
+                <div
+                  aria-busy="true"
+                  className="absolute inset-0 flex items-center justify-center gap-2 rounded-md text-sm text-muted-foreground"
+                >
+                  <CircleNotchIcon className="size-4 animate-spin" />
+                  Opening the shared document…
+                </div>
+              )}
+            </div>
           )
         ) : (
           <div className="min-h-[250px] h-[calc(95vh-30.5rem)] overflow-y-auto rounded-md border border-border bg-muted/80 p-4">
@@ -449,3 +484,30 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
     );
   }
 );
+
+/** Who else is editing right now: their initials in their cursor colour, and their names. */
+function PresenceBar({ peers }: { peers: CollabUser[] }) {
+  const names = peers.map((p) => p.name);
+  const label =
+    names.length === 1
+      ? `${names[0]} is editing`
+      : names.length === 2
+        ? `${names[0]} and ${names[1]} are editing`
+        : `${names[0]} and ${names.length - 1} others are editing`;
+  return (
+    <span className="flex items-center gap-2" title={names.join(", ")}>
+      <span className="flex -space-x-1.5" aria-hidden>
+        {peers.slice(0, 4).map((peer) => (
+          <span
+            key={peer.id}
+            className="inline-flex size-6 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-card"
+            style={{ backgroundColor: peer.color }}
+          >
+            {peer.name.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+        ))}
+      </span>
+      <span className="text-foreground/80">{label}</span>
+    </span>
+  );
+}
