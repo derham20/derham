@@ -1,0 +1,25 @@
+.PHONY: up down reset logs test check-frontend
+
+up: ## Build and start everything (client, server, postgres, redis)
+	@test -f .env || cp .env.example .env
+	docker compose up --build -d
+	@echo ""
+	@echo "  App:  http://localhost:3001"
+	@echo "  API:  http://localhost:8000/docs"
+
+down: ## Stop everything (keeps the database)
+	docker compose down
+
+reset: ## Wipe the database and start fresh (needed after a schema change)
+	docker compose down -v
+	$(MAKE) up
+
+logs: ## Follow the server logs
+	docker compose logs -f server
+
+test: ## Backend tests (needs postgres + redis)
+	docker compose up -d postgres redis
+	cd apps/server && uv run pytest -q
+
+check-frontend: ## Install, type-check and build the client
+	cd apps/client && pnpm install --frozen-lockfile && pnpm exec tsc --noEmit && pnpm exec vite build
