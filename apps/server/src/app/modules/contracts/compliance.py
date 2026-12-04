@@ -212,14 +212,35 @@ def can_apply(rule: Rule, profile: Profile) -> bool:
 
 # ---------- 3-6. the model's answers ----------
 
+def _ids(value: Any) -> list[str]:
+    """Rule ids as a model may write them: a list (of strings or numbers), one string ("r1, r2"), or null."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [p.strip() for p in re.split(r"[,\s]+", value) if p.strip()]
+    if isinstance(value, (int, float)):
+        value = [value]
+    return [f"r{v}" if isinstance(v, (int, float)) else str(v).strip() for v in value if v is not None]
+
+
+def _clause_list(value: Any) -> Any:
+    """Clauses as a list of {clause_id, rule_ids}, also when a model writes them as {"c3": ["r1", …]}."""
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        return [{"clause_id": k, "rule_ids": v} for k, v in value.items()]
+    return value
+
+
 class ClauseRules(BaseModel):
-    clause_id: str
-    rule_ids: list[str] = []
+    clause_id: Annotated[str, BeforeValidator(str)]
+    rule_ids: Annotated[list[str], BeforeValidator(_ids)] = []
 
 
 class Routing(BaseModel):
-    clauses: list[ClauseRules] = []
-    document_rule_ids: list[str] = []  # rules about what the whole document must contain or do
+    clauses: Annotated[list[ClauseRules], BeforeValidator(_clause_list)] = []
+    # rules about what the whole document must contain or do
+    document_rule_ids: Annotated[list[str], BeforeValidator(_ids)] = []
 
 
 Status = Literal["compliant", "partial", "non_compliant", "missing", "not_applicable"]
@@ -243,7 +264,7 @@ def _status(value: Any) -> str:
 
 
 class Verdict(BaseModel):
-    rule_id: str
+    rule_id: Annotated[str, BeforeValidator(lambda v: f"r{v}" if isinstance(v, (int, float)) else str(v))]
     status: Annotated[Status, BeforeValidator(_status)]
     reason: str = ""
     excerpt: str = ""  # the clause's own words concerned
@@ -253,8 +274,17 @@ class Verdict(BaseModel):
                           Field(ge=0, le=1)] = 0.7
 
 
+def _verdict_list(value: Any) -> Any:
+    """Verdicts as a list, also when a model writes them keyed by rule id ({"r1": {...}}) or as null."""
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        return [{"rule_id": k, **(v if isinstance(v, dict) else {"status": v})} for k, v in value.items()]
+    return value
+
+
 class Verdicts(BaseModel):
-    verdicts: list[Verdict] = []
+    verdicts: Annotated[list[Verdict], BeforeValidator(_verdict_list)] = []
 
 
 class Summary(BaseModel):

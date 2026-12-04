@@ -85,3 +85,14 @@ def test_a_person_can_set_the_document_type_and_it_is_kept(client, monkeypatch):
     assert started == [("extract_clauses", True)]  # analysed again, with the rules of a lease
     assert client.put(f"/contract/{c['_id']}/document-type", json={"document_type": "spaceship"}).status_code == 422
     assert compliance  # the module under test
+
+
+def test_routing_and_verdicts_accept_how_models_actually_write_them():
+    from app.modules.contracts.compliance import Routing, Verdicts
+
+    routed = Routing.model_validate({"clauses": {"c3": ["r1", 2], "c4": "r5, r6"}, "document_rule_ids": None})
+    assert [(c.clause_id, c.rule_ids) for c in routed.clauses] == [("c3", ["r1", "r2"]), ("c4", ["r5", "r6"])]
+    assert routed.document_rule_ids == []
+    verdicts = Verdicts.model_validate({"verdicts": {"r1": {"status": "violated", "reason": "x"}, "r2": "complies"}})
+    assert [(v.rule_id, v.status) for v in verdicts.verdicts] == [("r1", "non_compliant"), ("r2", "compliant")]
+    assert Verdicts.model_validate({"verdicts": None}).verdicts == []

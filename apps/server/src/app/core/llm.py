@@ -91,6 +91,8 @@ async def _chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[
             return schema.model_validate(json.loads(reply))
         except (ValueError, ValidationError) as exc:
             if attempt == 1:
+                log.warning("llm: %s didn't fit (%s); reply began: %r", schema.__name__,
+                            str(exc).splitlines()[0][:200], reply[:300])
                 raise LLMError("The AI returned data in an unexpected format") from exc
             reply = await chat(
                 [*messages, {"role": "assistant", "content": reply},
