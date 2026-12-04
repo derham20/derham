@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { Tabs as BuiTabs, TabList, Tab } from "@/components/base/tabs/tabs";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
@@ -57,29 +57,23 @@ interface TabsProps {
   children: React.ReactNode;
 }
 
+/** Page-level tabs on BoardUI's underline tabs (React Aria: arrow keys, roving focus).
+ *  Same props as before, so callers didn't change. */
 export function Tabs({ tabs, activeTab, onTabChange, children }: TabsProps) {
+  const visible = tabs.filter((tab) => !(tab.hidden && tab.id !== activeTab));
   return (
-    <div>
-      <div className="border-b mb-3 flex text-sm border-muted-foreground/40 -mt-2">
-        {tabs.map(
-          (tab, index) =>
-            !(tab.hidden && tab.id !== activeTab) && (
-              <button
-                key={index}
-                className={cn(
-                  "px-6 py-2 text-muted-foreground hover:bg-linear-to-t to-transparent from-50% from-card/50 border-b-2 border-transparent transition-all hover:text-foreground/60 duration-300 font-medium",
-                  activeTab === tab.id &&
-                    "text-foreground hover:text-foreground border-primary"
-                )}
-                onClick={() => onTabChange(tab.id)}
-              >
-                {tab.label}
-              </button>
-            )
-        )}
+    <BuiTabs selectedKey={activeTab} onSelectionChange={(key) => onTabChange(String(key))}>
+      <div className="-mt-2 mb-3 overflow-x-auto">
+        <TabList aria-label="Sections">
+          {visible.map((tab) => (
+            <Tab key={tab.id} id={tab.id}>
+              {tab.label}
+            </Tab>
+          ))}
+        </TabList>
       </div>
       {children}
-    </div>
+    </BuiTabs>
   );
 }
 

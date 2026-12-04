@@ -112,11 +112,14 @@ async function fetchAllContracts(): Promise<ContractDocument[]> {
   return all;
 }
 
+// Under lists() so every contract mutation that invalidates lists refreshes it.
+const allContractsKey = [...contractKeys.lists(), "all"] as const;
+
+/** Every contract of the org (paged fetch), shared by the dashboard and the contracts list. */
+export function useAllContracts() {
+  return useQuery({ queryKey: allContractsKey, queryFn: fetchAllContracts });
+}
+
 export function useDashboardInsights() {
-  return useQuery({
-    // Under lists() so every contract mutation that invalidates lists refreshes it.
-    queryKey: [...contractKeys.lists(), "dashboard-insights"],
-    queryFn: fetchAllContracts,
-    select: computeInsights,
-  });
+  return useQuery({ queryKey: allContractsKey, queryFn: fetchAllContracts, select: computeInsights });
 }
