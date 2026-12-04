@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRightIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { format } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import { Tabs, TabList, Tab, TabPanel } from "@/components/base/tabs/tabs";
 import {
   Table,
@@ -11,6 +12,7 @@ import {
   TableCell,
 } from "@/components/base/table/table";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { Pagination } from "@/components/base/pagination/pagination";
 import { ContractStatus, Severity, type ContractDocument } from "@/actions/contracts";
 import {
   hasProcessingIssue,
@@ -20,9 +22,10 @@ import {
 import { getStatusLabel } from "@/lib/contract-status";
 import type { AttentionTab } from "./kpi-row";
 
-const MAX_ROWS = 8;
+const PAGE_SIZE = 8;
 
 const TABS: { id: AttentionTab; label: string; empty: string }[] = [
+  { id: "all", label: "All", empty: "No contracts yet." },
   {
     id: "attention",
     label: "Needs attention",
@@ -38,7 +41,6 @@ const TABS: { id: AttentionTab; label: string; empty: string }[] = [
     label: "Processing issues",
     empty: "Every analysis finished. Failed or out-of-date analyses show up here.",
   },
-  { id: "recent", label: "Recent", empty: "No contracts yet." },
 ];
 
 const SEVERITY_CHIP: Record<Severity, { color: ChipColor; label: string }> = {
@@ -96,12 +98,13 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
         <TableColumn>Signal</TableColumn>
         <TableColumn className="hidden sm:table-cell">Score</TableColumn>
         <TableColumn className="hidden md:table-cell">Status</TableColumn>
+        <TableColumn className="hidden lg:table-cell">Updated</TableColumn>
         <TableColumn className="w-8">
           <span className="sr-only">Open</span>
         </TableColumn>
       </TableHeader>
       <TableBody
-        items={rows.slice(0, MAX_ROWS)}
+        items={rows}
         renderEmptyState={() => (
           <p className="px-3 py-10 text-center text-sm text-muted-foreground">{empty}</p>
         )}
@@ -131,6 +134,9 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
                 {getStatusLabel(c.status)}
               </Chip>
             </TableCell>
+            <TableCell className="hidden whitespace-nowrap text-muted-foreground lg:table-cell">
+              {formatDistanceToNow(new Date(c.last_updated), { addSuffix: true })}
+            </TableCell>
             <TableCell>
               <CaretRightIcon aria-hidden className="size-4 text-muted-foreground" />
             </TableCell>
@@ -141,7 +147,7 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
   );
 }
 
-export function AttentionTable({
+export function LastContracts({
   insights,
   tab,
   onTabChange,
@@ -150,24 +156,50 @@ export function AttentionTable({
   tab: AttentionTab;
   onTabChange: (tab: AttentionTab) => void;
 }) {
+  const [page, setPage] = useState(1);
+  // Back to page 1 whenever the filter changes, from a tab or a KPI click.
+  const [pageTab, setPageTab] = useState(tab);
+  if (pageTab !== tab) {
+    setPageTab(tab);
+    setPage(1);
+  }
   const rowsFor: Record<AttentionTab, ContractDocument[]> = {
+    all: insights.all,
     attention: insights.needsAttention,
     review: insights.awaitingReview,
     processing: insights.processingIssues,
-    recent: insights.recent,
   };
+  const rows = rowsFor[tab];
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
 
   return (
     <section
       id="dashboard-worklist"
-      aria-label="Contracts to act on"
-      className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-island sm:p-5"
+      aria-labelledby="last-contracts-title"
+      className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 shadow-island sm:p-5"
     >
-      <Tabs selectedKey={tab} onSelectionChange={(key) => onTabChange(key as AttentionTab)}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="last-contracts-title" className="font-title text-base font-semibold">
+          Last contracts
+          <span className="ml-2 text-sm font-normal text-muted-foreground">{insights.total} total</span>
+        </h2>
+        <Link
+          to="/contracts"
+          className="flex items-center gap-1 text-sm font-medium text-orange-700 hover:underline"
+        >
+          All contracts
+          <ArrowRightIcon aria-hidden className="size-3.5" />
+        </Link>
+      </div>
+      <Tabs
+        selectedKey={tab}
+        onSelectionChange={(key) => onTabChange(key as AttentionTab)}
+      >
         <div className="overflow-x-auto">
-          <TabList aria-label="Contract lists">
+          <TabList aria-label="Filter contracts">
             {TABS.map((t) => (
-              <Tab key={t.id} id={t.id} count={t.id === "recent" ? undefined : rowsFor[t.id].length}>
+              <Tab key={t.id} id={t.id} count={rowsFor[t.id].length}>
                 {t.label}
               </Tab>
             ))}
@@ -175,22 +207,15 @@ export function AttentionTable({
         </div>
         {TABS.map((t) => (
           <TabPanel key={t.id} id={t.id} className="mt-3">
-            <ContractsTable rows={rowsFor[t.id]} label={t.label} empty={t.empty} />
-            {rowsFor[t.id].length > MAX_ROWS && (
-              <p className="mt-2 px-3 text-xs text-muted-foreground">
-                Showing {MAX_ROWS} of {rowsFor[t.id].length}.
-              </p>
-            )}
+            <ContractsTable
+              rows={rowsFor[t.id].slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)}
+              label={t.label}
+              empty={t.empty}
+            />
           </TabPanel>
         ))}
       </Tabs>
-      <Link
-        to="/contracts"
-        className="mt-auto flex items-center gap-1 self-end pt-3 text-sm font-medium text-orange-700 hover:underline"
-      >
-        All contracts
-        <ArrowRightIcon aria-hidden className="size-3.5" />
-      </Link>
+      <Pagination page={current} totalPages={totalPages} onChange={setPage} aria-label="Contracts pages" />
     </section>
   );
 }

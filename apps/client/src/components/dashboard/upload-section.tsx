@@ -154,3 +154,40 @@ export function UploadSection({
     </section>
   );
 }
+
+const BUTTONS: { label: string; action: UploadAction; primary?: boolean }[] = [
+  { label: "Scan", action: actions[1] },
+  { label: "Create", action: actions[2] },
+  { label: "Import", action: actions[0], primary: true },
+];
+
+/** The three key actions as header buttons (BoardUI template style); Import leads. */
+export function QuickActions({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-wrap gap-2", className)}>
+      {BUTTONS.map(({ label, action, primary }) => {
+        const cls = cn(
+          "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          primary
+            ? "bg-primary text-foreground shadow-island hover:bg-primary/90"
+            : "border bg-card shadow-island hover:border-primary/40",
+        );
+        const content = (
+          <>
+            <action.icon aria-hidden className={cn("size-4", !primary && "text-orange-700")} weight="bold" />
+            {label}
+          </>
+        );
+        return action.pick ? (
+          <FilePickAction key={label} {...action.pick} className={cls}>
+            {content}
+          </FilePickAction>
+        ) : (
+          <Link key={label} to={action.to} className={cls}>
+            {content}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}

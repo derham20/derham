@@ -8,10 +8,11 @@ import { useDashboardInsights } from "@/actions/hooks/use-dashboard-insights";
 import { extractErrorMessage } from "@/actions/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
-import { UploadSection } from "@/components/dashboard/upload-section";
+import { QuickActions, UploadSection } from "@/components/dashboard/upload-section";
 import { KpiRow, type AttentionTab } from "@/components/dashboard/kpi-row";
-import { AttentionTable } from "@/components/dashboard/attention-table";
-import { RiskInsights } from "@/components/dashboard/risk-insights";
+import { LastContracts } from "@/components/dashboard/last-contracts";
+import { TreatedChart } from "@/components/dashboard/treated-chart";
+import { ContributionsGrid } from "@/components/dashboard/contributions-grid";
 
 export const Route = createFileRoute("/(app)/dashboard")({
   component: RouteComponent,
@@ -23,7 +24,7 @@ function RouteComponent() {
   useHeader(firstName ? `Welcome back, ${firstName}` : "Welcome back");
 
   const { data: insights, isLoading, error, refetch, isRefetching } = useDashboardInsights();
-  const [tab, setTab] = useState<AttentionTab>("attention");
+  const [tab, setTab] = useState<AttentionTab>("all");
 
   const openTab = (next: AttentionTab) => {
     setTab(next);
@@ -47,7 +48,10 @@ function RouteComponent() {
 
   return (
     <div className="space-y-6">
-      <UploadSection />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">Here's where your contracts stand today.</p>
+        <QuickActions />
+      </div>
 
       {isLoading && <DashboardSkeleton />}
 
@@ -70,10 +74,11 @@ function RouteComponent() {
       {insights && (
         <>
           <KpiRow insights={insights} onSelect={openTab} />
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-            <AttentionTable insights={insights} tab={tab} onTabChange={setTab} />
-            <RiskInsights insights={insights} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TreatedChart treatedDates={insights.treatedDates} />
+            <ContributionsGrid createdDates={insights.createdDates} treatedDates={insights.treatedDates} />
           </div>
+          <LastContracts insights={insights} tab={tab} onTabChange={setTab} />
         </>
       )}
     </div>
@@ -83,18 +88,16 @@ function RouteComponent() {
 function DashboardSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading contract overview" className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton
-            key={i}
-            className={`h-[132px] rounded-2xl ${i === 0 ? "col-span-2 md:col-span-2 xl:col-span-1" : ""} ${i > 2 ? "md:col-span-2 xl:col-span-1" : ""}`}
-          />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-[132px] rounded-2xl" />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Skeleton className="h-80 rounded-2xl" />
         <Skeleton className="h-80 rounded-2xl" />
       </div>
+      <Skeleton className="h-96 rounded-2xl" />
     </div>
   );
 }

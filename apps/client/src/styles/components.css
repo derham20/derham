@@ -13,7 +13,7 @@
   }
 }
 
- * --------------------------------------------------------------------------- */
+/* Table primitive (components/base/table): React Aria cells, styled via .bui-table. */
 .bui-table {
   @apply w-full border-collapse text-start;
 }
