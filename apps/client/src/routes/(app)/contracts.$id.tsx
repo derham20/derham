@@ -22,11 +22,12 @@ import { MetadataForm } from "@/components/editor/metadata-form";
 import { ClauseSuggestions } from "@/components/editor/clause-suggestions";
 import { TemplateDialog } from "@/components/editor/template-dialog";
 import { Button } from "@/components/ui/button";
-import { AnimatePresence, motion } from "motion/react";
 import type { ClauseSuggestion } from "@/lib/mocks";
 import { getTemplateContent } from "@/lib/mocks";
 import { debounce } from "@/lib/utils";
-import { ContractDocument } from "@/components/contracts/contract-document";
+import { ClausesPanel, SignatureBlock } from "@/components/contracts/clauses-panel";
+import { OriginalFilePreview } from "@/components/contracts/original-file-preview";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { VerdictPanel } from "@/components/contracts/verdict-panel";
 import { FindingsList } from "@/components/contracts/findings-list";
 import { ContractActionBar } from "@/components/contracts/contract-action-bar";
@@ -156,7 +157,8 @@ function RouteComponent() {
   });
   const [content, setContent] = useState("");
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(true);
+  // Edit mode's side panel: the original file (default) or AI suggestions.
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const editorRef = useRef<CollabEditorHandle | null>(null);
 
   // Copilot Assistant State
@@ -178,6 +180,7 @@ function RouteComponent() {
   const { activeTab: tabParam, setActiveTab } = useTabs({
     tabs: [
       { id: "findings", label: "Findings" },
+      { id: "clauses", label: "Clauses" },
       { id: "comments", label: "Comments" },
       { id: "history", label: "History" },
     ],
@@ -193,7 +196,7 @@ function RouteComponent() {
   });
   const isEditing = mode === "edit";
   // Older links (?tab=overview, ?tab=clauses…) land on Findings.
-  const activeTab = ["findings", "comments", "history"].includes(tabParam) ? tabParam : "findings";
+  const activeTab = ["findings", "clauses", "comments", "history"].includes(tabParam) ? tabParam : "findings";
 
   // Mutation for fetching suggestions
   const suggestionsMutation = useMutation({
@@ -286,9 +289,10 @@ function RouteComponent() {
     setInsertedSuggestionIds((prev) => new Set(prev).add(clause.id));
   };
 
-  // Finding → clause deep link (FR-UI-03): scroll the document to the clause
-  // and ring it for a moment.
+  // Finding → clause deep link (FR-UI-03): open the Clauses tab, scroll to the
+  // clause and ring it for a moment.
   const handleNavigateToClause = (clauseId: string) => {
+    setActiveTab("clauses");
     setHighlightClauseId(clauseId);
   };
 
@@ -305,12 +309,12 @@ function RouteComponent() {
   };
 
   useEffect(() => {
-    if (isEditing || !highlightClauseId) return;
+    if (isEditing || activeTab !== "clauses" || !highlightClauseId) return;
     const el = document.getElementById(`clause-${highlightClauseId}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     const timer = setTimeout(() => setHighlightClauseId(null), 2500);
     return () => clearTimeout(timer);
-  }, [isEditing, highlightClauseId]);
+  }, [isEditing, activeTab, highlightClauseId]);
 
   const handleViewVersion = (version: number) => {
     setActiveTab("history");
@@ -503,10 +507,7 @@ function RouteComponent() {
   if (isEditing) {
     return (
       <div className="space-y-4">
-        <div
-          className="grid gap-4"
-          style={{ gridTemplateColumns: content.length > 0 && showSuggestions ? "minmax(0,5fr) minmax(0,3fr)" : "minmax(0,1fr)" }}
-        >
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
           <div className="min-w-0 space-y-4">
             {versionConflict && (
               <ConflictResolutionPanel
@@ -521,11 +522,12 @@ function RouteComponent() {
             <MetadataForm
               metadata={metadata}
               onMetadataChange={setMetadata}
-              showSuggestions={showSuggestions && content.length > 0}
+              showSuggestions={showSuggestions}
               onShowSuggestionsChange={setShowSuggestions}
               onTemplatesClick={() => setIsTemplateDialogOpen(true)}
             />
 
+            {/* The text read from the file (OCR) or written here: correct it against the original. */}
             <CollabTextEditor
               ref={editorRef}
               contractId={id}
@@ -535,15 +537,20 @@ function RouteComponent() {
             />
           </div>
 
-          <AnimatePresence mode="popLayout">
-            {content.length > 0 && showSuggestions && (
-              <motion.div
-                key="clause-suggestions"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="max-h-[calc(100dvh-12rem)] min-w-0 lg:sticky lg:top-28"
-              >
+          <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-28">
+            <SegmentedControl
+              aria-label="Side panel"
+              selectedKeys={[showSuggestions ? "suggestions" : "original"]}
+              onSelectionChange={(keys) => {
+                const next = [...keys][0];
+                if (next) setShowSuggestions(next === "suggestions");
+              }}
+            >
+              <SegmentedControlItem id="original">Original file</SegmentedControlItem>
+              <SegmentedControlItem id="suggestions">AI suggestions</SegmentedControlItem>
+            </SegmentedControl>
+            {showSuggestions ? (
+              <div className="max-h-[calc(100dvh-12rem)] min-w-0">
                 <ClauseSuggestions
                   suggestions={suggestionsMutation.data?.suggestions || []}
                   onInsertClause={handleInsertClause}
@@ -553,9 +560,11 @@ function RouteComponent() {
                   disabledReason={aiDisabledReason}
                   insertedIds={insertedSuggestionIds}
                 />
-              </motion.div>
+              </div>
+            ) : (
+              <OriginalFilePreview contractId={id} contract={contract} className="max-h-[calc(100dvh-14rem)]" />
             )}
-          </AnimatePresence>
+          </div>
         </div>
 
         {/* Sticky save bar: always reachable, however long the contract. */}
@@ -602,20 +611,21 @@ function RouteComponent() {
 
       <VerdictPanel contract={contract} onSeverity={handleSeverity} />
 
-      {/* The contract on the left, what to do about it on the right. Stacks below lg. */}
+      {/* The real contract on the left, what to do about it on the right. Stacks below lg. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <ContractDocument
-          contract={contract}
-          highlightedClauseId={highlightClauseId}
-          onShowClauseFindings={handleShowClauseFindings}
-          onFixClause={handleRegenerateClause}
-        />
+        <div className="flex min-w-0 flex-col gap-4">
+          <OriginalFilePreview contractId={id} contract={contract} className="max-h-[80dvh] lg:max-h-[calc(100dvh-9rem)]" />
+          <SignatureBlock contract={contract} />
+        </div>
 
         <aside aria-label="Findings, comments and history" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-28">
           <BuiTabs selectedKey={activeTab} onSelectionChange={(key) => setActiveTab(String(key))}>
             <TabList aria-label="Contract panels">
               <Tab id="findings" count={findings.length || undefined}>
                 Findings
+              </Tab>
+              <Tab id="clauses" count={contract.clauses?.length || undefined}>
+                Clauses
               </Tab>
               <Tab id="comments">Comments</Tab>
               <Tab id="history">History</Tab>
@@ -631,6 +641,14 @@ function RouteComponent() {
                   clauseLabel={findingsClause?.heading}
                   onClearClause={() => setFindingsClauseId(null)}
                   onNavigateToClause={handleNavigateToClause}
+                />
+              </TabPanel>
+              <TabPanel id="clauses">
+                <ClausesPanel
+                  contract={contract}
+                  highlightedClauseId={highlightClauseId}
+                  onShowClauseFindings={handleShowClauseFindings}
+                  onFixClause={handleRegenerateClause}
                 />
               </TabPanel>
               <TabPanel id="comments" className="flex flex-col gap-3">
