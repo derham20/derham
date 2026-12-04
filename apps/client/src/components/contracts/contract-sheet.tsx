@@ -1,8 +1,7 @@
 import { extractErrorMessage } from "@/actions/api";
 import { ClauseChecks } from "@/components/contracts/clause-checks";
-import { KeyFacts } from "@/components/contracts/key-facts";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -58,8 +57,6 @@ interface ContractSheetProps {
   contract: ContractDocument;
   /** A past version to show instead of the latest (read-only); null: the latest. */
   viewedVersion?: number | null;
-  /** Ring a clause and scroll to it (from a key fact). */
-  onShowClause?: (clauseId: string) => void;
   onViewVersion?: (version: number) => void;
   highlightedClauseId: string | null;
   onShowClauseFindings: (clauseId: string) => void;
@@ -69,27 +66,11 @@ interface ContractSheetProps {
 const reference = (id: string) => `DRH-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
 export function ContractSheet({
-  contract, viewedVersion = null, onViewVersion, onShowClause, highlightedClauseId, onShowClauseFindings, onFixClause,
+  contract, viewedVersion = null, onViewVersion, highlightedClauseId, onShowClauseFindings, onFixClause,
 }: ContractSheetProps) {
   // The key facts, and their words to mark where they are in the document.
   const keyFacts = contract.profile?.key_fields ?? [];
   const highlights = keyFacts.filter((f) => f.excerpt).map((f) => ({ key: f.key, label: f.label, text: f.excerpt }));
-  const sheetRef = useRef<HTMLDivElement>(null);
-  /** Scrolls to a key fact's words in the view shown, and makes them pulse; else opens its clause. */
-  const showFact = (field: KeyField) => {
-    const mark = sheetRef.current?.querySelector<HTMLElement>(`[data-key-fact="${CSS.escape(field.key)}"]`);
-    if (mark) {
-      mark.scrollIntoView({ behavior: "smooth", block: "center" });
-      mark.classList.remove("key-fact-flash");
-      void mark.offsetWidth; // restart the pulse
-      mark.classList.add("key-fact-flash");
-      return;
-    }
-    if (field.clause_id) {
-      setView("document");
-      onShowClause?.(field.clause_id);
-    }
-  };
   const queryClient = useQueryClient();
   const changeType = useMutation({
     mutationFn: (documentType: string) => contractActions.setDocumentType(contract._id, documentType),
@@ -195,7 +176,7 @@ export function ContractSheet({
         </div>
       </div>
 
-      <div ref={sheetRef} className="max-h-[80dvh] overflow-y-auto p-3 sm:p-6 lg:max-h-[calc(100dvh-9rem)]">
+      <div className="max-h-[80dvh] overflow-y-auto p-3 sm:p-6 lg:max-h-[calc(100dvh-9rem)]">
         {view === "original" ? (
           <OriginalFilePages contractId={contract._id} contract={contract} />
         ) : (
@@ -234,7 +215,6 @@ export function ContractSheet({
                 <LetterheadField label="Status" value={`${getStatusLabel(contract.status)} · v${contract.version}`} />
                 <LetterheadField label="Last updated" value={format(new Date(contract.last_updated), "d MMM yyyy")} />
               </div>
-              <KeyFacts fields={keyFacts} onShowFact={showFact} />
             </div>
 
             {/* Sections */}

@@ -1,7 +1,7 @@
 import { useHeader } from "@/stores/header";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { contractActions, ContractStatus, findingsForClause } from "@/actions/contracts";
+import { contractActions, ContractStatus, findingsForClause, type KeyField } from "@/actions/contracts";
 import { extractErrorMessage, getVersionConflict, type VersionConflict } from "@/actions/api";
 import { ConflictResolutionPanel } from "@/components/editor/conflict-resolution-panel";
 import { useUpdateContract, contractKeys } from "@/actions/hooks/use-contracts";
@@ -36,6 +36,7 @@ import { CopilotAssistant } from "@/components/contracts/copilot-assistant";
 import { CommentsPanel } from "@/components/contracts/comments-panel";
 import { ApprovalPanel } from "@/components/contracts/approval-panel";
 import { ContractActivity } from "@/components/contracts/contract-activity";
+import { KeyFacts } from "@/components/contracts/key-facts";
 import type { Clause, Severity } from "@/actions/contracts";
 import {
   suggestionsActions,
@@ -179,13 +180,16 @@ function RouteComponent() {
   const [highlightVersion, setHighlightVersion] = useState<number | null>(null);
 
   // The rail's tab and the page mode live in the URL, so both are linkable.
+  // The document's key facts: a tab of their own, first, and opened by default once there are some.
+  const keyFacts = contract?.profile?.key_fields ?? [];
   const { activeTab: tabParam, setActiveTab } = useTabs({
     tabs: [
+      { id: "facts", label: "Key facts" },
       { id: "findings", label: "Findings" },
       { id: "comments", label: "Comments" },
       { id: "history", label: "History" },
     ],
-    defaultTab: "findings",
+    defaultTab: keyFacts.length ? "facts" : "findings",
   });
   const { activeTab: mode, setActiveTab: setMode } = useTabs({
     tabs: [
@@ -197,7 +201,20 @@ function RouteComponent() {
   });
   const isEditing = mode === "edit";
   // Older links (?tab=overview, ?tab=clauses…) land on Findings.
-  const activeTab = ["findings", "comments", "history"].includes(tabParam) ? tabParam : "findings";
+  const activeTab = ["facts", "findings", "comments", "history"].includes(tabParam) ? tabParam : "findings";
+
+  /** Scrolls to a key fact's words in the document and makes them pulse; else opens the clause it's in. */
+  const showFact = (field: KeyField) => {
+    const mark = document.querySelector<HTMLElement>(`[data-key-fact="${CSS.escape(field.key)}"]`);
+    if (mark) {
+      mark.scrollIntoView({ behavior: "smooth", block: "center" });
+      mark.classList.remove("key-fact-flash");
+      void mark.offsetWidth; // restart the pulse
+      mark.classList.add("key-fact-flash");
+      return;
+    }
+    if (field.clause_id) handleNavigateToClause(field.clause_id);
+  };
 
   // Mutation for fetching suggestions
   const suggestionsMutation = useMutation({
@@ -684,7 +701,6 @@ function RouteComponent() {
         <ContractSheet
           contract={contract}
           viewedVersion={viewedVersion}
-          onShowClause={handleNavigateToClause}
           onViewVersion={(v) => setViewedVersion(v === contract.version ? null : v)}
           highlightedClauseId={highlightClauseId}
           onShowClauseFindings={handleShowClauseFindings}
@@ -696,6 +712,9 @@ function RouteComponent() {
           <VerdictPanel contract={contract} onSeverity={handleSeverity} compact />
           <BuiTabs selectedKey={activeTab} onSelectionChange={(key) => setActiveTab(String(key))}>
             <TabList aria-label="Contract panels">
+              <Tab id="facts" count={keyFacts.length || undefined}>
+                Key facts
+              </Tab>
               <Tab id="findings" count={findings.length || undefined}>
                 Findings
               </Tab>
@@ -703,6 +722,15 @@ function RouteComponent() {
               <Tab id="history">History</Tab>
             </TabList>
             <div className="mt-3 lg:max-h-[calc(100dvh-13rem)] lg:overflow-y-auto lg:pe-1">
+              <TabPanel id="facts">
+                {keyFacts.length ? (
+                  <KeyFacts fields={keyFacts} onShowFact={showFact} />
+                ) : (
+                  <p className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground shadow-island">
+                    No key facts yet: they appear once the document has been analysed.
+                  </p>
+                )}
+              </TabPanel>
               <TabPanel id="findings">
                 <FindingsList
                   findings={findings}
