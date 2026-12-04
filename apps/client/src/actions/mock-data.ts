@@ -15,7 +15,7 @@ import type {
   StageState,
 } from "./contracts";
 import type { User } from "./auth";
-import type { Member, Organization, PendingInvite } from "./organizations";
+import type { Organization } from "./organizations";
 import type { Comment } from "./comments";
 import type { Approval } from "./approvals";
 import type { ActivityEntry } from "./activity";
@@ -49,17 +49,7 @@ export const mockUser: User = {
   created_at: daysAgo(90),
 };
 
-export const mockOrg: Organization = { id: "org-1", name: "Derham Demo", role: "admin" };
-
-export const mockMembers: Member[] = [
-  { user_id: "user-1", role: "admin", email: mockUser.email, full_name: mockUser.full_name },
-  { user_id: "user-2", role: "editor", email: "sara@derham.app", full_name: "Sara Haddad" },
-  { user_id: "user-3", role: "viewer", email: "omar@derham.app", full_name: "Omar Benali" },
-];
-
-export const mockInvites: PendingInvite[] = [
-  { id: "inv-1", email: "legal@partner.com", role: "editor", invited_by: "user-1" },
-];
+export const mockOrg: Organization = { id: "org-1", name: "Derham Demo", role: "owner" };
 
 export const mockFindings: ComplianceFinding[] = [
   {

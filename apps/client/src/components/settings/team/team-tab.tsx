@@ -17,18 +17,20 @@ import { AuthField } from "@/components/auth/auth-layout";
 import { organizationsActions, type OrgRole } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
 import { ListSkeleton } from "@/components/base/skeleton/presets";
+import { currentUserQueryOptions } from "@/routes/(app)/route";
 
 const ROLE_LABELS: Record<OrgRole, string> = {
-  admin: "Admin",
-  editor: "Editor",
-  viewer: "Viewer",
+  owner: "Owner",
+  legal: "Legal",
+  member: "Member",
 };
+const ROLES = Object.keys(ROLE_LABELS) as OrgRole[];
 
 function InviteDialog({ onInvited }: { onInvited: () => void }) {
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [emails, setEmails] = useState<string[]>([]);
-  const [role, setRole] = useState<OrgRole>("editor");
+  const [role, setRole] = useState<OrgRole>("member");
 
   const inviteMutation = useMutation({
     mutationFn: () => organizationsActions.inviteTeam(emails, role),
@@ -126,9 +128,11 @@ function InviteDialog({ onInvited }: { onInvited: () => void }) {
               }}
               className="w-full"
             >
-              <SelectItem id="admin">Admin</SelectItem>
-              <SelectItem id="editor">Editor</SelectItem>
-              <SelectItem id="viewer">Viewer</SelectItem>
+              {ROLES.map((r) => (
+                <SelectItem key={r} id={r}>
+                  {ROLE_LABELS[r]}
+                </SelectItem>
+              ))}
             </Select>
           </div>
         </div>
@@ -155,17 +159,26 @@ export function TeamTab() {
     queryFn: organizationsActions.getMyOrg,
   });
 
-  const { data: members, isLoading: membersLoading } = useQuery({
+  const { data: me } = useQuery(currentUserQueryOptions);
+
+  const {
+    data: members,
+    isLoading: membersLoading,
+    isError: membersError,
+    refetch: refetchMembers,
+  } = useQuery({
     queryKey: ["org", "members"],
     queryFn: organizationsActions.getMembers,
   });
 
+  const isOwner = org?.role === "owner";
+
+  // Only owners may list pending invites (the backend answers 403 to everyone else).
   const { data: invites, isLoading: invitesLoading } = useQuery({
     queryKey: ["org", "invites"],
     queryFn: organizationsActions.getPendingInvites,
+    enabled: isOwner,
   });
-
-  const isAdmin = org?.role === "admin";
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["org"] });
@@ -206,11 +219,20 @@ export function TeamTab() {
               {org?.name || "Team Members"}
             </h3>
           </div>
-          {isAdmin && <InviteDialog onInvited={invalidate} />}
+          {isOwner && <InviteDialog onInvited={invalidate} />}
         </div>
 
         <div className="space-y-3">
           {membersLoading && <ListSkeleton label="Loading team members" rows={3} />}
+
+          {membersError && (
+            <div className="flex items-center justify-between p-4 border rounded-lg text-sm">
+              <span className="text-muted-foreground">Couldn't load the team.</span>
+              <Button variant="outline" size="sm" onClick={() => refetchMembers()}>
+                Retry
+              </Button>
+            </div>
+          )}
 
           {members?.map((member) => (
             <div
@@ -222,7 +244,7 @@ export function TeamTab() {
                 <p className="text-sm text-muted-foreground">{member.email}</p>
               </div>
               <div className="flex items-center gap-3">
-                {isAdmin ? (
+                {isOwner ? (
                   <Select
                     aria-label={`Role for ${member.full_name || member.email}`}
                     size="sm"
@@ -233,16 +255,18 @@ export function TeamTab() {
                     }}
                     className="w-28"
                   >
-                    <SelectItem id="admin">Admin</SelectItem>
-                    <SelectItem id="editor">Editor</SelectItem>
-                    <SelectItem id="viewer">Viewer</SelectItem>
+                    {ROLES.map((r) => (
+                      <SelectItem key={r} id={r}>
+                        {ROLE_LABELS[r]}
+                      </SelectItem>
+                    ))}
                   </Select>
                 ) : (
                   <span className="text-sm px-3 py-1 rounded-full bg-primary/10 text-orange-700">
                     {ROLE_LABELS[member.role]}
                   </span>
                 )}
-                {isAdmin && (
+                {isOwner && member.user_id !== me?.id && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -258,7 +282,7 @@ export function TeamTab() {
         </div>
       </div>
 
-      {isAdmin && !invitesLoading && invites && invites.length > 0 && (
+      {isOwner && !invitesLoading && invites && invites.length > 0 && (
         <div className="p-6 border rounded-xl shadow-island bg-card">
           <h3 className="text-lg font-semibold mb-4">Pending Invites</h3>
           <div className="space-y-3">

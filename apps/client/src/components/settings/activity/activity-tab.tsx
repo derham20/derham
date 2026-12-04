@@ -66,7 +66,7 @@ export function ActivityTab() {
     queryKey: ["org", "me"],
     queryFn: organizationsActions.getMyOrg,
   });
-  const isAdmin = org?.role === "admin";
+  const isAdmin = org?.role === "owner";
 
   const { data: orgSettings } = useOrgSettings();
 
@@ -136,7 +136,7 @@ export function ActivityTab() {
             size="sm"
             onClick={() => exportMutation.mutate()}
             disabled={exportMutation.isPending}
-            title={!isAdmin ? "Requires admin role" : undefined}
+            title={!isAdmin ? "Requires the Owner role" : undefined}
           >
             <DownloadSimpleIcon className="size-3.5 mr-1.5" />
             {exportMutation.isPending ? "Exporting…" : "Export CSV"}

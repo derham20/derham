@@ -1,7 +1,6 @@
 import { api } from "./api";
-import { mock, removeWhere, mockError, mockInvites, mockMembers } from "./mock-data";
 
-export type OrgRole = "admin" | "editor" | "viewer";
+export type OrgRole = "owner" | "legal" | "member";
 
 export interface Organization {
   id: string;
@@ -17,15 +16,16 @@ export interface InviteResult {
 export interface Member {
   user_id: string;
   role: OrgRole;
-  email: string | null;
-  full_name: string | null;
+  email: string;
+  full_name: string;
 }
 
 export interface PendingInvite {
   id: string;
   email: string;
   role: OrgRole;
-  invited_by: string;
+  /** Email of who sent it; null once that account is deleted. */
+  invited_by: string | null;
 }
 
 export const organizationsActions = {
@@ -39,34 +39,28 @@ export const organizationsActions = {
 
   inviteTeam(
     emails: string[],
-    role: OrgRole = "editor"
+    role: OrgRole = "member"
   ): Promise<{ org_id: string; results: InviteResult[] }> {
     return api.post("/organizations/invites", { emails, role });
   },
 
-  // shortcut: members/invites management below is still mocked; issue #13 moves it to the api.
   getMembers(): Promise<Member[]> {
-    return mock(mockMembers);
+    return api.get<Member[]>("/organizations/members");
   },
 
   changeMemberRole(userId: string, role: OrgRole): Promise<Member> {
-    const member = mockMembers.find((m) => m.user_id === userId);
-    if (!member) return Promise.reject(mockError("Member not found", 404));
-    member.role = role;
-    return mock(member);
+    return api.patch<Member>(`/organizations/members/${userId}`, { role });
   },
 
   removeMember(userId: string): Promise<{ status: string }> {
-    removeWhere(mockMembers, (m) => m.user_id === userId);
-    return mock({ status: "removed" });
+    return api.delete<{ status: string }>(`/organizations/members/${userId}`);
   },
 
   getPendingInvites(): Promise<PendingInvite[]> {
-    return mock(mockInvites);
+    return api.get<PendingInvite[]>("/organizations/invites");
   },
 
   cancelInvite(inviteId: string): Promise<{ status: string }> {
-    removeWhere(mockInvites, (i) => i.id === inviteId);
-    return mock({ status: "cancelled" });
+    return api.delete<{ status: string }>(`/organizations/invites/${inviteId}`);
   },
 };

@@ -122,8 +122,8 @@ export function ContractActionBar({ contractId, contract, onEdit }: ContractActi
     description: "This is recorded in the contract's activity log.",
   });
 
-  const isAdmin = org?.role === "admin";
-  const canEdit = org?.role === "admin" || org?.role === "editor";
+  const isAdmin = org?.role === "owner";
+  const canEdit = !!org;
   const invalidateContract = () => queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) });
 
   const runExtraction = async () => {
@@ -231,10 +231,10 @@ export function ContractActionBar({ contractId, contract, onEdit }: ContractActi
     requiresAdmin
       ? isAdmin
         ? undefined
-        : "Approving requires the Admin role"
+        : "Approving requires the Owner role"
       : canEdit
         ? undefined
-        : "Requires the Editor role or higher";
+        : "Join an organisation first";
 
   // Status transitions the backend allows from here.
   const statusActions: Action[] = (ALLOWED_FROM[contract.status] ?? []).map((target) => {
@@ -319,7 +319,7 @@ export function ContractActionBar({ contractId, contract, onEdit }: ContractActi
             size="sm"
             onClick={onEdit}
             disabled={!canEdit}
-            title={canEdit ? undefined : "Requires the Editor role or higher"}
+            title={canEdit ? undefined : "Join an organisation first"}
           >
             <PencilSimpleIcon aria-hidden className="size-4" />
             Edit
