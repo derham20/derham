@@ -53,19 +53,29 @@
   user-select: none;
 }
 
-/* A key fact, marked where it is in the document (formatted view and clause view). */
+/* A key fact, marked where it is in the document (formatted view and clause view). Unlit at first: once the
+   document is on screen they light up one after the other (useKeyFactReveal adds .is-lit), each drawn across its
+   words like a highlighter pen, in the reading direction. */
 .key-fact {
   border-radius: 3px;
-  background: rgb(255 149 0 / 0.16);
-  box-shadow: inset 0 -2px 0 rgb(194 65 12 / 0.55);
   padding: 0 1px;
+  background-image: linear-gradient(rgb(255 149 0 / 0.22), rgb(255 149 0 / 0.22));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  box-shadow: inset 0 0 0 rgb(194 65 12 / 0);
+  transition: background-size 1200ms cubic-bezier(0.65, 0, 0.35, 1), box-shadow 900ms ease-out 700ms;
+}
+.key-fact:dir(rtl) { background-position: right center; }
+.key-fact.is-lit {
+  background-size: 100% 100%;
+  box-shadow: inset 0 -2px 0 rgb(194 65 12 / 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .key-fact { background-size: 100% 100%; box-shadow: inset 0 -2px 0 rgb(194 65 12 / 0.55); transition: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .key-fact { animation: key-fact-in 700ms ease-out both; }
   .key-fact.key-fact-flash { animation: key-fact-flash 1.4s ease-in-out 2; }
-}
-@keyframes key-fact-in {
-  from { background: transparent; box-shadow: inset 0 0 0 rgb(194 65 12 / 0); }
 }
 @keyframes key-fact-flash {
   50% { background: rgb(255 149 0 / 0.45); }

@@ -11,6 +11,9 @@ CREATE TABLE contracts (
     -- What the analysis read about the document as a whole (parties, international or not, governing law,
     -- currencies, features…): the context every clause is checked in (contracts/compliance.py).
     profile           JSONB,
+    -- The last compliance check's verdicts by clause text, so the next check after an edit re-checks only the
+    -- clauses that changed (contracts/compliance.py). Not sent to clients.
+    analysis_cache    JSONB,
     content           TEXT NOT NULL DEFAULT '',
     -- The formatted document (fonts, colours, layout) in the editor's format; `content` is its text, for analysis.
     -- NULL: none yet (written before it existed): built from `content`.

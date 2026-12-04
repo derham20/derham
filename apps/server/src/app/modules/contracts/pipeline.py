@@ -141,6 +141,7 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
         result = await chat_json(
             [{"role": "system", "content": EXTRACTION_PROMPT}, {"role": "user", "content": chosen + numbered(content)}],
             ExtractionResult,
+            cached=True, light=True,  # mechanical; the same text (a re-run, an edit undone) is split the same way, from Redis
         )
         clauses = split_by_starts(content, result.clauses)
         if not clauses:
@@ -152,7 +153,11 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
     profile = settle_profile(result.profile, document_type, row.document_type_locked)
     # The key facts of this kind of document, each with where it is (and new kinds of fact into the knowledge base).
     await update_job(job_id, progress=75, stage_message="Finding the key facts")
-    facts = await key_facts.read(content, numbered(content), document_type, clauses)
+    # After an edit, facts outside the edited clauses are kept as they were (same kind of document only).
+    previous_facts = Profile.model_validate(from_json(row.profile) or {}).key_fields \
+        if row.profile and row.document_type == document_type else None
+    known_clauses = set((from_json(row.analysis_cache) or {}).get("clauses", {}))
+    facts = await key_facts.read(content, numbered(content), document_type, clauses, previous_facts, known_clauses)
     profile = profile.model_copy(update={"key_fields": facts})
     async with engine.begin() as conn:
         repo = ContractRepository(conn)
@@ -200,7 +205,8 @@ async def run_compliance(
         await update_job(job_id, progress=percent, stage_message=message)
 
     try:
-        outcome = await compliance.check(document_type, profile, clauses, policies, progress)
+        outcome = await compliance.check(document_type, profile, clauses, policies, progress,
+                                         previous=from_json(row.analysis_cache))
     except LLMError as exc:
         return await _fail(job_id, contract_id, "compliance", str(exc), policy_ids)
 
@@ -218,6 +224,8 @@ async def run_compliance(
         "clause_checks": outcome.clause_checks,
         "document_checks": outcome.document_checks,
         "unchecked_clauses": outcome.unchecked,
+        "clauses_rechecked": outcome.rechecked,  # new or edited since the last check
+        "clauses_reused": outcome.reused,  # unchanged: their verdicts kept
     }
     saved = {
         "findings": findings, "metrics": metrics, "compliance_score": outcome.score,
@@ -225,7 +233,8 @@ async def run_compliance(
     }
     await update_job(job_id, progress=95, stage_message="Saving the findings")
     async with engine.begin() as conn:
-        await ContractRepository(conn).save_compliance(contract_id, saved, stage("done", policy_ids=policy_ids))
+        await ContractRepository(conn).save_compliance(contract_id, saved, stage("done", policy_ids=policy_ids),
+                                                       outcome.cache)
         await log_activity(
             conn, org_id=org_id, actor_id=None, action_type="contract.compliance_checked",
             target_type="contract", target_id=str(contract_id),

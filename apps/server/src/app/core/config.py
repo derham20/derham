@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # the balance and refuses the request on a low one. The longest answers (chat with sources, policy drafts)
     # stay well under it.
     llm_max_tokens: int = 8192
+    # How hard a reasoning model thinks on mechanical steps (splitting, routing, key facts): "low", "high", "max",
+    # or "" to send nothing (models without the option). Legal verdicts always use the model's own default.
+    llm_light_effort: str = "low"
 
     # Embeddings for the Algerian law corpus (OpenAI-compatible /embeddings). The vector size must match
     # legal_articles.embedding in sql/schema/60_legal.sql.

@@ -70,7 +70,7 @@ WHERE id = sqlc.arg(id);
 -- name: SaveCompliance :exec
 UPDATE contracts
 SET findings = $2, metrics = $3, compliance_score = $4, executive_summary = $5,
-    recommendation = $6, compliance = $7, last_updated = now()
+    recommendation = $6, compliance = $7, analysis_cache = sqlc.narg(analysis_cache)::jsonb, last_updated = now()
 WHERE id = $1;
 
 -- name: InsertContractFile :exec

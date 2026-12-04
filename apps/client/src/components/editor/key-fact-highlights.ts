@@ -55,7 +55,7 @@ function decorations(doc: PMNode, highlights: Highlight[]): DecorationSet {
           class: "key-fact",
           "data-key-fact": h.key,
           title: h.label,
-          style: `animation-delay: ${i * 140}ms`,
+          "data-key-fact-index": String(i),
         }));
         return;
       }

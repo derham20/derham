@@ -96,7 +96,7 @@ def test_regenerate_reports_llm_failure(client, fake_llm, monkeypatch):
     signup(client)
     c = analysed_contract(client)
 
-    async def broken(messages, schema):
+    async def broken(messages, schema, **kwargs):
         raise LLMError("The AI service is unreachable (ConnectError)")
 
     monkeypatch.setattr(service, "chat_json", broken)

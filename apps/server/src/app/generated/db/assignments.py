@@ -22,7 +22,7 @@ ON CONFLICT DO NOTHING
 
 GET_CONTRACT_FOR = """-- name: get_contract_for \\:one
 
-SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts c
+SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts c
 WHERE c.id = :p1 AND c.org_id = :p2
   AND (:p3\\:\\:uuid IS NULL OR c.created_by = :p3\\:\\:uuid
        OR EXISTS (SELECT 1 FROM contract_assignments a
@@ -80,22 +80,23 @@ class AsyncQuerier:
             document_type=row[5],
             document_type_locked=row[6],
             profile=row[7],
-            content=row[8],
-            content_doc=row[9],
-            status=row[10],
-            version=row[11],
-            clauses=row[12],
-            findings=row[13],
-            metrics=row[14],
-            compliance_score=row[15],
-            executive_summary=row[16],
-            recommendation=row[17],
-            extraction=row[18],
-            compliance=row[19],
-            signature=row[20],
-            created_at=row[21],
-            uploaded_at=row[22],
-            last_updated=row[23],
+            analysis_cache=row[8],
+            content=row[9],
+            content_doc=row[10],
+            status=row[11],
+            version=row[12],
+            clauses=row[13],
+            findings=row[14],
+            metrics=row[15],
+            compliance_score=row[16],
+            executive_summary=row[17],
+            recommendation=row[18],
+            extraction=row[19],
+            compliance=row[20],
+            signature=row[21],
+            created_at=row[22],
+            uploaded_at=row[23],
+            last_updated=row[24],
         )
 
     async def list_assignees(self, *, contract_ids: List[uuid.UUID]) -> AsyncIterator[ListAssigneesRow]:
