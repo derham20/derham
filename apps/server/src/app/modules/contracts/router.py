@@ -11,6 +11,8 @@ from app.core.errors import AppError
 from app.modules.contracts.files import MAX_UPLOAD_BYTES
 from app.modules.documents.importers import MAX_IMAGE_BYTES
 from app.modules.contracts.schemas import (
+    AssigneeOut,
+    AssigneesIn,
     Category,
     ClauseUpdateIn,
     ContractUpdateIn,
@@ -52,8 +54,23 @@ async def list_contracts(
     sort_by: SortBy = "created_at",
     sort_order: Annotated[str, Query(pattern="^(asc|desc)$")] = "desc",
 ) -> list[ContractOut]:
+    """FR-ACC-01: owners get every contract; anyone else the ones they uploaded or were assigned."""
     rows = await service.list_contracts(user, status, f"{sort_by}_{sort_order}", skip, limit)
-    return [to_out(r) for r in rows]
+    assignees = await service.assignees_of([r.id for r in rows])
+    return [to_out(r).model_copy(update={"assignees": assignees.get(r.id, [])}) for r in rows]
+
+
+@router.get("/contract/{contract_id}/assignees")
+async def list_assignees(contract_id: UUID, user: Member, service: Service) -> list[AssigneeOut]:
+    """Who else may open this contract, besides the owners and its uploader."""
+    await service.get_row(user, contract_id)
+    return (await service.assignees_of([contract_id])).get(contract_id, [])
+
+
+@router.put("/contract/{contract_id}/assignees")
+async def set_assignees(contract_id: UUID, data: AssigneesIn, user: Member, service: Service) -> list[AssigneeOut]:
+    """Owners only: the list given replaces who has the contract. Newly assigned people get a notification."""
+    return await service.set_assignees(user, contract_id, data.user_ids)
 
 
 @router.get("/contracts/stats")

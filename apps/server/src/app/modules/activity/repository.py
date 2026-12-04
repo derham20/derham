@@ -34,6 +34,9 @@ class ActivityRepository:
                               day: date) -> list[ListActivityOnDayRow]:
         return [r async for r in self.q.list_activity_on_day(org_id=org_id, actor_id=actor_id, tz=tz, day=day)]
 
-    async def contract_changes(self, org_id: UUID, before_id: int | None, limit: int) -> list[ListContractChangesRow]:
-        return [r async for r in self.q.list_contract_changes(org_id=org_id, before_id=before_id, max_rows=limit)]
+    async def contract_changes(self, org_id: UUID, before_id: int | None, limit: int,
+                               viewer_id: UUID | None) -> list[ListContractChangesRow]:
+        """viewer_id: only the contracts that person may open (None: an owner, all of them)."""
+        return [r async for r in self.q.list_contract_changes(
+            org_id=org_id, before_id=before_id, viewer_id=viewer_id, max_rows=limit)]
 

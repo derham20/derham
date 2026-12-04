@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 from app.api.dependencies import AuthUser, OrgUser
 from app.core import storage
 from app.core.errors import AppError
+from app.generated.db import assignments
 from app.modules.activity.service import log_activity
 from app.modules.notifications.service import ROLE_LABELS, Note, members_except, notify
 from app.modules.organizations.repository import OrganizationRepository
@@ -149,6 +150,8 @@ class OrganizationService:
             raise AppError(409, "You can't remove yourself from the organisation")
         member = await self._member(user, member_id)
         await self.repo.remove_member(member_id, user.org_id)
+        # Their contract assignments here go too (FR-ACC-01): rejoining later starts from nothing.
+        await assignments.AsyncQuerier(self.repo.conn).unassign_member_everywhere(org_id=user.org_id, user_id=member_id)
         await self._log(user, "member.removed", member.email, member.role)
         await notify(self.repo.conn, [Note(
             member_id, "member.removed", f"{user.full_name} removed you from {user.org_name}.")])

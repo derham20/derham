@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query
 from app.api.dependencies import DbConn, Member, OrgUser
 from app.core.errors import AppError
 from app.modules.activity.repository import ActivityRepository
+from app.modules.contracts.access import viewer_of
 from app.modules.activity.schemas import (
     ActivityItemOut,
     ContractChangeOut,
@@ -68,8 +69,9 @@ async def contract_changes(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     before: Annotated[int | None, Query(description="Only changes older than this id (a page's next_before)")] = None,
 ) -> ContractChangesPage:
-    """The organisation's recent changes to contract text, newest first: the home feed."""
-    rows = await ActivityRepository(conn).contract_changes(user.org_id, before, limit + 1)
+    """The organisation's recent changes to contract text, newest first: the home feed. Only contracts the user
+    may open (FR-ACC-01)."""
+    rows = await ActivityRepository(conn).contract_changes(user.org_id, before, limit + 1, viewer_of(user))
     items = [
         ContractChangeOut(
             id=r.id, kind="edited" if r.action_type == "contract.edited" else "saved",

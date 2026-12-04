@@ -66,6 +66,10 @@ SELECT
   count(*) FILTER (WHERE created_by = :p1)\\:\\:int AS mine
 FROM contracts
 WHERE org_id = :p2
+  -- FR-ACC-01\\: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
+  AND (:p3\\:\\:uuid IS NULL OR contracts.created_by = :p3\\:\\:uuid
+       OR EXISTS (SELECT 1 FROM contract_assignments ca
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = :p3\\:\\:uuid))
 """
 
 
@@ -150,17 +154,21 @@ LIST_CONTRACTS = """-- name: list_contracts \\:many
 SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts
 WHERE org_id = :p1
   AND (:p2\\:\\:text IS NULL OR status = :p2\\:\\:text)
+  -- FR-ACC-01\\: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
+  AND (:p3\\:\\:uuid IS NULL OR contracts.created_by = :p3\\:\\:uuid
+       OR EXISTS (SELECT 1 FROM contract_assignments ca
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = :p3\\:\\:uuid))
 ORDER BY
-  CASE WHEN :p3\\:\\:text = 'created_at_asc'    THEN created_at END ASC,
-  CASE WHEN :p3\\:\\:text = 'created_at_desc'   THEN created_at END DESC,
-  CASE WHEN :p3\\:\\:text = 'last_updated_asc'  THEN last_updated END ASC,
-  CASE WHEN :p3\\:\\:text = 'last_updated_desc' THEN last_updated END DESC,
-  CASE WHEN :p3\\:\\:text = 'file_name_asc'     THEN file_name END ASC,
-  CASE WHEN :p3\\:\\:text = 'file_name_desc'    THEN file_name END DESC,
-  CASE WHEN :p3\\:\\:text = 'status_asc'        THEN status END ASC,
-  CASE WHEN :p3\\:\\:text = 'status_desc'       THEN status END DESC,
+  CASE WHEN :p4\\:\\:text = 'created_at_asc'    THEN created_at END ASC,
+  CASE WHEN :p4\\:\\:text = 'created_at_desc'   THEN created_at END DESC,
+  CASE WHEN :p4\\:\\:text = 'last_updated_asc'  THEN last_updated END ASC,
+  CASE WHEN :p4\\:\\:text = 'last_updated_desc' THEN last_updated END DESC,
+  CASE WHEN :p4\\:\\:text = 'file_name_asc'     THEN file_name END ASC,
+  CASE WHEN :p4\\:\\:text = 'file_name_desc'    THEN file_name END DESC,
+  CASE WHEN :p4\\:\\:text = 'status_asc'        THEN status END ASC,
+  CASE WHEN :p4\\:\\:text = 'status_desc'       THEN status END DESC,
   id
-LIMIT :p5 OFFSET :p4
+LIMIT :p6 OFFSET :p5
 """
 
 
@@ -168,6 +176,7 @@ LIMIT :p5 OFFSET :p4
 class ListContractsParams:
     org_id: uuid.UUID
     status: Optional[str]
+    viewer_id: Optional[uuid.UUID]
     sort: str
     off: int
     lim: int
@@ -424,8 +433,8 @@ class AsyncQuerier:
             created_at=row[6],
         )
 
-    async def get_contract_stats(self, *, user_id: Optional[uuid.UUID], org_id: uuid.UUID) -> Optional[GetContractStatsRow]:
-        row = (await self._conn.execute(sqlalchemy.text(GET_CONTRACT_STATS), {"p1": user_id, "p2": org_id})).first()
+    async def get_contract_stats(self, *, user_id: Optional[uuid.UUID], org_id: uuid.UUID, viewer_id: Optional[uuid.UUID]) -> Optional[GetContractStatsRow]:
+        row = (await self._conn.execute(sqlalchemy.text(GET_CONTRACT_STATS), {"p1": user_id, "p2": org_id, "p3": viewer_id})).first()
         if row is None:
             return None
         return GetContractStatsRow(
@@ -504,9 +513,10 @@ class AsyncQuerier:
         result = await self._conn.stream(sqlalchemy.text(LIST_CONTRACTS), {
             "p1": arg.org_id,
             "p2": arg.status,
-            "p3": arg.sort,
-            "p4": arg.off,
-            "p5": arg.lim,
+            "p3": arg.viewer_id,
+            "p4": arg.sort,
+            "p5": arg.off,
+            "p6": arg.lim,
         })
         async for row in result:
             yield models.Contract(

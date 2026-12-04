@@ -73,6 +73,14 @@ class Contract:
 
 
 @dataclasses.dataclass()
+class ContractAssignment:
+    contract_id: uuid.UUID
+    user_id: uuid.UUID
+    assigned_by: Optional[uuid.UUID]
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
 class ContractFile:
     contract_id: uuid.UUID
     file_name: str

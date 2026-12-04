@@ -28,6 +28,19 @@ class ActiveJob(BaseModel):
     error: str | None = None
 
 
+class AssigneeOut(BaseModel):
+    """Someone an owner gave access to a contract (FR-ACC-01)."""
+    id: str
+    full_name: str
+    email: str
+    assigned_at: datetime
+
+
+class AssigneesIn(BaseModel):
+    """The full list of people who should have the contract; it replaces the current one."""
+    user_ids: Annotated[list[UUID], Field(max_length=500)]
+
+
 class ContractOut(BaseModel):
     # The frontend reads the id as `_id` (ContractDocument in actions/contracts.ts).
     id: str = Field(serialization_alias="_id")
@@ -58,6 +71,8 @@ class ContractOut(BaseModel):
     compliance: StageState
     signature: dict[str, Any] | None
     active_job: ActiveJob | None = None
+    # Who else may open it besides the owners and its uploader (FR-ACC-01).
+    assignees: list[AssigneeOut] = []
 
 
 MAX_CONTENT_CHARS = 500_000
