@@ -13,6 +13,23 @@ import sqlalchemy.ext.asyncio
 from app.generated.db import models
 
 
+COUNT_ACTIVITY_BY_DAY = """-- name: count_activity_by_day \\:many
+SELECT ((a.created_at AT TIME ZONE :p1\\:\\:text)\\:\\:date)\\:\\:text AS day, count(*)\\:\\:int AS actions
+FROM activity_log a
+WHERE a.org_id = :p2 AND a.actor_id IS NOT NULL
+  AND (:p3\\:\\:uuid IS NULL OR a.actor_id = :p3\\:\\:uuid)
+  AND a.created_at >= :p4\\:\\:timestamptz
+GROUP BY day
+ORDER BY day
+"""
+
+
+@dataclasses.dataclass()
+class CountActivityByDayRow:
+    day: str
+    actions: int
+
+
 GET_LAST_ACTIVITY_HASH = """-- name: get_last_activity_hash \\:one
 SELECT hash FROM activity_log WHERE org_id = :p1 ORDER BY id DESC LIMIT 1
 """
@@ -35,6 +52,34 @@ class InsertActivityParams:
     created_at: datetime.datetime
     prev_hash: str
     hash: str
+
+
+LIST_ACTIVITY_ON_DAY = """-- name: list_activity_on_day \\:many
+SELECT a.id, a.action_type, a.target_type, a.target_id, a.metadata\\:\\:text AS metadata, a.created_at,
+       u.id AS actor_id, u.full_name AS actor_name, u.email AS actor_email, c.file_name AS contract_name
+FROM activity_log a
+JOIN users u ON u.id = a.actor_id
+LEFT JOIN contracts c ON a.target_type = 'contract' AND c.id\\:\\:text = a.target_id
+WHERE a.org_id = :p1
+  AND (:p2\\:\\:uuid IS NULL OR a.actor_id = :p2\\:\\:uuid)
+  AND (a.created_at AT TIME ZONE :p3\\:\\:text)\\:\\:date = :p4\\:\\:date
+ORDER BY a.id DESC
+LIMIT 200
+"""
+
+
+@dataclasses.dataclass()
+class ListActivityOnDayRow:
+    id: int
+    action_type: str
+    target_type: str
+    target_id: str
+    metadata: str
+    created_at: datetime.datetime
+    actor_id: uuid.UUID
+    actor_name: str
+    actor_email: str
+    contract_name: Optional[str]
 
 
 LIST_CONTRACT_CHANGES = """-- name: list_contract_changes \\:many
@@ -83,6 +128,19 @@ class AsyncQuerier:
     def __init__(self, conn: sqlalchemy.ext.asyncio.AsyncConnection):
         self._conn = conn
 
+    async def count_activity_by_day(self, *, tz: str, org_id: uuid.UUID, actor_id: Optional[uuid.UUID], since: datetime.datetime) -> AsyncIterator[CountActivityByDayRow]:
+        result = await self._conn.stream(sqlalchemy.text(COUNT_ACTIVITY_BY_DAY), {
+            "p1": tz,
+            "p2": org_id,
+            "p3": actor_id,
+            "p4": since,
+        })
+        async for row in result:
+            yield CountActivityByDayRow(
+                day=row[0],
+                actions=row[1],
+            )
+
     async def get_last_activity_hash(self, *, org_id: uuid.UUID) -> Optional[str]:
         row = (await self._conn.execute(sqlalchemy.text(GET_LAST_ACTIVITY_HASH), {"p1": org_id})).first()
         if row is None:
@@ -101,6 +159,27 @@ class AsyncQuerier:
             "p8": arg.prev_hash,
             "p9": arg.hash,
         })
+
+    async def list_activity_on_day(self, *, org_id: uuid.UUID, actor_id: Optional[uuid.UUID], tz: str, day: datetime.date) -> AsyncIterator[ListActivityOnDayRow]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_ACTIVITY_ON_DAY), {
+            "p1": org_id,
+            "p2": actor_id,
+            "p3": tz,
+            "p4": day,
+        })
+        async for row in result:
+            yield ListActivityOnDayRow(
+                id=row[0],
+                action_type=row[1],
+                target_type=row[2],
+                target_id=row[3],
+                metadata=row[4],
+                created_at=row[5],
+                actor_id=row[6],
+                actor_name=row[7],
+                actor_email=row[8],
+                contract_name=row[9],
+            )
 
     async def list_contract_changes(self, *, org_id: uuid.UUID, before_id: Optional[int], max_rows: int) -> AsyncIterator[ListContractChangesRow]:
         result = await self._conn.stream(sqlalchemy.text(LIST_CONTRACT_CHANGES), {"p1": org_id, "p2": before_id, "p3": max_rows})
