@@ -66,7 +66,7 @@ Approval of a contract (`under_review → approved`) requires **admin** (`requir
 | `/contracts/create` | New contract | Choose upload, scan or write |
 | `/contracts/create/upload` | Upload / scan | Drop a PDF, DOCX, TXT or image file, or photograph pages (assembled into a PDF in the browser). Shows the processing stepper |
 | `/contracts/create/write` | Write | Markdown editor with templates and AI clause suggestions |
-| `/contracts/:id` | Contract detail | Tabs: **Overview**, **Clauses**, **Comments**, **Activity**, **Versions**, **Edit**. Live processing screen while a job runs, and a "processing stopped" screen with retry |
+| `/contracts/:id` | Contract detail | Action bar (status, one main action), compliance verdict (score, AI recommendation and summary, findings by severity, missing clauses), the contract as a document beside a rail with **Findings**, **Comments** and **History** (activity and versions). **Edit** is a mode (`?mode=edit`). Live processing screen while a job runs, and a "processing stopped" screen with retry |
 | `/policies` | Policies | Your policy library: create, edit, import from the shared pool, discover from the web, change status |
 | `/ai-chat` | AI chat | Streaming chat about your contracts, optionally scoped to one contract, with suggested questions |
 | `/settings` | Settings | Tabs: account (password, 2FA), notifications, preferences (language, timezone), contracts (default policy, approval workflow, retention), team, activity, integrations |

@@ -47,9 +47,11 @@ interface ContractVersionsProps {
   // rings that row so the jump from Activity is visible, not just a
   // silent scroll.
   highlightedVersion?: number | null;
+  /** Narrow column (contract page rail): version, change and date only. */
+  compact?: boolean;
 }
 
-export function ContractVersions({ contractId, highlightedVersion }: ContractVersionsProps) {
+export function ContractVersions({ contractId, highlightedVersion, compact = false }: ContractVersionsProps) {
   const { data: versions, isLoading, error, refetch } = useContractVersions(contractId);
 
   // A jump from Activity ("v{N}") opens the page holding that version, so the
@@ -67,7 +69,7 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
   return (
     <div className="p-6 border rounded-xl shadow-island bg-card">
       <h3 className="text-lg font-semibold flex items-center gap-2 mb-4">
-        <ClockCounterClockwiseIcon className="size-5 text-primary" />
+        <ClockCounterClockwiseIcon className="size-5 text-orange-700" />
         Versions
       </h3>
 
@@ -92,13 +94,13 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
       )}
 
       {!isLoading && !error && !!versions?.length && (
-        <Table aria-label="Version history">
+        <Table aria-label="Version history" size={compact ? "sm" : "md"}>
           <TableHeader>
             <TableColumn isRowHeader>Version</TableColumn>
             <TableColumn>Change</TableColumn>
-            <TableColumn>Diff</TableColumn>
-            <TableColumn>Content hash</TableColumn>
-            <TableColumn>Author</TableColumn>
+            {!compact && <TableColumn>Diff</TableColumn>}
+            {!compact && <TableColumn>Content hash</TableColumn>}
+            {!compact && <TableColumn>Author</TableColumn>}
             <TableColumn>When</TableColumn>
           </TableHeader>
           <TableBody items={versions.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)}>
@@ -116,18 +118,24 @@ export function ContractVersions({ contractId, highlightedVersion }: ContractVer
                   <span id={`version-${entry.version}`}>v{entry.version}</span>
                 </TableCell>
                 <TableCell>{describeChange(entry)}</TableCell>
-                <TableCell>
-                  <DiffBadge diff={entry.diff_summary} />
-                </TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1" title={entry.content_hash}>
-                    <HashIcon className="size-3" />
-                    {entry.content_hash.slice(0, 10)}
-                  </span>
-                </TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">
-                  {entry.author_id.slice(0, 8)}
-                </TableCell>
+                {!compact && (
+                  <TableCell>
+                    <DiffBadge diff={entry.diff_summary} />
+                  </TableCell>
+                )}
+                {!compact && (
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1" title={entry.content_hash}>
+                      <HashIcon className="size-3" />
+                      {entry.content_hash.slice(0, 10)}
+                    </span>
+                  </TableCell>
+                )}
+                {!compact && (
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {entry.author_id.slice(0, 8)}
+                  </TableCell>
+                )}
                 <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                   {format(new Date(entry.created_at), "MMM d, h:mm a")}
                 </TableCell>
