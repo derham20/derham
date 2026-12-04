@@ -42,6 +42,8 @@ async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeo
 
 async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T]) -> T:
     """Ask for JSON and validate it. One retry with the validation error fed back."""
+    # JSON mode needs the word "JSON" in the prompt on some providers (Qwen answers 400 otherwise).
+    messages = [*messages, {"role": "system", "content": "Reply with JSON only."}]
     reply = await chat(messages, json_mode=True)
     for attempt in range(2):
         try:

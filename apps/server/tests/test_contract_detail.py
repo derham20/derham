@@ -26,7 +26,7 @@ def fake_llm(monkeypatch):
 
 def analysed_contract(client):
     """A contract with clauses and a compliance result."""
-    c = create_contract(client, content="# Contrat\n\nLe client paie sous 120 jours.\n\nDroit algérien.")
+    c = create_contract(client, content="Le client paie sous 120 jours.\n\nDroit algérien.")
     wait_for(client, client.post(f"/contract/{c['_id']}/extract-clauses").json()["job_id"])
     wait_for(client, client.post(f"/contract/{c['_id']}/compliance-check").json()["job_id"])
     return client.get(f"/contract/{c['_id']}").json()

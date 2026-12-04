@@ -10,8 +10,8 @@ from app.modules.contracts import pipeline
 from helpers import create_contract, signup
 
 CLAUSES = {"clauses": [
-    {"heading": "Paiement", "text": "Le client paie sous 120 jours.", "level": 1, "type": "payment", "confidence": 0.9},
-    {"heading": "Droit applicable", "text": "Droit algérien.", "level": 1, "type": "governing_law", "confidence": 0.95},
+    {"start_line": 1, "heading": "Paiement", "level": 1, "type": "payment", "confidence": 0.9},
+    {"start_line": 3, "heading": "Droit applicable", "level": 1, "type": "governing_law", "confidence": 0.95},
 ]}
 COMPLIANCE = {
     "findings": [
@@ -189,3 +189,15 @@ def test_scanned_upload_runs_ocr_in_the_job(client, fake_llm, monkeypatch):
     job = wait_for(client, client.post(f"/contract/{res.json()['_id']}/extract-clauses").json()["job_id"])
     assert job["status"] == "completed"
     assert get_row(client, res.json()["_id"])["content"] == "Article 1 : Paiement à 60 jours"
+
+
+def test_split_by_starts_keeps_text_verbatim():
+    content = "CONTRAT\n\nArticle 1\nLe prix.\n\nArticle 2\nالثمن"
+    starts = [pipeline.ClauseStart(start_line=n, heading=f"A{n}") for n in (6, 3, 3, 99)]
+    clauses = pipeline.split_by_starts(content, starts)
+    assert [(c["clause_id"], c["heading"], c["text"]) for c in clauses] == [
+        ("c1", "Preamble", "CONTRAT"),
+        ("c2", "A3", "Article 1\nLe prix."),
+        ("c3", "A6", "Article 2\nالثمن"),
+    ]
+    assert pipeline.numbered("a\nb").splitlines() == ["L1: a", "L2: b"]

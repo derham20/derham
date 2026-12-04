@@ -40,16 +40,39 @@ Score = Annotated[float, Field(ge=0, le=100)]
 Confidence = Annotated[float, Field(ge=0, le=1)]
 
 
-class ExtractedClause(BaseModel):
+class ClauseStart(BaseModel):
+    start_line: Annotated[int, Field(ge=1)]
     heading: str = ""
-    text: Annotated[str, Field(min_length=1)]
     level: Annotated[int, Field(ge=1, le=4)] = 1
     type: ClauseType = "other"
     confidence: Confidence = 0.5
 
 
 class ExtractionResult(BaseModel):
-    clauses: Annotated[list[ExtractedClause], Field(min_length=1)]
+    clauses: Annotated[list[ClauseStart], Field(min_length=1)]
+
+
+def numbered(content: str) -> str:
+    return "\n".join(f"L{i}: {line}" for i, line in enumerate(content.splitlines(), start=1))
+
+
+def split_by_starts(content: str, starts: list[ClauseStart]) -> list[dict[str, Any]]:
+    """Cut the original text at the model's clause starts, so clause text is always verbatim."""
+    lines = content.splitlines()
+    valid = {s.start_line: s for s in starts if s.start_line <= len(lines)}  # dedupe, drop out-of-range
+    ordered = [valid[k] for k in sorted(valid)]
+    if ordered and ordered[0].start_line > 1 and "\n".join(lines[: ordered[0].start_line - 1]).strip():
+        ordered.insert(0, ClauseStart(start_line=1, heading="Preamble", type="other", confidence=1))
+    clauses = []
+    for i, start in enumerate(ordered):
+        end = ordered[i + 1].start_line - 1 if i + 1 < len(ordered) else len(lines)
+        text = "\n".join(lines[start.start_line - 1 : end]).strip()
+        if text:
+            clauses.append({
+                "clause_id": f"c{len(clauses) + 1}", "heading": start.heading, "text": text,
+                "level": start.level, "type": start.type, "confidence": start.confidence,
+            })
+    return clauses
 
 
 class AffectedClause(BaseModel):
@@ -97,11 +120,11 @@ class ComplianceResult(BaseModel):
 
 
 EXTRACTION_PROMPT = """You split contracts into clauses. Contracts are governed by Algerian law and may be written in \
-French, Arabic or English. Return JSON:
-{"clauses": [{"heading": str, "text": str, "level": int, "type": str, "confidence": number}]}
+French, Arabic or English. The contract is given with numbered lines ("L12: ..."). Return only where each clause \
+starts, never the clause text. Return JSON:
+{"clauses": [{"start_line": int, "heading": str, "level": int, "type": str, "confidence": number}]}
 Rules:
-- Cover the whole contract, in order. "text" is the clause's exact text in its original language: never translate, \
-summarise or invent text.
+- One entry per clause, in order, covering the whole contract. "start_line" is the number of the clause's first line.
 - "heading" is the clause title as written (or a short English label if it has none).
 - "level": 1 for an article, 2 for a sub-clause.
 - "type" is one of: """ + ", ".join(ClauseType.__args__) + """.
@@ -195,13 +218,15 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
 
         await update_job(job_id, progress=45, stage_message="Splitting the contract into clauses")
         result = await chat_json(
-            [{"role": "system", "content": EXTRACTION_PROMPT}, {"role": "user", "content": content}],
+            [{"role": "system", "content": EXTRACTION_PROMPT}, {"role": "user", "content": numbered(content)}],
             ExtractionResult,
         )
+        clauses = split_by_starts(content, result.clauses)
+        if not clauses:
+            raise LLMError("The AI found no clauses in this document")
     except LLMError as exc:
         return await _fail(job_id, contract_id, "extraction", str(exc))
 
-    clauses = [{"clause_id": f"c{i}", **c.model_dump()} for i, c in enumerate(result.clauses, start=1)]
     async with engine.begin() as conn:
         repo = ContractRepository(conn)
         await repo.save_extraction(contract_id, content, clauses, stage("done"))
