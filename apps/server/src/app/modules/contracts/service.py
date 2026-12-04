@@ -282,7 +282,55 @@ class ContractService:
         if content_changed:
             policy_ids = from_json(old.compliance).get("policy_ids") or []
             await self.start_job(user, contract_id, "extract_clauses", policy_ids, chain_compliance=True)
+            from app.modules.collab.rooms import rooms  # avoids an import cycle
+
+            await rooms.text_saved(contract_id, row.content, row.version)  # people editing live see this save
         return row
+
+    async def save_live_change(self, author: OrgUser, contract_id: UUID, content: str,
+                               co_author_ids: list[UUID], sections: list[str]) -> tuple[models.Contract, bool] | None:
+        """Saves one live co-editing change (FR-COL-02): a version and a `contract.edited` entry for its author, with
+        those who edited the same section as co-authors. Unlike update() it is never refused: the live document is
+        the latest text, so it saves on top of any save made meanwhile, and saves while an analysis runs.
+
+        Returns the row and whether the analysis (re-run on each change) can start now: not while one is running,
+        whose result is about older text, so the room starts it once that one is done. None if the contract is gone."""
+        for _ in range(3):  # a REST save can land between the read and the write: write on top of it
+            old = await self.repo.get(contract_id, author.org_id)
+            if old is None:
+                return None
+            if content == old.content:
+                return old, False
+            busy = await active_job_for(contract_id) is not None
+            pending = None if busy else json.dumps(stage("pending"))
+            row = await self.repo.update_fields(
+                UpdateContractFieldsParams(
+                    content=content, file_name=None, category=None, extraction=pending, compliance=pending,
+                    id=contract_id, org_id=author.org_id, expected_version=old.version,
+                )
+            )
+            if row is None:
+                continue
+            added, removed = await self._record_version(author, old, row, ["content"], co_author_ids)
+            await self._log(author, "contract.edited", contract_id, {
+                "version": row.version, "lines_added": added, "lines_removed": removed, "sections": sections,
+                "co_author_ids": [str(u) for u in co_author_ids],
+            })
+            return row, not busy
+        raise AppError(409, "This contract keeps changing: the live change will be saved on the next try")
+
+    async def start_analysis(self, user: OrgUser, contract_id: UUID) -> bool:
+        """Re-runs extraction then compliance (same policies as before) after a live change. False when one is
+        already running."""
+        row = await self.get_row(user, contract_id)
+        policy_ids = from_json(row.compliance).get("policy_ids") or []
+        try:
+            await self.start_job(user, contract_id, "extract_clauses", policy_ids, chain_compliance=True)
+        except AppError as exc:
+            if exc.status == 409:
+                return False
+            raise
+        return True
 
     async def update_clause(self, user: OrgUser, contract_id: UUID, clause_id: str, data: ClauseUpdateIn) -> models.Contract:
         old = await self.get_row(user, contract_id)
