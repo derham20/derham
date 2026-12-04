@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Navigation } from "@/components/layout/navigation";
 import { Header } from "@/components/layout/Header";
 import { me } from "@/actions/auth";
+import { useNotificationStream } from "@/actions/hooks/use-notification-stream";
 
 export const currentUserQueryOptions = queryOptions({
   queryKey: ["auth", "me"],
@@ -29,6 +30,10 @@ export const Route = createFileRoute("/(app)")({
 });
 
 function RouteComponent() {
+  // Live notifications for as long as someone is signed in (closed on logout, when this layout unmounts).
+  const { data: user } = useQuery(currentUserQueryOptions);
+  useNotificationStream(!!user);
+
   return (
     <div className="grid grid-cols-[auto_1fr] p-6 gap-6 h-screen overflow-hidden max-w-[1600px] mx-auto">
       <Navigation />

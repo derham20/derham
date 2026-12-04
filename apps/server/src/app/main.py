@@ -8,11 +8,13 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.errors import install_error_handlers
 from app.core.redis import redis
+from app.modules.notifications.hub import hub
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     yield
+    await hub.stop()
     await engine.dispose()
     await redis.aclose()
 

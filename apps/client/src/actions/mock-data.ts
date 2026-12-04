@@ -19,7 +19,6 @@ import type { Organization } from "./organizations";
 import type { Comment } from "./comments";
 import type { Approval } from "./approvals";
 import type { ActivityEntry } from "./activity";
-import type { NotificationEntry, NotificationPreferences } from "./notifications";
 import type { Integration, SyncLogEntry } from "./integrations";
 import type { OrgSettings, UserSettings } from "./settings";
 
@@ -175,18 +174,6 @@ export const mockActivity: ActivityEntry[] = [
   { id: "a-2", actor_id: "user-2", action_type: "comment.created", target_type: "contract", target_id: "ct-1", metadata: {}, created_at: daysAgo(1) },
   { id: "a-3", actor_id: "user-1", action_type: "contract.status_changed", target_type: "contract", target_id: "ct-2", metadata: { new_status: "approved" }, created_at: daysAgo(12) },
 ];
-
-export const mockNotifications: NotificationEntry[] = [
-  { id: "n-1", type: "approval_request", body: "Sara asked you to review Maintenance Service Agreement.", link: "/contracts/ct-1", read: false, created_at: daysAgo(1) },
-  { id: "n-2", type: "comment", body: "New comment on Maintenance Service Agreement.", link: "/contracts/ct-1", read: true, created_at: daysAgo(1) },
-];
-
-export const mockNotificationPrefs: NotificationPreferences = {
-  contract_updates: true,
-  policy_changes: true,
-  approval_requests: true,
-  weekly_summary: false,
-};
 
 export const mockIntegrations: Integration[] = [
   { provider: "webhook", status: "disconnected", config: {}, last_synced_at: null, error: null },

@@ -14,6 +14,7 @@ def _json(value: list[dict[str, Any]] | None) -> str | None:
 
 class PolicyRepository:
     def __init__(self, conn: AsyncConnection):
+        self.conn = conn
         self.q = AsyncQuerier(conn)
 
     async def list_policies(self, org_id: UUID, *, country: str | None, policy_type: str | None, status: str | None,

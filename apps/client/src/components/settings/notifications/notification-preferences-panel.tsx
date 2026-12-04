@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { extractErrorMessage } from "@/actions/api";
 import { notificationsActions, type NotificationPreferences } from "@/actions/notifications";
+import { Chip } from "@/components/base/badges/chip";
 import { ListSkeleton } from "@/components/base/skeleton/presets";
 import { Button } from "@/components/ui/button";
 import { SettingsCard, ToggleTile } from "../settings-ui";
@@ -19,27 +20,22 @@ const ITEMS: { key: keyof NotificationPreferences; icon: PhosphorIcon; title: st
     key: "contract_updates",
     icon: FileTextIcon,
     title: "Contract updates",
-    description: "Mentions, status changes and processing results on your contracts.",
+    description: "When a contract you sent for reading or a compliance check is done, or stops.",
   },
   {
     key: "policy_changes",
     icon: ScalesIcon,
     title: "Policy changes",
-    description: "When a policy is created or changed.",
+    description: "When a teammate publishes a policy, and when your policy discovery is done.",
   },
   {
     key: "approval_requests",
     icon: CheckCircleIcon,
     title: "Approval requests",
-    description: "Reviewer assignments and approval decisions.",
-  },
-  {
-    key: "weekly_summary",
-    icon: CalendarCheckIcon,
-    title: "Weekly summary",
-    description: "A weekly digest of your contract activity.",
+    description: "Contracts sent for your review, and decisions on the contracts you uploaded.",
   },
 ];
+// Team changes that affect you (added, removed, a new role) are always sent: they change what you can open.
 
 const KEY = ["notifications", "preferences"];
 
@@ -90,6 +86,18 @@ export function NotificationPreferencesPanel() {
               onCheckedChange={(checked) => updateMutation.mutate({ [item.key]: checked })}
             />
           ))}
+        {prefs && (
+          <ToggleTile
+            id="notify-weekly_summary"
+            icon={CalendarCheckIcon}
+            title="Weekly summary"
+            description="A weekly digest of your contract activity."
+            checked={false}
+            disabled
+            disabledReason="Weekly summaries aren't sent yet."
+            badge={<Chip color="soft">Not available yet</Chip>}
+          />
+        )}
       </div>
     </SettingsCard>
   );

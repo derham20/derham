@@ -14,10 +14,12 @@ import { currentUserQueryOptions } from "@/routes/(app)/route";
 export function ProfileInfo() {
   const queryClient = useQueryClient();
   const { data: user } = useQuery(currentUserQueryOptions);
-  const { data: org } = useQuery({
+  const { data: org, isLoading: orgLoading } = useQuery({
     queryKey: ["org", "me"],
     queryFn: organizationsActions.getMyOrg,
   });
+  // A missing org says why, instead of a dash that reads like lost data.
+  const noOrg = orgLoading ? "Loading…" : null;
 
   const [fullName, setFullName] = useState("");
   useEffect(() => {
@@ -61,7 +63,11 @@ export function ProfileInfo() {
             <Label className="mb-2 block">Role</Label>
             <div className="flex items-center gap-2 px-3 py-2 border rounded-md bg-muted/50">
               <BriefcaseIcon className="size-4 text-muted-foreground" />
-              <span className="capitalize">{org?.role ?? "—"}</span>
+              {org ? (
+                <span className="capitalize">{org.role}</span>
+              ) : (
+                <span className="text-muted-foreground">{noOrg ?? "No role yet"}</span>
+              )}
             </div>
           </div>
           <div>
@@ -72,7 +78,11 @@ export function ProfileInfo() {
               ) : (
                 <BuildingsIcon className="size-4 text-muted-foreground" />
               )}
-              <span>{org?.name ?? "—"}</span>
+              {org ? (
+                <span>{org.name}</span>
+              ) : (
+                <span className="text-muted-foreground">{noOrg ?? "No organization yet"}</span>
+              )}
             </div>
           </div>
         </div>

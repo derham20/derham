@@ -85,7 +85,7 @@ async def discover_policies(data: DiscoverIn, user: Member) -> JobStarted:
     """FR-POL-05: a job; its result is {candidates, sources}, streamed at /jobs/{job_id}/stream."""
     if not is_algeria(data.country):
         raise AppError(422, "Discovery covers Algerian law for now: choose Algeria as the country")
-    job_id = await create_job(user.org_id, "discover_policies")
+    job_id = await create_job(user.org_id, "discover_policies", user_id=user.id)
     assert job_id is not None
     org_id, country, policy_type = user.org_id, data.country, data.policy_type
     spawn(job_id, lambda: run_discovery(job_id, org_id, country, policy_type))
