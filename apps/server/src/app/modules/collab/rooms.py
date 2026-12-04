@@ -20,7 +20,7 @@ from fastapi import WebSocket
 from pycrdt import (
     Awareness,
     Doc,
-    Text,
+    XmlFragment,
     YMessageType,
     YSyncMessageType,
     create_awareness_message,
@@ -32,7 +32,8 @@ from pycrdt import (
 
 from app.api.dependencies import OrgUser
 from app.core.database import engine
-from app.modules.collab.sections import Change, changed_span, plan_changes, touched_sections
+from app.modules.collab.sections import Change, compose_docs, plan_changes, restyled_sections, touched_sections
+from app.modules.documents import richdoc, ydoc
 from app.modules.contracts.repository import ContractRepository
 from app.modules.contracts.service import ContractService, from_json
 
@@ -41,7 +42,6 @@ log = logging.getLogger(__name__)
 IDLE_SECONDS = 45.0  # a pause this long ends a batch of edits
 MAX_SECONDS = 600.0  # a batch never runs longer than this
 TICK_SECONDS = 2.0  # how often a room checks whether to save
-TEXT = "content"  # the shared text's name in the Yjs document (the client's doc.getText("content"))
 READ_ONLY = {"approved", "signed"}  # FR-WF-01: the text is settled once approved
 
 
@@ -89,15 +89,21 @@ def _headings(clauses: Any) -> list[str]:
 
 
 class Room:
-    def __init__(self, contract_id: UUID, org_id: UUID, content: str, version: int, status: str, clauses: Any):
+    def __init__(self, contract_id: UUID, org_id: UUID, document: richdoc.Node, version: int, status: str,
+                 clauses: Any):
         self.contract_id, self.org_id = contract_id, org_id
+        # The formatted document, shared: the editor's collaboration reads and writes this fragment.
         self.doc = Doc()
-        self.text = self.doc.get(TEXT, type=Text)
-        if content:
-            self.text.insert(0, content)
+        self.fragment = self.doc.get(ydoc.FIELD, type=XmlFragment)
+        with self.doc.transaction():
+            ydoc.write(self.fragment, document)
         self.awareness = Awareness(self.doc)
         self.peers: set[Peer] = set()
-        self.saved_content, self.version, self.status = content, version, status
+        self.saved_doc = ydoc.read(self.fragment)
+        self.saved_content = richdoc.to_text(self.saved_doc)
+        # The document and its text now: what each edit is compared with.
+        self.current_doc, self.current_text = self.saved_doc, self.saved_content
+        self.version, self.status = version, status
         self.clause_headings = _headings(clauses)
         # The batch being edited: each editor (in the order they started) and the sections they touched.
         self.edits: dict[UUID, set[str]] = {}
@@ -137,12 +143,15 @@ class Room:
             return
         if self.status in READ_ONLY:
             return  # dropped: the client's copy is corrected when it reconnects
-        before = str(self.text)
+        before_doc, before = self.current_doc, self.current_text
         self.doc.apply_update(update)
-        after = str(self.text)
+        self.current_doc = ydoc.read(self.fragment)
+        self.current_text = after = richdoc.to_text(self.current_doc)
         await self.broadcast(create_update_message(update), exclude=peer)
         if before != after:
             self._record(peer.user, touched_sections(before, after, self.clause_headings))
+        elif self.current_doc != before_doc:  # only the look changed (a colour, a font, an alignment)
+            self._record(peer.user, restyled_sections(before_doc, self.current_doc, self.clause_headings))
 
     async def broadcast(self, message: bytes, exclude: Peer | None = None) -> None:
         await asyncio.gather(*(p.send(message) for p in self.peers if p is not exclude))
@@ -178,13 +187,21 @@ class Room:
                 return
             edits, editors, first = self.edits, self.editors, self.first_edit_at
             self.edits, self.editors, self.first_edit_at = {}, {}, None  # edits from now on start the next batch
-            changes = plan_changes(self.saved_content, str(self.text), edits, self.clause_headings)
-            for i, change in enumerate(changes):
+            current = ydoc.read(self.fragment)
+            text = richdoc.to_text(current)
+            changes = plan_changes(self.saved_content, text, edits, self.clause_headings)
+            docs = compose_docs(self.saved_doc, current, changes, self.clause_headings)
+            if docs is not None and not changes and current != self.saved_doc:
+                docs = None  # only the look changed: no text to split by
+            if docs is None:  # the blocks don't split by section like the text: one co-authored change
+                changes = [Change(list(edits), text, sorted(set().union(*edits.values())))]
+                docs = [current]
+            for i, (change, document) in enumerate(zip(changes, docs)):
                 author = editors[change.author_ids[0]]
                 try:
                     async with engine.begin() as conn:
                         saved = await ContractService(ContractRepository(conn)).save_live_change(
-                            author, self.contract_id, change.content, change.author_ids[1:], change.sections)
+                            author, self.contract_id, document, change.author_ids[1:], change.sections)
                 except Exception:
                     log.exception("Couldn't save a live change to contract %s; trying again", self.contract_id)
                     self._keep(changes[i:], edits, editors, first)
@@ -192,6 +209,7 @@ class Room:
                 if saved is None:  # the contract was deleted
                     return
                 row, _ = saved
+                self.saved_doc = richdoc.doc_of(row.content_doc, row.content)
                 self.saved_content, self.version = row.content, row.version
                 self.clause_headings = _headings(row.clauses) or self.clause_headings
                 self.analysis_due = author
@@ -221,18 +239,16 @@ class Room:
         if started:
             self.analysis_due = None
 
-    async def text_saved(self, content: str, version: int) -> None:
-        """A save outside the room (the REST API): everyone's text becomes it, and the batch is over."""
-        current = str(self.text)
-        if content != current:
+    async def text_saved(self, document: richdoc.Node, version: int) -> None:
+        """A save outside the room (the REST API): everyone's document becomes it, and the batch is over."""
+        document = richdoc.normalize(document)
+        if document != ydoc.read(self.fragment):
             state = self.doc.get_state()
-            start, end_old, end_new = changed_span(current, content)
-            if end_old > start:
-                del self.text[start:end_old]
-            if end_new > start:
-                self.text.insert(start, content[start:end_new])
+            with self.doc.transaction():
+                ydoc.write(self.fragment, document)
             await self.broadcast(create_update_message(self.doc.get_update(state)))
-        self.saved_content, self.version = content, version
+        self.saved_doc, self.saved_content = document, richdoc.to_text(document)
+        self.current_doc, self.current_text, self.version = document, self.saved_content, version
         self.edits, self.editors, self.first_edit_at = {}, {}, None
 
     async def tick(self) -> None:
@@ -261,7 +277,8 @@ class Rooms:
                 return None
             room = self._rooms.get(contract_id)  # someone else may have opened it meanwhile
             if room is None:
-                room = Room(contract_id, row.org_id, row.content, row.version, row.status, row.clauses)
+                room = Room(contract_id, row.org_id, richdoc.doc_of(row.content_doc, row.content), row.version,
+                            row.status, row.clauses)
                 room.ticker = asyncio.create_task(self._run(room))
                 self._rooms[contract_id] = room
         if room.org_id != user.org_id:
@@ -290,9 +307,9 @@ class Rooms:
                 log.exception("Live editing room for contract %s", room.contract_id)
             self._close_if_idle(room)
 
-    async def text_saved(self, contract_id: UUID, content: str, version: int) -> None:
+    async def text_saved(self, contract_id: UUID, document: richdoc.Node, version: int) -> None:
         if room := self._rooms.get(contract_id):
-            await room.text_saved(content, version)
+            await room.text_saved(document, version)
 
     async def flush_all(self) -> None:
         """On shutdown: nothing typed is lost."""

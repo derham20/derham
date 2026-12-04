@@ -2,31 +2,37 @@ import { useMemo } from "react";
 import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek, subWeeks } from "date-fns";
 import { cn } from "@/lib/utils";
 
-// Rebuilt from BoardUI's "Contributions" card (a Pro component): one cell per
-// day over the last 53 weeks, counting contracts closed (signed) that day.
-// Uses signature.signed_at, the only real closing timestamp: approved and
-// rejected contracts don't record when their status changed.
+// Rebuilt from BoardUI's "Contributions" card (a Pro component): one cell per day over the last 53 weeks, shaded by
+// how many things happened that day (actions people took, or contracts signed: the caller counts).
 
 const WEEKS = 53;
 // On phones only the most recent half-year fits without sideways scrolling.
 const PHONE_WEEKS = 26;
 const LEVELS = ["bg-muted", "bg-orange-200", "bg-orange-300", "bg-orange-500", "bg-orange-700"];
 
-const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
+export const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
 
 function level(count: number, max: number) {
   if (count === 0) return 0;
   return Math.min(4, Math.ceil((count / max) * 4));
 }
 
-export function ContributionsGrid({ closedDates }: { closedDates: Date[] }) {
+interface ContributionsGridProps {
+  /** How many things happened each day, by "yyyy-MM-dd". */
+  counts: Record<string, number>;
+  /** What is counted, for the totals and tooltips: e.g. ["action", "actions"] or ["signed", "signed"]. */
+  noun: [string, string];
+  /** Clicking a day picks it (its details are shown by the caller). */
+  onSelectDay?: (day: string) => void;
+  selectedDay?: string | null;
+}
+
+/** The heatmap itself, with its totals and streaks; the card around it belongs to the caller. */
+export function ContributionsGrid({ counts: byDay, noun, onSelectDay, selectedDay }: ContributionsGridProps) {
   const { weeks, total, busiest, longestStreak, currentStreak, max } = useMemo(() => {
     const today = startOfDay(new Date());
     const first = startOfWeek(subWeeks(today, WEEKS - 1), { weekStartsOn: 1 });
-    const counts = new Map<string, number>();
-    for (const d of closedDates) {
-      if (d >= first) counts.set(dayKey(d), (counts.get(dayKey(d)) ?? 0) + 1);
-    }
+    const counts = new Map<string, number>(Object.entries(byDay));
 
     const days = differenceInCalendarDays(today, first) + 1;
     const cells = Array.from({ length: days }, (_, i) => {
@@ -57,44 +63,43 @@ export function ContributionsGrid({ closedDates }: { closedDates: Date[] }) {
       currentStreak: current,
       max: Math.max(1, ...cells.map((c) => c.count)),
     };
-  }, [closedDates]);
+  }, [byDay]);
+  const word = (n: number) => (n === 1 ? noun[0] : noun[1]);
 
   return (
-    <section className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-island sm:p-5">
-      <h2 className="font-title text-base font-semibold">Contracts closed</h2>
-      <p className="text-xs text-muted-foreground">Contracts signed per day, last 12 months</p>
-
-      <div className="mt-4 flex items-baseline gap-2">
+    <div className="flex min-w-0 flex-col">
+      <div className="flex items-baseline gap-2">
         <span className="font-title text-3xl font-bold tabular-nums">{total}</span>
-        <span className="text-xs text-muted-foreground">signed in the last 12 months</span>
+        <span className="text-xs text-muted-foreground">{word(total)} in the last 12 months</span>
       </div>
-      {total === 0 && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          No contracts signed yet. Each signature lights up its day.
-        </p>
-      )}
 
       <div
-        role="img"
-        aria-label={`Contracts closed heatmap: ${total} signed in the last 12 months, busiest day ${format(busiest.date, "MMM d")} with ${busiest.count}`}
+        role={onSelectDay ? "group" : "img"}
+        aria-label={`Heatmap: ${total} ${word(total)} in the last 12 months, busiest day ${format(busiest.date, "MMM d")} with ${busiest.count}`}
         className="mt-4 flex gap-[3px]"
       >
         {weeks.map((week, w) => (
           <div
             key={w}
-            aria-hidden
-            className={cn(
+                className={cn(
               "grid flex-1 grid-rows-7 gap-[3px]",
               w < weeks.length - PHONE_WEEKS && "hidden md:grid",
             )}
           >
-            {week.map((c) => (
-              <span
-                key={dayKey(c.date)}
-                title={`${c.count} signed on ${format(c.date, "EEE, MMM d")}`}
-                className={cn("aspect-square w-full rounded-[2px]", LEVELS[level(c.count, max)])}
-              />
-            ))}
+            {week.map((c) => {
+              const key = dayKey(c.date);
+              const cell = cn(
+                "aspect-square w-full rounded-[2px]", LEVELS[level(c.count, max)],
+                selectedDay === key && "ring-2 ring-orange-700 ring-offset-1",
+              );
+              const label = `${c.count} ${word(c.count)} on ${format(c.date, "EEE, MMM d")}`;
+              return onSelectDay && c.count > 0 ? (
+                <button key={key} type="button" title={label} aria-label={label} className={cn(cell, "cursor-pointer")}
+                  onClick={() => onSelectDay(key)} />
+              ) : (
+                <span key={key} title={label} className={cell} />
+              );
+            })}
           </div>
         ))}
       </div>
@@ -127,6 +132,6 @@ export function ContributionsGrid({ closedDates }: { closedDates: Date[] }) {
           <dd className="font-semibold tabular-nums">{currentStreak} days</dd>
         </div>
       </dl>
-    </section>
+    </div>
   );
 }

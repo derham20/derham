@@ -9,6 +9,7 @@ from app.api.dependencies import DbConn, Member
 from app.modules.contracts.repository import ContractRepository
 from app.core.errors import AppError
 from app.modules.contracts.files import MAX_UPLOAD_BYTES
+from app.modules.documents.importers import MAX_IMAGE_BYTES
 from app.modules.contracts.schemas import (
     Category,
     ClauseUpdateIn,
@@ -16,12 +17,14 @@ from app.modules.contracts.schemas import (
     RegenerationOut,
     StatusUpdateIn,
     TreatmentStatusOut,
+    VersionDetailOut,
     VersionOut,
     ComplianceCheckIn,
     ContractContentIn,
     ContractOut,
     ContractStatus,
     DashboardStatsOut,
+    DocumentTypeIn,
     FileName,
     JobStarted,
     MessageOut,
@@ -158,6 +161,46 @@ async def original_file(contract_id: UUID, user: Member, service: Service) -> Re
         data, media_type=content_type,
         headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(file_name)}"},
     )
+
+
+@router.get("/contract/{contract_id}/versions/{version}")
+async def get_version(contract_id: UUID, version: int, user: Member, service: Service) -> VersionDetailOut:
+    """One version as it was: its text and formatted document, who made it and when."""
+    return await service.version(user, contract_id, version)
+
+
+@router.put("/contract/{contract_id}/document-type")
+async def choose_document_type(contract_id: UUID, data: DocumentTypeIn, user: Member, service: Service) -> ContractOut:
+    """Sets what kind of document it is (the analysis keeps a person's choice) and analyses it again for that kind."""
+    return to_out(await service.choose_document_type(user, contract_id, data.document_type))
+
+
+@router.get("/contract/{contract_id}/file/latest")
+async def latest_file(contract_id: UUID, user: Member, service: Service) -> Response:
+    """The contract as it is now, as a PDF: the upload with every saved edit in it (the upload itself, at /file,
+    stays as it was). One per version, so it can be cached."""
+    data, file_name = await service.latest_file(user, contract_id)
+    return Response(data, media_type="application/pdf", headers={
+        "Content-Disposition": f"inline; filename*=UTF-8''{quote(file_name)}",
+        "Cache-Control": "private, max-age=31536000, immutable",
+    })
+
+
+@router.get("/contract/{contract_id}/images/{name}")
+async def contract_image(contract_id: UUID, name: str, user: Member, service: Service) -> Response:
+    """A picture the contract's document shows (a logo, a stamp). Its name changes with its content, so cache it."""
+    data, content_type = await service.image(user, contract_id, name)
+    return Response(data, media_type=content_type, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@router.post("/contract/{contract_id}/images", status_code=201)
+async def add_contract_image(contract_id: UUID, file: Annotated[UploadFile, File()], user: Member,
+                             service: Service) -> dict[str, str]:
+    """Stores a picture added in the editor (PNG, JPEG, GIF or WebP, up to 10 MB); returns its `src`."""
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(data) > MAX_IMAGE_BYTES:
+        raise AppError(413, "The picture is too large (max 10 MB)")
+    return {"src": await service.add_image(user, contract_id, data)}
 
 
 @router.get("/contract/{contract_id}/export.pdf")

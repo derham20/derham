@@ -22,6 +22,7 @@ from app.generated.db.contracts import (
     UpdateContractStatusParams,
 )
 from app.modules.activity.service import log_activity
+from app.modules.documents import richdoc
 from app.modules.jobs.store import active_job_for, create_job, spawn
 from app.modules.notifications.service import Note, members_except, notify
 from app.modules.contracts.repository import ContractRepository
@@ -36,6 +37,7 @@ from app.modules.contracts.schemas import (
     StageState,
     StatusUpdateIn,
     TreatmentStatusOut,
+    VersionDetailOut,
     VersionOut,
 )
 
@@ -60,7 +62,11 @@ def to_out(row: models.Contract, active_job: ActiveJob | None = None) -> Contrac
         file_id=str(row.id),
         created_by=str(row.created_by) if row.created_by else None,
         category=row.category,
+        document_type=row.document_type,
+        document_type_locked=row.document_type_locked,
+        profile=from_json(row.profile),
         content=row.content,
+        content_doc=richdoc.doc_of(row.content_doc, row.content),
         status=row.status,  # type: ignore[arg-type]
         version=row.version,
         created_at=row.created_at,
@@ -110,6 +116,22 @@ REGENERATE_PROMPT = """You redraft one clause of a contract governed by Algerian
 "text" is the full new clause text. "rationale" explains the changes in English, in 1-3 sentences. "addressed_finding_ids" only lists ids from the findings given."""
 
 
+IMAGE_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
+
+
+def image_type(data: bytes) -> str | None:
+    """A picture's type from its first bytes (never the client's word for it)."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
 class ContractService:
     def __init__(self, repo: ContractRepository):
         self.repo = repo
@@ -131,10 +153,18 @@ class ContractService:
             discardedContracts=s.discarded, untreatedContracts=s.untreated, myContracts=s.mine,
         )
 
-    async def create(self, user: OrgUser, file_name: str, category: str | None, content: str, source: str) -> models.Contract:
+    async def create(self, user: OrgUser, file_name: str, category: str | None, content: str, source: str,
+                     doc: richdoc.Node | None = None) -> models.Contract:
+        """A new contract from its formatted document, or from text (Markdown) when it has none. Empty text (a scan
+        waiting for OCR) stays empty."""
+        if doc is None and content.strip():
+            doc = richdoc.from_markdown(content)
+        if doc is not None:
+            content = richdoc.to_text(doc)
         row = await self.repo.create(
             CreateContractParams(
                 org_id=user.org_id, created_by=user.id, file_name=file_name, category=category, content=content,
+                content_doc=json.dumps(doc) if doc is not None else None,
                 extraction=json.dumps(stage("pending")), compliance=json.dumps(stage("pending")),
             )
         )
@@ -143,6 +173,7 @@ class ContractService:
             InsertContractVersionParams(
                 contract_id=row.id, version=1, content_hash=content_hash(content), author_id=user.id,
                 co_author_ids=[], lines_added=len(content.splitlines()), lines_removed=0, changed_fields=["content"],
+                sections=[], content=content, content_doc=json.dumps(doc) if doc is not None else None,
             )
         )
         await log_activity(
@@ -168,17 +199,19 @@ class ContractService:
 
     async def upload(self, user: OrgUser, file_name: str, content_type: str, data: bytes,
                      name: str | None, category: str | None) -> models.Contract:
-        from app.modules.contracts.files import quick_text  # heavy imports (pdf, docx, images)
+        from app.modules.contracts.files import read_document  # heavy imports (pdf, docx, images)
 
-        text = await asyncio.to_thread(quick_text, file_name, data)
-        row = await self.create(user, name or file_name, category, text or "", "uploaded")
+        doc, images = await asyncio.to_thread(read_document, file_name, data)
+        row = await self.create(user, name or file_name, category, "", "uploaded", doc)
+        for image_name, (image, image_type) in images.items():  # logos, stamps: shown by the document
+            await put_file(self._image_key(row.org_id, row.id, image_name), image, image_type)
         # Every original goes to object storage. If that fails the request fails and the
         # transaction rolls back, so there's never a contract without its file.
         key = f"{user.org_id}/{row.id}/{uuid4().hex}{Path(file_name).suffix.lower()}"
         await put_file(key, data, content_type)
         await self.repo.add_file(InsertContractFileParams(
             contract_id=row.id, file_name=file_name, content_type=content_type, storage_key=key,
-            size_bytes=len(data), needs_ocr=text is None,  # scan or photo: the extraction job runs OCR
+            size_bytes=len(data), needs_ocr=doc is None,  # scan or photo: the extraction job runs OCR
         ))
         return row
 
@@ -226,12 +259,17 @@ class ContractService:
             raise AppError(409, "This contract is being processed. Wait for it to finish, then save again.")
 
     async def _record_version(self, user: OrgUser, old: models.Contract, new: models.Contract, fields: list[str],
-                              co_author_ids: list[UUID] | None = None) -> tuple[int, int]:
+                              co_author_ids: list[UUID] | None = None, sections: list[str] | None = None
+                              ) -> tuple[int, int]:
+        """A version entry for a save: who made it (and with whom), what changed, and the text as it now is, so the
+        version can be read again later."""
         added, removed = line_diff(old.content, new.content)
+        doc = new.content_doc if isinstance(new.content_doc, str) or new.content_doc is None else json.dumps(new.content_doc)
         await self.repo.add_version(
             InsertContractVersionParams(
                 contract_id=new.id, version=new.version, content_hash=content_hash(new.content), author_id=user.id,
                 co_author_ids=co_author_ids or [], lines_added=added, lines_removed=removed, changed_fields=fields,
+                sections=sections or [], content=new.content, content_doc=doc,
             )
         )
         return added, removed
@@ -263,11 +301,16 @@ class ContractService:
         """Saves with a version check. New text re-runs extraction then compliance (same policies as before)."""
         old = await self.get_row(user, contract_id)
         await self._ensure_idle(contract_id)
-        content_changed = data.content is not None and data.content != old.content
+        doc = richdoc.normalize(data.content_doc) if data.content_doc is not None else (
+            richdoc.from_markdown(data.content) if data.content is not None else None)
+        old_doc = richdoc.doc_of(old.content_doc, old.content)
+        content_changed = doc is not None and doc != old_doc
+        content = richdoc.to_text(doc) if doc is not None and content_changed else None
         pending = json.dumps(stage("pending")) if content_changed else None
         row = await self.repo.update_fields(
             UpdateContractFieldsParams(
-                content=data.content if content_changed else None, file_name=data.name, category=data.category,
+                content=content, content_doc=json.dumps(doc) if content_changed else None,
+                file_name=data.name, category=data.category,
                 extraction=pending, compliance=pending,
                 id=contract_id, org_id=user.org_id, expected_version=data.expected_version,
             )
@@ -287,10 +330,10 @@ class ContractService:
             await self.start_job(user, contract_id, "extract_clauses", policy_ids, chain_compliance=True)
             from app.modules.collab.rooms import rooms  # avoids an import cycle
 
-            await rooms.text_saved(contract_id, row.content, row.version)  # people editing live see this save
+            await rooms.text_saved(contract_id, richdoc.doc_of(row.content_doc, row.content), row.version)
         return row
 
-    async def save_live_change(self, author: OrgUser, contract_id: UUID, content: str,
+    async def save_live_change(self, author: OrgUser, contract_id: UUID, doc: richdoc.Node,
                                co_author_ids: list[UUID], sections: list[str]) -> tuple[models.Contract, bool] | None:
         """Saves one live co-editing change (FR-COL-02): a version and a `contract.edited` entry for its author, with
         those who edited the same section as co-authors. Unlike update() it is never refused: the live document is
@@ -298,29 +341,45 @@ class ContractService:
 
         Returns the row and whether the analysis (re-run on each change) can start now: not while one is running,
         whose result is about older text, so the room starts it once that one is done. None if the contract is gone."""
+        doc = richdoc.normalize(doc)
+        content = richdoc.to_text(doc)
         for _ in range(3):  # a REST save can land between the read and the write: write on top of it
             old = await self.repo.get(contract_id, author.org_id)
             if old is None:
                 return None
-            if content == old.content:
+            if doc == richdoc.doc_of(old.content_doc, old.content):
                 return old, False
             busy = await active_job_for(contract_id) is not None
             pending = None if busy else json.dumps(stage("pending"))
             row = await self.repo.update_fields(
                 UpdateContractFieldsParams(
-                    content=content, file_name=None, category=None, extraction=pending, compliance=pending,
-                    id=contract_id, org_id=author.org_id, expected_version=old.version,
+                    content=content, content_doc=json.dumps(doc), file_name=None, category=None,
+                    extraction=pending, compliance=pending, id=contract_id, org_id=author.org_id,
+                    expected_version=old.version,
                 )
             )
             if row is None:
                 continue
-            added, removed = await self._record_version(author, old, row, ["content"], co_author_ids)
+            added, removed = await self._record_version(author, old, row, ["content"], co_author_ids, sections)
             await self._log(author, "contract.edited", contract_id, {
                 "version": row.version, "lines_added": added, "lines_removed": removed, "sections": sections,
                 "co_author_ids": [str(u) for u in co_author_ids],
             })
             return row, not busy
         raise AppError(409, "This contract keeps changing: the live change will be saved on the next try")
+
+    async def choose_document_type(self, user: OrgUser, contract_id: UUID, document_type: str) -> models.Contract:
+        """A person sets the kind of document: the analysis keeps it from now on, and runs again with the rules and
+        key fields of that kind."""
+        old = await self.get_row(user, contract_id)
+        row = await self.repo.choose_document_type(contract_id, user.org_id, document_type)
+        assert row is not None
+        await self._log(user, "contract.document_type_changed", contract_id,
+                        {"from": old.document_type, "to": document_type})
+        if not await active_job_for(contract_id):
+            policy_ids = from_json(row.compliance).get("policy_ids") or []
+            await self.start_job(user, contract_id, "extract_clauses", policy_ids, chain_compliance=True)
+        return row
 
     async def start_analysis(self, user: OrgUser, contract_id: UUID) -> bool:
         """Re-runs extraction then compliance (same policies as before) after a live change. False when one is
@@ -346,14 +405,17 @@ class ContractService:
         clause["text"] = data.text
         if data.heading is not None:
             clause["heading"] = data.heading
-        # Keep the document text in step when the old clause text is found verbatim.
-        content = old.content.replace(old_text, data.text, 1) if old_text and old_text in old.content else old.content
+        # Keep the document in step when the old clause text is found, keeping the formatting around it.
+        doc = richdoc.doc_of(old.content_doc, old.content)
+        doc = richdoc.replace_text(doc, old_text.strip(), data.text.strip()) or doc
+        content = richdoc.to_text(doc)
         compliance = from_json(old.compliance)
         if compliance["status"] != "pending":  # FR-PIPE-06: editing a clause makes the last check stale
             compliance = stage("stale", policy_ids=compliance.get("policy_ids"))
         row = await self.repo.update_clauses(
             UpdateContractClausesParams(
-                clauses=json.dumps(clauses), content=content, compliance=json.dumps(compliance),
+                clauses=json.dumps(clauses), content=content, content_doc=json.dumps(doc),
+                compliance=json.dumps(compliance),
                 id=contract_id, org_id=user.org_id, expected_version=data.expected_version or old.version,
             )
         )
@@ -445,10 +507,79 @@ class ContractService:
                 diff_summary=DiffSummary(
                     lines_added=v.lines_added, lines_removed=v.lines_removed, changed=bool(v.changed_fields)
                 ),
-                changed_fields=v.changed_fields, created_at=v.created_at,
+                changed_fields=v.changed_fields, sections=v.sections, kept=bool(v.kept), created_at=v.created_at,
             )
             for v in await self.repo.versions(contract_id, limit, skip)
         ]
+
+    async def version(self, user: OrgUser, contract_id: UUID, number: int) -> VersionDetailOut:
+        """One version as it was: its text and formatted document, who made it and when."""
+        await self.get_row(user, contract_id)
+        v = await self.repo.version(contract_id, number)
+        if v is None:
+            raise AppError(404, "Version not found")
+        if v.content is None and v.content_doc is None:
+            raise AppError(404, "This version was saved before versions kept their text, so it can't be shown")
+        return VersionDetailOut(
+            version=v.version, author_id=str(v.author_id) if v.author_id else None,
+            co_author_ids=[str(u) for u in v.co_author_ids], sections=v.sections,
+            diff_summary=DiffSummary(lines_added=v.lines_added, lines_removed=v.lines_removed,
+                                     changed=bool(v.changed_fields)),
+            changed_fields=v.changed_fields, created_at=v.created_at, content=v.content or "",
+            content_doc=richdoc.doc_of(v.content_doc, v.content or ""),
+        )
+
+    @staticmethod
+    def _image_key(org_id: UUID, contract_id: UUID, name: str) -> str:
+        return f"{org_id}/{contract_id}/images/{name}"
+
+    async def image(self, user: OrgUser, contract_id: UUID, name: str) -> tuple[bytes, str]:
+        """One of the pictures the contract's document shows (from its upload, or added in the editor)."""
+        await self.get_row(user, contract_id)
+        if not richdoc.IMAGE_SRC.match(f"images/{name}"):
+            raise AppError(404, "Image not found")
+        ext = name.rsplit(".", 1)[1]
+        content_type = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext}"
+        return await get_file(self._image_key(user.org_id, contract_id, name)), content_type
+
+    async def add_image(self, user: OrgUser, contract_id: UUID, data: bytes) -> str:
+        """Stores a picture added in the editor; returns the `src` the document shows it by."""
+        await self.get_row(user, contract_id)
+        content_type = image_type(data)
+        if content_type is None:
+            raise AppError(415, "The picture must be a PNG, JPEG, GIF or WebP image")
+        name = f"{uuid4().hex}.{IMAGE_EXT[content_type]}"
+        await put_file(self._image_key(user.org_id, contract_id, name), data, content_type)
+        return f"images/{name}"
+
+    async def _render(self, user: OrgUser, row: models.Contract, title: str | None) -> bytes:
+        from app.modules.contracts.pdf import render_pdf
+
+        doc = richdoc.doc_of(row.content_doc, row.content)
+        pictures: dict[str, bytes] = {}
+        for name in richdoc.image_names(doc):  # printed in place; one that's gone is left out
+            try:
+                pictures[name] = await get_file(self._image_key(user.org_id, row.id, name))
+            except AppError:
+                pass
+        return await asyncio.to_thread(render_pdf, title, doc, pictures)
+
+    async def latest_file(self, user: OrgUser, contract_id: UUID) -> tuple[bytes, str]:
+        """The contract as it is now, as a PDF: the upload with every saved edit in it, shown beside the editor. Made
+        the first time a version is asked for, then kept (a version never changes); the upload itself stays as it was.
+        Returns the PDF and its file name."""
+        row = await self.get_row(user, contract_id)
+        key = f"{user.org_id}/{contract_id}/versions/v{row.version}.pdf"
+        try:
+            data = await get_file(key)
+        except AppError as exc:
+            if exc.status != 404:
+                raise
+            data = await self._render(user, row, None)
+            await put_file(key, data, "application/pdf")
+        stem = Path(row.file_name).stem if Path(row.file_name).suffix.lower() in (".pdf", ".docx", ".txt", ".md") \
+            else row.file_name
+        return data, f"{stem} (v{row.version}).pdf"
 
     async def original_file(self, user: OrgUser, contract_id: UUID) -> tuple[bytes, str, str]:
         """The uploaded original as stored (#27): its bytes, content type and file name."""
@@ -459,9 +590,7 @@ class ContractService:
         return await get_file(file.storage_key), file.content_type, file.file_name
 
     async def export_pdf(self, user: OrgUser, contract_id: UUID) -> tuple[str, bytes]:
-        from app.modules.contracts.pdf import render_pdf
-
         row = await self.get_row(user, contract_id)
-        data = await asyncio.to_thread(render_pdf, row.file_name, row.content)
+        data = await self._render(user, row, row.file_name)
         await self._log(user, "contract.exported", contract_id, {"format": "pdf"})
         return row.file_name, data

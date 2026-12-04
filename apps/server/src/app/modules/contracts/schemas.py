@@ -4,6 +4,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.modules.contracts.doctypes import DocumentType
+
 ContractStatus = Literal["draft", "under_review", "approved", "rejected", "signed", "processing_failed"]
 StageStatus = Literal["pending", "running", "done", "failed", "stale"]
 SortBy = Literal["created_at", "last_updated", "file_name", "status"]
@@ -33,7 +35,13 @@ class ContractOut(BaseModel):
     file_id: str
     created_by: str | None
     category: str | None
-    content: str
+    document_type: str | None = None  # what kind of document it is (the analysis's reading, or a person's choice)
+    document_type_locked: bool = False  # a person chose it: re-analysis keeps it
+    # What the analysis read about the document as a whole: parties, international or not, currencies, and the key
+    # fields of its type ({key, label, value, excerpt, clause_id}), shown first on the contract page.
+    profile: dict[str, Any] | None = None
+    content: str  # the text, for reading and analysis
+    content_doc: dict[str, Any]  # the formatted document: what the editor shows and edits
     status: ContractStatus
     version: int
     created_at: datetime
@@ -81,8 +89,13 @@ class JobStarted(BaseModel):
     job_id: str
 
 
+class DocumentTypeIn(BaseModel):
+    document_type: DocumentType
+
+
 class ContractUpdateIn(BaseModel):
-    content: Annotated[str, Field(max_length=MAX_CONTENT_CHARS)] | None = None
+    content: Annotated[str, Field(max_length=MAX_CONTENT_CHARS)] | None = None  # Markdown, when there's no document
+    content_doc: dict[str, Any] | None = None  # the formatted document (wins over content)
     name: FileName | None = None
     category: Category | None = None
     expected_version: Annotated[int, Field(ge=1)]
@@ -129,7 +142,23 @@ class VersionOut(BaseModel):
     co_author_ids: list[str]  # who edited this version with the author, live in the same section
     diff_summary: DiffSummary
     changed_fields: list[str]
+    sections: list[str] = []  # the sections a live change touched
+    kept: bool = False  # its text is kept: it can be opened (GET /contract/{id}/versions/{version})
     created_at: datetime
+
+
+class VersionDetailOut(BaseModel):
+    """One version as it was, to read it again."""
+
+    version: int
+    author_id: str | None
+    co_author_ids: list[str]
+    sections: list[str]
+    diff_summary: DiffSummary
+    changed_fields: list[str]
+    created_at: datetime
+    content: str
+    content_doc: dict[str, Any]
 
 
 class RegenerationOut(BaseModel):

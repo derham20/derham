@@ -7,6 +7,8 @@ dependencies = [
     "boto3>=1.44.18",
     "fastapi[standard]>=0.165.1",
     "fpdf2>=2.9.0",
+    "markdown-it-py>=4.3.0",
+    "pdfplumber>=0.11.11",
     "pillow>=13.0.0",
     "pillow-heif>=1.9.0",
     "pwdlib[argon2]>=0.4.2",
@@ -18,6 +20,7 @@ dependencies = [
     "redis>=8.2.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "uharfbuzz>=0.57.0",
+    "weasyprint>=70.0",
 ]
 
 [dependency-groups]

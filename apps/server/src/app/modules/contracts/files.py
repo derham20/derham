@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import io
+from typing import Any
 from pathlib import Path
 
 import pypdfium2
@@ -24,7 +25,8 @@ ALLOWED = TEXT_TYPES | IMAGE_TYPES | {".pdf", ".docx"}
 
 OCR_PROMPT = (
     "Transcribe all the text on this contract page exactly, keeping its original language "
-    "(Arabic, French or English). Use Markdown headings for article titles. "
+    "(Arabic, French or English). Keep its structure in Markdown: headings for titles and article titles, "
+    "numbered or bulleted lists, tables as Markdown tables, **bold** and *italic* where the page has them. "
     "Output only the transcription, no commentary. If the page has no text, output nothing."
 )
 
@@ -75,6 +77,30 @@ def _page_images(file_name: str, data: bytes) -> list[bytes]:
 
 
 OCR_CONCURRENCY = 4
+
+
+def read_document(file_name: str, data: bytes) -> tuple[Any, dict[str, tuple[bytes, str]]]:
+    """The upload as a formatted document keeping its look (richdoc), and the pictures in it (logos, stamps) by
+    name, to store with the contract. No document: a scan or photo, read by OCR later."""
+    from app.modules.documents import importers
+
+    images = importers.Images()
+    ext = extension(file_name)
+    doc = None
+    if ext in TEXT_TYPES:
+        doc = importers.text_to_doc(data.decode("utf-8", errors="replace"))
+    elif ext == ".docx":
+        try:
+            doc = importers.docx_to_doc(data, images)
+        except Exception as exc:
+            raise AppError(422, "This DOCX file can't be read") from exc
+    elif ext == ".pdf" and quick_text(file_name, data) is not None:  # a scan has (almost) no text layer
+        try:
+            doc = importers.pdf_to_doc(data, images)
+        except Exception:  # an unusual layout: its text without the look is better than nothing
+            images = importers.Images()
+            doc = importers.text_to_doc(quick_text(file_name, data) or "")
+    return doc, images.files
 
 
 async def ocr(file_name: str, data: bytes) -> str:

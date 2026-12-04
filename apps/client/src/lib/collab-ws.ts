@@ -18,6 +18,8 @@ export interface CollabConnection {
   connect(): void;
   disconnect(): void;
   onStatus(listener: (status: CollabStatus, code?: number) => void): () => void;
+  /** Resolves once everything typed so far has left for the server (before asking it to save). */
+  whenSent(): Promise<void>;
 }
 
 /** What each person shares about themselves (awareness): read by the presence bar and the cursor labels. */
@@ -172,6 +174,11 @@ export function createCollabConnection(contractId: string): CollabConnection {
       return () => {
         listeners.delete(listener);
       };
+    },
+    async whenSent() {
+      for (let i = 0; i < 40 && socket && socket.bufferedAmount > 0; i++) {
+        await new Promise((r) => setTimeout(r, 25));
+      }
     },
   };
 }

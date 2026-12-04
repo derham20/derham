@@ -4,7 +4,8 @@ import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-d
 // Bundled by Vite as a .js worker: the client's nginx doesn't serve .mjs as JavaScript.
 import PdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?worker";
 import type { ContractDocument } from "@/actions/contracts";
-import { useOriginalFile } from "@/actions/hooks/use-contracts";
+import { useLatestFile, useOriginalFile } from "@/actions/hooks/use-contracts";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button } from "@/components/ui/button";
 import { MarkdownPreview } from "@/components/editor/markdown-preview";
@@ -59,25 +60,61 @@ export function OriginalFilePreview({ contractId, contract, className }: Origina
   );
 }
 
-/** Just the pages (no frame): the original file, or its text when it can't be shown. */
+/**
+ * Just the pages (no frame). Once the contract has been edited, its latest version by default (the upload with every
+ * saved edit, as a PDF), with the upload one click away; else the upload, or its text when it can't be shown.
+ */
 export function OriginalFilePages({ contractId, contract }: { contractId: string; contract: ContractDocument }) {
   const { data: file, isLoading, isError } = useOriginalFile(contractId);
   const fileName = contract.file_name || "contract";
+  const hasUpload = !!file || isLoading;
+  const [chosen, setChosen] = useState<"latest" | "original" | null>(null);
+  const source = chosen ?? (contract.version > 1 || (!isLoading && !file) ? "latest" : "original");
+  const latest = useLatestFile(contractId, contract.version, source === "latest");
+
+  const picker = hasUpload && contract.version > 1 && (
+    <div className="mx-auto mb-3 flex w-full max-w-[816px] flex-wrap items-center justify-between gap-2">
+      <SegmentedControl
+        aria-label="Which file"
+        selectedKeys={[source]}
+        onSelectionChange={(keys) => {
+          const next = [...keys][0];
+          if (next === "latest" || next === "original") setChosen(next);
+        }}
+      >
+        <SegmentedControlItem id="latest">Latest version (v{contract.version})</SegmentedControlItem>
+        <SegmentedControlItem id="original">Original upload</SegmentedControlItem>
+      </SegmentedControl>
+      {source === "latest" && latest.data && (
+        <Button variant="outline" size="sm" onClick={() => downloadOriginal(latest.data, `${fileName.replace(/\.(pdf|docx|txt|md)$/i, "")} (v${contract.version}).pdf`)}>
+          <DownloadSimpleIcon aria-hidden className="size-4" />
+          Download v{contract.version}
+        </Button>
+      )}
+    </div>
+  );
+
+  if (source === "latest") {
+    if (latest.isLoading) return <>{picker}<Skeleton className="mx-auto aspect-[1/1.414] w-full max-w-[816px] rounded-sm" /></>;
+    if (latest.data) return <>{picker}<PdfPages file={latest.data} /></>;
+    // Couldn't be made (e.g. the server can't print PDFs): the saved text instead.
+    return <>{picker}<TextPage content={contract.content} note="The latest version can't be shown as a file right now, so this is its text." /></>;
+  }
   const kind = file ? kindOf(file, fileName) : null;
   if (isLoading) return <Skeleton className="mx-auto aspect-[1/1.414] w-full max-w-[816px] rounded-sm" />;
-  if (kind === "pdf" && file) return <PdfPages file={file} />;
-  if (kind === "image" && file) return <ImagePage file={file} alt={fileName} />;
+  if (kind === "pdf" && file) return <>{picker}<PdfPages file={file} /></>;
+  if (kind === "image" && file) return <>{picker}<ImagePage file={file} alt={fileName} /></>;
   return (
-    <TextPage
+    <>{picker}<TextPage
       content={contract.content}
       note={
         kind === "other"
           ? "This file type can't be shown in the browser. Below is the text read from it; download the original to see the layout."
           : isError
-            ? "The original file isn't available yet (the backend endpoint is pending), so this is the text read from it."
+            ? "The original file isn't available yet, so this is the text read from it."
             : undefined
       }
-    />
+    /></>
   );
 }
 

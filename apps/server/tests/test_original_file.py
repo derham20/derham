@@ -54,3 +54,36 @@ def test_members_see_it_and_other_orgs_dont(client):
     client.post("/auth/logout")
     signup(client, "spy@other.dz", org="Other")
     assert client.get(f"/contract/{c['_id']}/file").status_code == 404
+
+
+def test_the_latest_version_follows_each_save_and_the_upload_stays(client, monkeypatch):
+    from app.modules.contracts import pdf as pdf_module, service as service_module
+
+    rendered: list[str] = []
+
+    def fake_render(title, doc, pictures=None):  # the real one needs the server's fonts
+        from app.modules.documents.richdoc import to_text
+
+        rendered.append(to_text(doc))
+        return b"%PDF-1.7 " + to_text(doc).encode()
+
+    monkeypatch.setattr(pdf_module, "render_pdf", fake_render)
+    async def no_job(*args, **kwargs):
+        return "job"
+
+    monkeypatch.setattr(service_module.ContractService, "start_job", no_job)
+    signup(client)
+    original = blank_pdf()
+    c = upload(client, "Contrat de vente.pdf", original, "application/pdf")
+    client.patch(f"/contract/{c['_id']}", json={"content": "# Contrat\n\nLe client paie sous 30 jours.", "expected_version": 1})
+
+    latest = client.get(f"/contract/{c['_id']}/file/latest")
+    assert latest.status_code == 200 and latest.headers["content-type"] == "application/pdf"
+    assert b"sous 30 jours" in latest.content
+    assert "Contrat%20de%20vente%20%28v2%29.pdf" in latest.headers["content-disposition"]
+    assert client.get(f"/contract/{c['_id']}/file/latest").content == latest.content
+    assert len(rendered) == 1  # made once per version, then kept
+    assert client.get(f"/contract/{c['_id']}/file").content == original  # the upload is untouched
+
+    client.patch(f"/contract/{c['_id']}", json={"content": "Le client paie sous 15 jours.", "expected_version": 2})
+    assert b"sous 15 jours" in client.get(f"/contract/{c['_id']}/file/latest").content

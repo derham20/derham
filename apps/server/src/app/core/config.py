@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
+    # A faster model for the many small calls of the compliance check (one per clause); the main model otherwise.
+    llm_fast_model: str = ""
     # The longest reply asked for. Without it OpenRouter reserves the model's maximum (up to 131k tokens) against
     # the balance and refuses the request on a low one. The longest answers (chat with sources, policy drafts)
     # stay well under it.

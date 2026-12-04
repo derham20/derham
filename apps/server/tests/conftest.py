@@ -70,3 +70,12 @@ def client():
     asyncio.run(_truncate_all())
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def no_real_llm(monkeypatch):
+    """Tests never reach a real AI service: a call no test faked fails at once ("No LLM is configured")."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "llm_base_url", "")
+    monkeypatch.setattr(settings, "llm_fast_model", "")

@@ -50,7 +50,11 @@ class Contract:
     created_by: Optional[uuid.UUID]
     file_name: str
     category: Optional[str]
+    document_type: Optional[str]
+    document_type_locked: bool
+    profile: Optional[Any]
     content: str
+    content_doc: Optional[Any]
     status: str
     version: int
     clauses: Any
@@ -86,10 +90,20 @@ class ContractVersion:
     content_hash: str
     author_id: Optional[uuid.UUID]
     co_author_ids: List[uuid.UUID]
+    sections: List[str]
+    content: Optional[str]
+    content_doc: Optional[Any]
     lines_added: int
     lines_removed: int
     changed_fields: List[str]
     created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class DocumentTypeResearch:
+    document_type: str
+    model: str
+    researched_at: datetime.datetime
 
 
 @dataclasses.dataclass()
@@ -101,6 +115,17 @@ class Invite:
     invited_by: Optional[uuid.UUID]
     created_at: datetime.datetime
     accepted_at: Optional[datetime.datetime]
+
+
+@dataclasses.dataclass()
+class KeyFieldDefinition:
+    document_type: str
+    key: str
+    label: str
+    description: str
+    source: str
+    position: int
+    created_at: datetime.datetime
 
 
 @dataclasses.dataclass()

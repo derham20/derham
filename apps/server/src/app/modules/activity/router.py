@@ -1,13 +1,64 @@
 import json
-from typing import Annotated
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Query
 
-from app.api.dependencies import DbConn, Member
+from app.api.dependencies import DbConn, Member, OrgUser
+from app.core.errors import AppError
 from app.modules.activity.repository import ActivityRepository
-from app.modules.activity.schemas import ContractChangeOut, ContractChangesPage, Person
+from app.modules.activity.schemas import (
+    ActivityItemOut,
+    ContractChangeOut,
+    ContractChangesPage,
+    ContributionsOut,
+    DayCount,
+    Person,
+)
 
 router = APIRouter(prefix="/activity", tags=["activity"])
+
+
+Scope = Annotated[Literal["mine", "team"], Query(description="team: everyone in the organisation (owners only)")]
+TimeZone = Annotated[str, Query(max_length=64, description="The viewer's IANA time zone, e.g. Africa/Algiers")]
+
+
+def _who(user: OrgUser, scope: str, tz: str):
+    """Whose activity the viewer may see (None: everyone's), and their time zone. Owners see the whole organisation;
+    everyone else sees their own."""
+    if scope == "team" and user.role != "owner":
+        raise AppError(403, "Only owners can see everyone's activity")
+    try:
+        ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise AppError(422, f"Unknown time zone: {tz}") from exc
+    return (None if scope == "team" else user.id), tz
+
+
+@router.get("/contributions")
+async def contributions(user: Member, conn: DbConn, scope: Scope = "mine", tz: TimeZone = "UTC") -> ContributionsOut:
+    """Actions per day over the last year (the home page's activity grid)."""
+    actor, tz = _who(user, scope, tz)
+    since = datetime.now(UTC) - timedelta(days=372)
+    rows = await ActivityRepository(conn).activity_by_day(user.org_id, actor, tz, since)
+    return ContributionsOut(scope=scope, days=[DayCount(date=r.day, count=r.actions) for r in rows],
+                            total=sum(r.actions for r in rows))
+
+
+@router.get("/day")
+async def activity_on_day(user: Member, conn: DbConn, day: Annotated[date, Query(alias="date")],
+                          scope: Scope = "mine", tz: TimeZone = "UTC") -> list[ActivityItemOut]:
+    """What was done on one day, newest first: who did what, and on which contract."""
+    actor, tz = _who(user, scope, tz)
+    return [
+        ActivityItemOut(
+            id=r.id, action_type=r.action_type, target_type=r.target_type, target_id=r.target_id,
+            actor=Person(id=str(r.actor_id), full_name=r.actor_name, email=r.actor_email),
+            contract_name=r.contract_name, metadata=json.loads(r.metadata or "{}"), created_at=r.created_at,
+        )
+        for r in await ActivityRepository(conn).activity_on_day(user.org_id, actor, tz, day)
+    ]
 
 
 @router.get("/changes")

@@ -14,10 +14,11 @@ class LLMError(Exception):
     """The model was unreachable or returned something unusable. Message is safe to show users."""
 
 
-async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeout: float = 240) -> str:
+async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeout: float = 240,
+               model: str | None = None) -> str:
     if not (settings.llm_base_url and settings.llm_api_key and settings.llm_model):
         raise LLMError("No LLM is configured (set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env)")
-    body: dict[str, Any] = {"model": settings.llm_model, "messages": messages, "temperature": 0.1,
+    body: dict[str, Any] = {"model": model or settings.llm_model, "messages": messages, "temperature": 0.1,
                             "max_tokens": settings.llm_max_tokens}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
@@ -42,11 +43,11 @@ async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeo
         raise LLMError("The AI service returned an unexpected response") from exc
 
 
-async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T]) -> T:
+async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None) -> T:
     """Ask for JSON and validate it. One retry with the validation error fed back."""
     # JSON mode needs the word "JSON" in the prompt on some providers (Qwen answers 400 otherwise).
     messages = [*messages, {"role": "system", "content": "Reply with JSON only."}]
-    reply = await chat(messages, json_mode=True)
+    reply = await chat(messages, json_mode=True, model=model)
     for attempt in range(2):
         try:
             return schema.model_validate(json.loads(reply))
@@ -56,7 +57,7 @@ async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T
             reply = await chat(
                 [*messages, {"role": "assistant", "content": reply},
                  {"role": "user", "content": f"That JSON was invalid: {str(exc)[:500]}. Reply with corrected JSON only."}],
-                json_mode=True,
+                json_mode=True, model=model,
             )
     raise AssertionError("unreachable")
 

@@ -1,6 +1,6 @@
 -- name: CreateContract :one
-INSERT INTO contracts (org_id, created_by, file_name, category, content, extraction, compliance)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO contracts (org_id, created_by, file_name, category, content, content_doc, extraction, compliance)
+VALUES ($1, $2, $3, $4, $5, sqlc.arg(content_doc)::jsonb, $6, $7)
 RETURNING *;
 
 -- name: GetContract :one
@@ -26,8 +26,10 @@ LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
 DELETE FROM contracts WHERE id = $1 AND org_id = $2;
 
 -- name: InsertContractVersion :exec
-INSERT INTO contract_versions (contract_id, version, content_hash, author_id, co_author_ids, lines_added, lines_removed, changed_fields)
-VALUES ($1, $2, $3, $4, sqlc.arg(co_author_ids)::uuid[], $5, $6, $7);
+INSERT INTO contract_versions (contract_id, version, content_hash, author_id, co_author_ids, lines_added, lines_removed,
+                               changed_fields, sections, content, content_doc)
+VALUES ($1, $2, $3, $4, sqlc.arg(co_author_ids)::uuid[], $5, $6, $7, sqlc.arg(sections)::text[], sqlc.narg(content)::text,
+        sqlc.narg(content_doc)::jsonb);
 
 -- name: GetContractStats :one
 SELECT
@@ -53,6 +55,7 @@ WHERE id = sqlc.arg(id);
 -- content is only filled when it was empty (OCR); a user's saved text is never overwritten.
 UPDATE contracts
 SET content = CASE WHEN content = '' THEN sqlc.arg(content)::text ELSE content END,
+    content_doc = CASE WHEN content = '' THEN sqlc.arg(content_doc)::jsonb ELSE content_doc END,
     clauses = sqlc.arg(clauses), extraction = sqlc.arg(extraction), last_updated = now()
 WHERE id = sqlc.arg(id);
 
@@ -73,6 +76,7 @@ SELECT * FROM contract_files WHERE contract_id = $1;
 -- FR-CON-03: only applies when expected_version still matches (optimistic concurrency).
 UPDATE contracts
 SET content      = COALESCE(sqlc.narg(content)::text, content),
+    content_doc  = COALESCE(sqlc.narg(content_doc)::jsonb, content_doc),
     file_name    = COALESCE(sqlc.narg(file_name)::text, file_name),
     category     = COALESCE(sqlc.narg(category)::text, category),
     extraction   = COALESCE(sqlc.narg(extraction)::jsonb, extraction),
@@ -84,7 +88,8 @@ RETURNING *;
 
 -- name: UpdateContractClauses :one
 UPDATE contracts
-SET clauses = sqlc.arg(clauses), content = sqlc.arg(content), compliance = sqlc.arg(compliance),
+SET clauses = sqlc.arg(clauses), content = sqlc.arg(content), content_doc = sqlc.arg(content_doc)::jsonb,
+    compliance = sqlc.arg(compliance),
     version = version + 1, last_updated = now()
 WHERE id = sqlc.arg(id) AND org_id = sqlc.arg(org_id) AND version = sqlc.arg(expected_version)
 RETURNING *;
@@ -97,4 +102,26 @@ WHERE id = sqlc.arg(id) AND org_id = sqlc.arg(org_id) AND version = sqlc.arg(exp
 RETURNING *;
 
 -- name: ListContractVersions :many
-SELECT * FROM contract_versions WHERE contract_id = $1 ORDER BY version DESC LIMIT $2 OFFSET $3;
+-- Without the kept text: a list only needs who changed what.
+SELECT id, contract_id, version, content_hash, author_id, co_author_ids, sections, lines_added, lines_removed,
+       changed_fields, created_at, (content_doc IS NOT NULL OR content IS NOT NULL)::bool AS kept
+FROM contract_versions WHERE contract_id = $1 ORDER BY version DESC LIMIT $2 OFFSET $3;
+
+-- name: GetContractVersion :one
+SELECT * FROM contract_versions WHERE contract_id = $1 AND version = $2;
+
+-- name: SetDocumentType :exec
+-- From the analysis: the kind of document (unless a person chose it), the category too when nobody chose one,
+-- and the document's profile.
+UPDATE contracts SET
+    document_type = CASE WHEN document_type_locked THEN document_type ELSE sqlc.arg(document_type) END,
+    category = COALESCE(NULLIF(category, ''), sqlc.narg(category)),
+    profile = sqlc.arg(profile)::jsonb
+WHERE id = sqlc.arg(id);
+
+-- name: ChooseDocumentType :one
+-- A person sets the kind of document: the analysis won't change it again.
+UPDATE contracts SET document_type = sqlc.arg(document_type), document_type_locked = true,
+    last_updated = now()
+WHERE id = sqlc.arg(id) AND org_id = sqlc.arg(org_id)
+RETURNING *;

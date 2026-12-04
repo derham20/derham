@@ -1,27 +1,24 @@
 import pytest
 
 from app.core.llm import LLMError
-from app.modules.contracts import pipeline, service
+from app.modules.contracts import service
 from helpers import add_member, create_contract, signup
-from test_pipeline import CLAUSES, COMPLIANCE, wait_for
+from test_pipeline import install_fake_llm, wait_for
 
 SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 
 
 @pytest.fixture
 def fake_llm(monkeypatch):
-    async def fake_chat_json(messages, schema):
-        if schema is pipeline.ExtractionResult:
-            return schema.model_validate(CLAUSES)
-        if schema is pipeline.ComplianceResult:
-            return schema.model_validate(COMPLIANCE)
+    install_fake_llm(monkeypatch)  # extraction and the compliance check
+
+    async def regenerate(messages, schema):  # the clause redraft
         return schema.model_validate({
             "text": "Le client paie sous 60 jours.", "rationale": "Aligns with the 60-day cap.",
             "addressed_finding_ids": ["f1", "f404"],
         })
 
-    monkeypatch.setattr(pipeline, "chat_json", fake_chat_json)
-    monkeypatch.setattr(service, "chat_json", fake_chat_json)
+    monkeypatch.setattr(service, "chat_json", regenerate)
 
 
 def analysed_contract(client):

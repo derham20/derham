@@ -53,7 +53,11 @@ async def get_file(key: str) -> bytes:
     try:
         obj = await asyncio.to_thread(_client.get_object, Bucket=settings.s3_bucket, Key=key)
         return await asyncio.to_thread(obj["Body"].read)
-    except (BotoCoreError, ClientError) as exc:
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound"):
+            raise AppError(404, "File not found") from exc
+        raise _unavailable(exc) from exc
+    except BotoCoreError as exc:
         raise _unavailable(exc) from exc
 
 

@@ -26,3 +26,27 @@ WHERE a.org_id = sqlc.arg(org_id)
   AND (sqlc.narg(before_id)::bigint IS NULL OR a.id < sqlc.narg(before_id)::bigint)
 ORDER BY a.id DESC
 LIMIT sqlc.arg(max_rows);
+
+-- name: CountActivityByDay :many
+-- What people did each day (not the automatic steps, which have no actor), in the viewer's time zone: everyone in
+-- the organisation, or one person (actor_id).
+SELECT ((a.created_at AT TIME ZONE sqlc.arg(tz)::text)::date)::text AS day, count(*)::int AS actions
+FROM activity_log a
+WHERE a.org_id = sqlc.arg(org_id) AND a.actor_id IS NOT NULL
+  AND (sqlc.narg(actor_id)::uuid IS NULL OR a.actor_id = sqlc.narg(actor_id)::uuid)
+  AND a.created_at >= sqlc.arg(since)::timestamptz
+GROUP BY day
+ORDER BY day;
+
+-- name: ListActivityOnDay :many
+-- One day's actions, newest first, with who did each and the contract it concerns.
+SELECT a.id, a.action_type, a.target_type, a.target_id, a.metadata::text AS metadata, a.created_at,
+       u.id AS actor_id, u.full_name AS actor_name, u.email AS actor_email, c.file_name AS contract_name
+FROM activity_log a
+JOIN users u ON u.id = a.actor_id
+LEFT JOIN contracts c ON a.target_type = 'contract' AND c.id::text = a.target_id
+WHERE a.org_id = sqlc.arg(org_id)
+  AND (sqlc.narg(actor_id)::uuid IS NULL OR a.actor_id = sqlc.narg(actor_id)::uuid)
+  AND (a.created_at AT TIME ZONE sqlc.arg(tz)::text)::date = sqlc.arg(day)::date
+ORDER BY a.id DESC
+LIMIT 200;
