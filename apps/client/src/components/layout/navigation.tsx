@@ -5,6 +5,7 @@ import { ChatCircleDotsIcon, ClipboardTextIcon, GearIcon, PlusIcon, ScalesIcon, 
 import logo from "@/assets/logo-square.svg";
 import { NavItem } from "@/components/layout/nav-item";
 import { logout } from "@/actions/auth";
+import { clearChatThreads } from "@/actions/hooks/use-chat-threads";
 
 const topNavItems = [
   {
@@ -51,6 +52,7 @@ export function Navigation() {
     mutationFn: logout,
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ["auth", "me"] });
+      clearChatThreads();
       navigate({ to: "/login" });
     },
   });
