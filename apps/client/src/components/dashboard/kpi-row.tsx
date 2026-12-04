@@ -59,7 +59,7 @@ export function KpiRow({
         label: "Processing issues",
         value: String(insights.processingIssues.length),
         ...(insights.processingIssues.length > 0 && {
-          delta: "Retry",
+          delta: "Needs retry",
           deltaColor: "rose" as const,
         }),
       },
