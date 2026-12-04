@@ -65,7 +65,7 @@ function RouteComponent() {
     queryKey: ["org", "me"],
     queryFn: organizationsActions.getMyOrg,
   });
-  const isAdmin = org?.role === "admin";
+  const isAdmin = org?.role === "owner";
   const { data: policies } = usePolicies(
     { status: PolicyStatus.ACTIVE, created_by: currentUser?.email },
     { enabled: !!currentUser?.email }
@@ -166,7 +166,7 @@ function RouteComponent() {
                 <h3 className="text-lg font-semibold">Default Settings</h3>
                 {!isAdmin && (
                   <span className="text-xs text-muted-foreground ml-auto">
-                    Read-only — Admin role required to change
+                    Read-only — Owner role required to change
                   </span>
                 )}
               </div>

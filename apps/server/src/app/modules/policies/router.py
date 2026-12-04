@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Query
 
-from app.api.dependencies import DbConn, Editor, Viewer
+from app.api.dependencies import DbConn, Member
 from app.core.errors import AppError
 from app.modules.contracts.schemas import JobStarted
 from app.modules.jobs.store import create_job, spawn
@@ -35,7 +35,7 @@ Text = Annotated[str | None, Query(max_length=200)]
 
 
 @router.get("/policies")
-async def list_policies(user: Viewer, service: Service, country: Text = None, policy_type: Text = None,
+async def list_policies(user: Member, service: Service, country: Text = None, policy_type: Text = None,
                         q: Text = None, status: PolicyStatus | None = None,
                         created_by: Text = None) -> list[PolicyOut]:
     """The org's own policies and the shared library. `created_by` (an email) narrows to one person's library."""
@@ -44,44 +44,44 @@ async def list_policies(user: Viewer, service: Service, country: Text = None, po
 
 
 @router.get("/policies/facets")
-async def policy_facets(user: Viewer, service: Service) -> PolicyFacets:
+async def policy_facets(user: Member, service: Service) -> PolicyFacets:
     return await service.facets(user)
 
 
 @router.post("/policies/import", status_code=201)
-async def import_policy(data: PolicyImport, user: Editor, service: Service) -> PolicyOut:
+async def import_policy(data: PolicyImport, user: Member, service: Service) -> PolicyOut:
     return await service.import_policy(user, data)
 
 
 @router.post("/policies/bulk", status_code=201)
-async def bulk_create_policies(data: Annotated[list[DiscoveredPolicy], Body(max_length=50)], user: Editor,
+async def bulk_create_policies(data: Annotated[list[DiscoveredPolicy], Body(max_length=50)], user: Member,
                                service: Service) -> BulkCreateResult:
     return await service.bulk_create(user, data)
 
 
 @router.get("/policies/{policy_id}")
-async def get_policy(policy_id: UUID, user: Viewer, service: Service) -> PolicyOut:
+async def get_policy(policy_id: UUID, user: Member, service: Service) -> PolicyOut:
     return await service.get(user, policy_id)
 
 
 @router.post("/policies", status_code=201)
-async def create_policy(data: PolicyCreate, user: Editor, service: Service) -> PolicyOut:
+async def create_policy(data: PolicyCreate, user: Member, service: Service) -> PolicyOut:
     return await service.create(user, data)
 
 
 @router.patch("/policies/{policy_id}")
-async def update_policy(policy_id: UUID, data: PolicyUpdate, user: Editor, service: Service) -> PolicyOut:
+async def update_policy(policy_id: UUID, data: PolicyUpdate, user: Member, service: Service) -> PolicyOut:
     return await service.update(user, policy_id, data)
 
 
 @router.delete("/policies/{policy_id}")
-async def delete_policy(policy_id: UUID, user: Editor, service: Service) -> DeletedOut:
+async def delete_policy(policy_id: UUID, user: Member, service: Service) -> DeletedOut:
     await service.delete(user, policy_id)
     return DeletedOut(detail="deleted")
 
 
 @router.post("/templates/discover", status_code=202)
-async def discover_policies(data: DiscoverIn, user: Editor) -> JobStarted:
+async def discover_policies(data: DiscoverIn, user: Member) -> JobStarted:
     """FR-POL-05: a job; its result is {candidates, sources}, streamed at /jobs/{job_id}/stream."""
     if not is_algeria(data.country):
         raise AppError(422, "Discovery covers Algerian law for now: choose Algeria as the country")

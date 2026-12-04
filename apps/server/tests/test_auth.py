@@ -63,7 +63,7 @@ def test_login_and_register_answer_like_me(client):
     assert res.json()["org_id"] == org_id == client.get("/auth/me").json()["org_id"]
     assert client.patch("/auth/me", json={"full_name": "Ada"}).json()["org_id"] == org_id
 
-    client.post("/organizations/invites", json={"emails": ["new@acme.dz"], "role": "viewer"})
+    client.post("/organizations/invites", json={"emails": ["new@acme.dz"], "role": "member"})
     client.post("/auth/logout")
     res = client.post("/auth/register", json={"email": "new@acme.dz", "password": "password123", "full_name": "New"})
     assert res.json()["joined_org"] is True and res.json()["org_id"] == org_id

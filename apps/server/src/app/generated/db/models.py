@@ -138,6 +138,7 @@ class Membership:
 class Organization:
     id: uuid.UUID
     name: str
+    avatar_key: Optional[str]
     created_at: datetime.datetime
 
 

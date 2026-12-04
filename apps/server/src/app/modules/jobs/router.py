@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 from fastapi.sse import EventSourceResponse
 
-from app.api.dependencies import StreamViewer
+from app.api.dependencies import StreamMember
 from app.core.errors import AppError
 from app.modules.jobs.store import TERMINAL, get_job
 
@@ -18,7 +18,7 @@ def public(job: dict[str, Any]) -> dict[str, Any]:
     return {k: job[k] for k in ("job_id", "job_type", "status", "progress", "stage_message", "result", "error")}
 
 
-async def visible_job(job_id: str, user: StreamViewer) -> dict[str, Any]:
+async def visible_job(job_id: str, user: StreamMember) -> dict[str, Any]:
     job = await get_job(job_id)
     if job is None or job["org_id"] != str(user.org_id):
         raise AppError(404, "Job not found")

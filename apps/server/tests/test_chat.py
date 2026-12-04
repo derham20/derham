@@ -136,7 +136,7 @@ def test_chat_saves_the_conversation_and_remembers_earlier_turns(client, fake_mo
     assert client.patch(f"/chat/sessions/{sid}", json={"title": ""}).status_code == 422
 
     # Private to its author, and deletable
-    add_member(client, "viewer@acme.dz", "viewer")
+    add_member(client, "member@acme.dz", "member")
     assert client.get("/chat/sessions").json() == []
     assert client.get(f"/chat/sessions/{sid}").status_code == 404
     assert client.patch(f"/chat/sessions/{sid}", json={"title": "Mine"}).status_code == 404

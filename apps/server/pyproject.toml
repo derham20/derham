@@ -21,8 +21,27 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pyright==1.1.407",
     "pytest>=9.2.0",
+    "ruff==0.14.8",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
+
+[tool.ruff]
+target-version = "py313"
+extend-exclude = ["src/app/generated"]  # written by sqlc
+
+[tool.pyright]
+include = ["src"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.13"
+# shortcut: code that predates CI has 16 of these (nullable rows, redis bytes|str, dataclass overrides).
+# Warnings until fixed; turn each back to "error" once its count reaches zero.
+reportOptionalMemberAccess = "warning"
+reportOptionalSubscript = "warning"
+reportArgumentType = "warning"
+reportAttributeAccessIssue = "warning"
+reportIncompatibleVariableOverride = "warning"

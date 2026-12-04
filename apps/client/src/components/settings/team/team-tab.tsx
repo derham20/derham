@@ -17,32 +17,30 @@ import { AuthField } from "@/components/auth/auth-layout";
 import { organizationsActions, type OrgRole } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
 import { ListSkeleton } from "@/components/base/skeleton/presets";
+import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { parseEmails, summarizeInvites } from "@/lib/invites";
+import { OrgAvatar } from "./org-avatar";
 
 const ROLE_LABELS: Record<OrgRole, string> = {
-  admin: "Admin",
-  editor: "Editor",
-  viewer: "Viewer",
+  owner: "Owner",
+  legal: "Legal",
+  member: "Member",
 };
+const ROLES = Object.keys(ROLE_LABELS) as OrgRole[];
 
 function InviteDialog({ onInvited }: { onInvited: () => void }) {
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [emails, setEmails] = useState<string[]>([]);
-  const [role, setRole] = useState<OrgRole>("editor");
+  const [role, setRole] = useState<OrgRole>("member");
+  const [inputError, setInputError] = useState<string | null>(null);
 
   const inviteMutation = useMutation({
-    mutationFn: () => organizationsActions.inviteTeam(emails, role),
+    mutationFn: (list: string[]) => organizationsActions.inviteTeam(list, role),
     onSuccess: (data) => {
-      const added = data.results.filter((r) => r.status === "added").length;
-      const invited = data.results.filter((r) => r.status === "invited").length;
-      toast.success(
-        [
-          added > 0 && `${added} added directly`,
-          invited > 0 && `${invited} invited`,
-        ]
-          .filter(Boolean)
-          .join(", ") || "Invites sent"
-      );
+      const { done, skipped } = summarizeInvites(data.results);
+      if (done) toast.success(done);
+      if (skipped) toast.warning(skipped);
       setEmails([]);
       setEmailInput("");
       setOpen(false);
@@ -51,11 +49,21 @@ function InviteDialog({ onInvited }: { onInvited: () => void }) {
     onError: (err) => toast.error(extractErrorMessage(err)),
   });
 
-  const addEmail = () => {
-    const email = emailInput.trim().toLowerCase();
-    if (!email || emails.includes(email)) return;
-    setEmails((prev) => [...prev, email]);
-    setEmailInput("");
+  /** Moves what's typed into the list; returns the emails it added, or null when some of it isn't an email. */
+  const addEmail = (): string[] | null => {
+    const { valid, invalid } = parseEmails(emailInput, emails);
+    setEmails((prev) => [...prev, ...valid]);
+    setEmailInput(invalid.join(", "));
+    setInputError(invalid.length ? `Not an email: ${invalid.join(", ")}` : null);
+    return invalid.length ? null : valid;
+  };
+
+  // An email typed but not yet added is sent too, instead of being silently dropped.
+  const send = () => {
+    const pending = addEmail();
+    if (pending === null) return;
+    const list = [...emails, ...pending];
+    if (list.length > 0) inviteMutation.mutate(list);
   };
 
   return (
@@ -84,16 +92,23 @@ function InviteDialog({ onInvited }: { onInvited: () => void }) {
                 id="invite_email"
                 label="Email"
                 icon={EnvelopeIcon}
-                type="email"
-                placeholder="teammate@company.com"
+                type="text"
+                inputMode="email"
+                placeholder="teammate@company.com, another@company.com"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
+                aria-invalid={!!inputError}
               />
             </div>
             <Button type="submit" variant="outline">
               Add
             </Button>
           </form>
+          {inputError && (
+            <p role="alert" className="-mt-2 text-sm text-destructive">
+              {inputError}
+            </p>
+          )}
 
           {emails.length > 0 && (
             <ul className="space-y-1.5">
@@ -126,17 +141,19 @@ function InviteDialog({ onInvited }: { onInvited: () => void }) {
               }}
               className="w-full"
             >
-              <SelectItem id="admin">Admin</SelectItem>
-              <SelectItem id="editor">Editor</SelectItem>
-              <SelectItem id="viewer">Viewer</SelectItem>
+              {ROLES.map((r) => (
+                <SelectItem key={r} id={r}>
+                  {ROLE_LABELS[r]}
+                </SelectItem>
+              ))}
             </Select>
           </div>
         </div>
 
         <DialogFooter>
           <Button
-            onClick={() => inviteMutation.mutate()}
-            disabled={emails.length === 0 || inviteMutation.isPending}
+            onClick={send}
+            disabled={(emails.length === 0 && !emailInput.trim()) || inviteMutation.isPending}
           >
             {inviteMutation.isPending && <CircleNotchIcon className="size-4 mr-1.5 animate-spin" />}
             Send invites
@@ -155,17 +172,26 @@ export function TeamTab() {
     queryFn: organizationsActions.getMyOrg,
   });
 
-  const { data: members, isLoading: membersLoading } = useQuery({
+  const { data: me } = useQuery(currentUserQueryOptions);
+
+  const {
+    data: members,
+    isLoading: membersLoading,
+    isError: membersError,
+    refetch: refetchMembers,
+  } = useQuery({
     queryKey: ["org", "members"],
     queryFn: organizationsActions.getMembers,
   });
 
+  const isOwner = org?.role === "owner";
+
+  // Only owners may list pending invites (the backend answers 403 to everyone else).
   const { data: invites, isLoading: invitesLoading } = useQuery({
     queryKey: ["org", "invites"],
     queryFn: organizationsActions.getPendingInvites,
+    enabled: isOwner,
   });
-
-  const isAdmin = org?.role === "admin";
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["org"] });
@@ -200,17 +226,28 @@ export function TeamTab() {
     <div className="space-y-6">
       <div className="p-6 border rounded-xl shadow-island bg-card">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <UsersIcon className="size-5" />
-            <h3 className="text-lg font-semibold">
-              {org?.name || "Team Members"}
-            </h3>
-          </div>
-          {isAdmin && <InviteDialog onInvited={invalidate} />}
+          {org ? (
+            <OrgAvatar org={org} canEdit={isOwner} />
+          ) : (
+            <div className="flex items-center gap-3">
+              <UsersIcon className="size-5" />
+              <h3 className="text-lg font-semibold">Team Members</h3>
+            </div>
+          )}
+          {isOwner && <InviteDialog onInvited={invalidate} />}
         </div>
 
         <div className="space-y-3">
           {membersLoading && <ListSkeleton label="Loading team members" rows={3} />}
+
+          {membersError && (
+            <div className="flex items-center justify-between p-4 border rounded-lg text-sm">
+              <span className="text-muted-foreground">Couldn't load the team.</span>
+              <Button variant="outline" size="sm" onClick={() => refetchMembers()}>
+                Retry
+              </Button>
+            </div>
+          )}
 
           {members?.map((member) => (
             <div
@@ -222,7 +259,7 @@ export function TeamTab() {
                 <p className="text-sm text-muted-foreground">{member.email}</p>
               </div>
               <div className="flex items-center gap-3">
-                {isAdmin ? (
+                {isOwner ? (
                   <Select
                     aria-label={`Role for ${member.full_name || member.email}`}
                     size="sm"
@@ -233,16 +270,18 @@ export function TeamTab() {
                     }}
                     className="w-28"
                   >
-                    <SelectItem id="admin">Admin</SelectItem>
-                    <SelectItem id="editor">Editor</SelectItem>
-                    <SelectItem id="viewer">Viewer</SelectItem>
+                    {ROLES.map((r) => (
+                      <SelectItem key={r} id={r}>
+                        {ROLE_LABELS[r]}
+                      </SelectItem>
+                    ))}
                   </Select>
                 ) : (
                   <span className="text-sm px-3 py-1 rounded-full bg-primary/10 text-orange-700">
                     {ROLE_LABELS[member.role]}
                   </span>
                 )}
-                {isAdmin && (
+                {isOwner && member.user_id !== me?.id && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -258,7 +297,7 @@ export function TeamTab() {
         </div>
       </div>
 
-      {isAdmin && !invitesLoading && invites && invites.length > 0 && (
+      {isOwner && !invitesLoading && invites && invites.length > 0 && (
         <div className="p-6 border rounded-xl shadow-island bg-card">
           <h3 className="text-lg font-semibold mb-4">Pending Invites</h3>
           <div className="space-y-3">

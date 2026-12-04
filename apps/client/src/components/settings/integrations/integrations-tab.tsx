@@ -151,7 +151,7 @@ function WebhookCard({ integration, isAdmin }: { integration?: Integration; isAd
           </Button>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Not connected — Admin role required to connect.</p>
+        <p className="text-sm text-muted-foreground">Not connected — Owner role required to connect.</p>
       )}
     </div>
   );
@@ -193,7 +193,7 @@ function HubspotCard({ integration, isAdmin }: { integration?: Integration; isAd
           </p>
           <Button
             disabled={!isAdmin || connect.isPending}
-            title={!isAdmin ? "Admin role required" : undefined}
+            title={!isAdmin ? "Owner role required" : undefined}
             onClick={() => connect.mutate()}
           >
             <LinkSimpleIcon className="size-4" />
@@ -278,7 +278,7 @@ export function IntegrationsTab() {
     queryKey: ["org", "me"],
     queryFn: organizationsActions.getMyOrg,
   });
-  const isAdmin = org?.role === "admin";
+  const isAdmin = org?.role === "owner";
   const { data: integrations, isLoading, error, refetch } = useIntegrations();
 
   const webhookIntegration = integrations?.find((i) => i.provider === "webhook");

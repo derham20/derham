@@ -60,6 +60,7 @@ def test_sends_over_ssl_with_login_and_an_html_alternative(smtp):
     [msg] = smtp.sent
     assert msg["From"] == "Derham <team@example.dz>" and msg["To"] == "new@acme.dz" and msg["Subject"] == "Welcome"
     assert msg["Message-ID"].endswith("@example.dz>")
+    assert msg["Date"]  # filters score mail without one as spam
     assert [p.get_content_type() for p in msg.iter_parts()] == ["text/plain", "text/html"]
 
 
@@ -79,3 +80,13 @@ def test_a_refusal_is_a_mail_error(smtp):
     smtp.fail = ConnectionRefusedError("refused")
     with pytest.raises(mail.MailError, match="ConnectionRefusedError"):
         asyncio.run(mail.send_mail("a@b.dz", "Hi", "text"))
+
+
+def test_images_travel_inside_the_email(smtp):
+    asyncio.run(mail.send_mail("a@b.dz", "Hi", "text", '<img src="cid:logo">', images={"logo": b"\x89PNG fake"}))
+    [msg] = smtp.sent
+    text, html = msg.iter_parts()
+    assert html.get_content_type() == "multipart/related"
+    page, logo = html.iter_parts()
+    assert page.get_content_type() == "text/html" and logo.get_content_type() == "image/png"
+    assert logo["Content-ID"] == "<logo>" and logo.get_content() == b"\x89PNG fake"

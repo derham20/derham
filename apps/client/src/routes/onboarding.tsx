@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { AuthLayout, AuthField } from "@/components/auth/auth-layout";
 import { organizationsActions } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
+import { parseEmails, summarizeInvites } from "@/lib/invites";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/onboarding")({
   // Only for a signed-in user without an org: a member landing here (back button, stale cache) would get
@@ -45,16 +47,31 @@ function OnboardingPage() {
   });
 
   const inviteMutation = useMutation({
-    mutationFn: () => organizationsActions.inviteTeam(emails),
-    onSuccess: () => navigate({ to: "/dashboard" }),
+    mutationFn: (list: string[]) => organizationsActions.inviteTeam(list),
+    onSuccess: (data) => {
+      const { done, skipped } = summarizeInvites(data.results);
+      if (done) toast.success(done);
+      if (skipped) toast.warning(skipped);
+      navigate({ to: "/dashboard" });
+    },
     onError: (err) => setError(extractErrorMessage(err)),
   });
 
-  const addEmail = () => {
-    const email = emailInput.trim().toLowerCase();
-    if (!email || emails.includes(email)) return;
-    setEmails((prev) => [...prev, email]);
-    setEmailInput("");
+  /** Moves what's typed into the list; returns the emails it added, or null when some of it isn't an email. */
+  const addEmail = (): string[] | null => {
+    const { valid, invalid } = parseEmails(emailInput, emails);
+    setEmails((prev) => [...prev, ...valid]);
+    setEmailInput(invalid.join(", "));
+    setError(invalid.length ? `Not an email: ${invalid.join(", ")}` : null);
+    return invalid.length ? null : valid;
+  };
+
+  // An email typed but not yet added is sent too, instead of being silently dropped.
+  const send = () => {
+    const pending = addEmail();
+    if (pending === null) return;
+    const list = [...emails, ...pending];
+    if (list.length > 0) inviteMutation.mutate(list);
   };
 
   if (step === "org") {
@@ -120,8 +137,9 @@ function OnboardingPage() {
               id="invite_email"
               label="Teammate's email"
               icon={UserPlusIcon}
-              type="email"
-              placeholder="teammate@company.com"
+              type="text"
+              inputMode="email"
+              placeholder="teammate@company.com, another@company.com"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
             />
@@ -171,8 +189,8 @@ function OnboardingPage() {
           <Button
             type="button"
             className="flex-1 h-11 rounded-xl font-bold text-foreground"
-            onClick={() => inviteMutation.mutate()}
-            disabled={inviteMutation.isPending || emails.length === 0}
+            onClick={send}
+            disabled={inviteMutation.isPending || (emails.length === 0 && !emailInput.trim())}
           >
             {inviteMutation.isPending && <CircleNotchIcon className="animate-spin" />}
             Send invites

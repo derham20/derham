@@ -118,13 +118,20 @@ export function Select<T extends object>({
   // Pressing the trigger while open closes the popover instead of reopening
   const allowOpenChange = useTriggerToggle(isOpen, triggerRef);
   const compact = variant === "compact";
+  // Inside a modal dialog the list must render inside it: the dialog makes everything outside it unclickable
+  // (pointer-events: none on <body>) and traps focus, so a list portalled to <body> can't be picked from.
+  const [portalContainer, setPortalContainer] = useState<Element | undefined>();
 
   return (
     <AriaSelect
       ref={ref}
       {...props}
       isOpen={isOpen}
-      onOpenChange={(o) => allowOpenChange(o) && setIsOpen(o)}
+      onOpenChange={(o) => {
+        if (!allowOpenChange(o)) return;
+        if (o) setPortalContainer(triggerRef.current?.closest('[role="dialog"]') ?? undefined);
+        setIsOpen(o);
+      }}
       className={cx("group flex flex-col", label ? "gap-1" : undefined, className)}
     >
       {({ isOpen, isRequired }) => (
@@ -165,6 +172,7 @@ export function Select<T extends object>({
           <AriaPopover
             ref={popoverRef}
             isNonModal
+            UNSTABLE_portalContainer={portalContainer}
             offset={4}
             className={cx(
               MENU_POPOVER_SURFACE,

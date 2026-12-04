@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { BriefcaseIcon, BuildingsIcon } from "@phosphor-icons/react";
 import { updateProfile } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
-import { organizationsActions } from "@/actions/organizations";
+import { organizationsActions, orgAvatarSrc } from "@/actions/organizations";
+import { Avatar } from "@/components/base/avatar/avatar";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 
 export function ProfileInfo() {
@@ -66,7 +67,11 @@ export function ProfileInfo() {
           <div>
             <Label className="mb-2 block">Organization</Label>
             <div className="flex items-center gap-2 px-3 py-2 border rounded-md bg-muted/50">
-              <BuildingsIcon className="size-4 text-muted-foreground" />
+              {org?.avatar_url ? (
+                <Avatar size="xs" src={orgAvatarSrc(org)} alt="" />
+              ) : (
+                <BuildingsIcon className="size-4 text-muted-foreground" />
+              )}
               <span>{org?.name ?? "—"}</span>
             </div>
           </div>

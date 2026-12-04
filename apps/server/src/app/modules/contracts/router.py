@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 
-from app.api.dependencies import DbConn, Editor, Viewer
+from app.api.dependencies import DbConn, Member
 from app.modules.contracts.repository import ContractRepository
 from app.core.errors import AppError
 from app.modules.contracts.files import MAX_UPLOAD_BYTES
@@ -41,7 +41,7 @@ Service = Annotated[ContractService, Depends(get_contract_service)]
 
 @router.get("/contracts")
 async def list_contracts(
-    user: Viewer,
+    user: Member,
     service: Service,
     status: ContractStatus | None = None,
     skip: Annotated[int, Query(ge=0)] = 0,
@@ -54,24 +54,24 @@ async def list_contracts(
 
 
 @router.get("/contracts/stats")
-async def contract_stats(user: Viewer, service: Service) -> DashboardStatsOut:
+async def contract_stats(user: Member, service: Service) -> DashboardStatsOut:
     return await service.stats(user)
 
 
 @router.delete("/contract/{contract_id}")
-async def delete_contract(contract_id: UUID, user: Editor, service: Service) -> MessageOut:
+async def delete_contract(contract_id: UUID, user: Member, service: Service) -> MessageOut:
     await service.delete(user, contract_id)
     return MessageOut(message="Contract deleted")
 
 
 @router.post("/contract/content", status_code=201)
-async def create_from_content(data: ContractContentIn, user: Editor, service: Service) -> ContractOut:
+async def create_from_content(data: ContractContentIn, user: Member, service: Service) -> ContractOut:
     return to_out(await service.create(user, data.file_name, data.category or None, data.content, "written"))
 
 
 @router.post("/contract/upload", status_code=201)
 async def upload_contract(
-    user: Editor,
+    user: Member,
     service: Service,
     file: Annotated[UploadFile, File()],
     name: Annotated[FileName | None, Form()] = None,
@@ -89,59 +89,59 @@ async def upload_contract(
 
 
 @router.post("/contract/{contract_id}/extract-clauses", status_code=202)
-async def extract_clauses(contract_id: UUID, user: Editor, service: Service) -> JobStarted:
+async def extract_clauses(contract_id: UUID, user: Member, service: Service) -> JobStarted:
     return JobStarted(job_id=await service.start_job(user, contract_id, "extract_clauses"))
 
 
 @router.post("/contract/{contract_id}/compliance-check", status_code=202)
 async def compliance_check(
-    contract_id: UUID, user: Editor, service: Service, data: ComplianceCheckIn | None = None
+    contract_id: UUID, user: Member, service: Service, data: ComplianceCheckIn | None = None
 ) -> JobStarted:
     policy_ids = [str(p) for p in (data.policy_ids or [])] if data else []
     return JobStarted(job_id=await service.start_job(user, contract_id, "compliance_check", policy_ids))
 
 
 @router.post("/contract/{contract_id}/retry", status_code=202)
-async def retry_processing(contract_id: UUID, user: Editor, service: Service) -> JobStarted:
+async def retry_processing(contract_id: UUID, user: Member, service: Service) -> JobStarted:
     return JobStarted(job_id=await service.retry(user, contract_id))
 
 
 @router.get("/contract/{contract_id}")
-async def get_contract(contract_id: UUID, user: Viewer, service: Service) -> ContractOut:
+async def get_contract(contract_id: UUID, user: Member, service: Service) -> ContractOut:
     return await service.out(await service.get_row(user, contract_id))
 
 
 @router.get("/contract/{contract_id}/treatment-status")
-async def treatment_status(contract_id: UUID, user: Viewer, service: Service) -> TreatmentStatusOut:
+async def treatment_status(contract_id: UUID, user: Member, service: Service) -> TreatmentStatusOut:
     return await service.treatment_status(user, contract_id)
 
 
 @router.patch("/contract/{contract_id}")
-async def update_contract(contract_id: UUID, data: ContractUpdateIn, user: Editor, service: Service) -> ContractOut:
+async def update_contract(contract_id: UUID, data: ContractUpdateIn, user: Member, service: Service) -> ContractOut:
     return await service.out(await service.update(user, contract_id, data))
 
 
 @router.patch("/contract/{contract_id}/clauses/{clause_id}")
 async def update_clause(
-    contract_id: UUID, clause_id: str, data: ClauseUpdateIn, user: Editor, service: Service
+    contract_id: UUID, clause_id: str, data: ClauseUpdateIn, user: Member, service: Service
 ) -> ContractOut:
     return await service.out(await service.update_clause(user, contract_id, clause_id, data))
 
 
 @router.post("/contract/{contract_id}/clauses/{clause_id}/regenerate")
-async def regenerate_clause(contract_id: UUID, clause_id: str, user: Editor, service: Service) -> RegenerationOut:
+async def regenerate_clause(contract_id: UUID, clause_id: str, user: Member, service: Service) -> RegenerationOut:
     return await service.regenerate_clause(user, contract_id, clause_id)
 
 
 @router.patch("/contract/{contract_id}/status")
-async def update_status(contract_id: UUID, data: StatusUpdateIn, user: Editor, service: Service) -> ContractOut:
+async def update_status(contract_id: UUID, data: StatusUpdateIn, user: Member, service: Service) -> ContractOut:
     return await service.out(await service.update_status(user, contract_id, data))
 
 
 @router.get("/contract/{contract_id}/versions")
 async def list_versions(
     contract_id: UUID,
-    user: Viewer,
+    user: Member,
     service: Service,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
@@ -150,7 +150,7 @@ async def list_versions(
 
 
 @router.get("/contract/{contract_id}/export.pdf")
-async def export_pdf(contract_id: UUID, user: Viewer, service: Service) -> Response:
+async def export_pdf(contract_id: UUID, user: Member, service: Service) -> Response:
     name, data = await service.export_pdf(user, contract_id)
     return Response(
         data, media_type="application/pdf",

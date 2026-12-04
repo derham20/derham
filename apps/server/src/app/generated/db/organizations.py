@@ -3,7 +3,8 @@
 #   sqlc v1.31.1
 # source: organizations.sql
 import dataclasses
-from typing import Optional
+import datetime
+from typing import AsyncIterator, Optional
 import uuid
 
 import sqlalchemy
@@ -14,6 +15,11 @@ from app.generated.db import models
 
 ACCEPT_INVITE = """-- name: accept_invite \\:exec
 UPDATE invites SET accepted_at = now() WHERE id = :p1
+"""
+
+
+COUNT_OWNERS = """-- name: count_owners \\:one
+SELECT count(*) FROM memberships WHERE org_id = :p1 AND role = 'owner'
 """
 
 
@@ -28,7 +34,17 @@ INSERT INTO memberships (user_id, org_id, role) VALUES (:p1, :p2, :p3)
 
 
 CREATE_ORGANIZATION = """-- name: create_organization \\:one
-INSERT INTO organizations (name) VALUES (:p1) RETURNING id, name, created_at
+INSERT INTO organizations (name) VALUES (:p1) RETURNING id, name, avatar_key, created_at
+"""
+
+
+DELETE_MEMBERSHIP = """-- name: delete_membership \\:exec
+DELETE FROM memberships WHERE user_id = :p1 AND org_id = :p2
+"""
+
+
+DELETE_PENDING_INVITE = """-- name: delete_pending_invite \\:one
+DELETE FROM invites WHERE id = :p1 AND org_id = :p2 AND accepted_at IS NULL RETURNING id, org_id, email, role, invited_by, created_at, accepted_at
 """
 
 
@@ -51,8 +67,57 @@ class GetMembershipRow:
     org_name: str
 
 
+GET_ORGANIZATION = """-- name: get_organization \\:one
+SELECT id, name, avatar_key, created_at FROM organizations WHERE id = :p1
+"""
+
+
 GET_PENDING_INVITE = """-- name: get_pending_invite \\:one
 SELECT id, org_id, email, role, invited_by, created_at, accepted_at FROM invites WHERE org_id = :p1 AND email = :p2 AND accepted_at IS NULL
+"""
+
+
+LIST_MEMBERS = """-- name: list_members \\:many
+SELECT m.user_id, m.role, u.email, u.full_name, m.created_at
+FROM memberships m JOIN users u ON u.id = m.user_id
+WHERE m.org_id = :p1
+ORDER BY m.created_at
+"""
+
+
+@dataclasses.dataclass()
+class ListMembersRow:
+    user_id: uuid.UUID
+    role: str
+    email: str
+    full_name: str
+    created_at: datetime.datetime
+
+
+LIST_PENDING_INVITES = """-- name: list_pending_invites \\:many
+SELECT i.id, i.email, i.role, i.created_at, u.email AS invited_by
+FROM invites i LEFT JOIN users u ON u.id = i.invited_by
+WHERE i.org_id = :p1 AND i.accepted_at IS NULL
+ORDER BY i.created_at
+"""
+
+
+@dataclasses.dataclass()
+class ListPendingInvitesRow:
+    id: uuid.UUID
+    email: str
+    role: str
+    created_at: datetime.datetime
+    invited_by: Optional[str]
+
+
+SET_ORGANIZATION_AVATAR = """-- name: set_organization_avatar \\:exec
+UPDATE organizations SET avatar_key = :p2 WHERE id = :p1
+"""
+
+
+UPDATE_MEMBER_ROLE = """-- name: update_member_role \\:exec
+UPDATE memberships SET role = :p3 WHERE user_id = :p1 AND org_id = :p2
 """
 
 
@@ -62,6 +127,12 @@ class AsyncQuerier:
 
     async def accept_invite(self, *, id: uuid.UUID) -> None:
         await self._conn.execute(sqlalchemy.text(ACCEPT_INVITE), {"p1": id})
+
+    async def count_owners(self, *, org_id: uuid.UUID) -> Optional[int]:
+        row = (await self._conn.execute(sqlalchemy.text(COUNT_OWNERS), {"p1": org_id})).first()
+        if row is None:
+            return None
+        return row[0]
 
     async def create_invite(self, *, org_id: uuid.UUID, email: str, role: str, invited_by: Optional[uuid.UUID]) -> Optional[models.Invite]:
         row = (await self._conn.execute(sqlalchemy.text(CREATE_INVITE), {
@@ -92,7 +163,25 @@ class AsyncQuerier:
         return models.Organization(
             id=row[0],
             name=row[1],
-            created_at=row[2],
+            avatar_key=row[2],
+            created_at=row[3],
+        )
+
+    async def delete_membership(self, *, user_id: uuid.UUID, org_id: uuid.UUID) -> None:
+        await self._conn.execute(sqlalchemy.text(DELETE_MEMBERSHIP), {"p1": user_id, "p2": org_id})
+
+    async def delete_pending_invite(self, *, id: uuid.UUID, org_id: uuid.UUID) -> Optional[models.Invite]:
+        row = (await self._conn.execute(sqlalchemy.text(DELETE_PENDING_INVITE), {"p1": id, "p2": org_id})).first()
+        if row is None:
+            return None
+        return models.Invite(
+            id=row[0],
+            org_id=row[1],
+            email=row[2],
+            role=row[3],
+            invited_by=row[4],
+            created_at=row[5],
+            accepted_at=row[6],
         )
 
     async def get_first_pending_invite_by_email(self, *, email: str) -> Optional[models.Invite]:
@@ -119,6 +208,17 @@ class AsyncQuerier:
             org_name=row[2],
         )
 
+    async def get_organization(self, *, id: uuid.UUID) -> Optional[models.Organization]:
+        row = (await self._conn.execute(sqlalchemy.text(GET_ORGANIZATION), {"p1": id})).first()
+        if row is None:
+            return None
+        return models.Organization(
+            id=row[0],
+            name=row[1],
+            avatar_key=row[2],
+            created_at=row[3],
+        )
+
     async def get_pending_invite(self, *, org_id: uuid.UUID, email: str) -> Optional[models.Invite]:
         row = (await self._conn.execute(sqlalchemy.text(GET_PENDING_INVITE), {"p1": org_id, "p2": email})).first()
         if row is None:
@@ -132,3 +232,31 @@ class AsyncQuerier:
             created_at=row[5],
             accepted_at=row[6],
         )
+
+    async def list_members(self, *, org_id: uuid.UUID) -> AsyncIterator[ListMembersRow]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_MEMBERS), {"p1": org_id})
+        async for row in result:
+            yield ListMembersRow(
+                user_id=row[0],
+                role=row[1],
+                email=row[2],
+                full_name=row[3],
+                created_at=row[4],
+            )
+
+    async def list_pending_invites(self, *, org_id: uuid.UUID) -> AsyncIterator[ListPendingInvitesRow]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_PENDING_INVITES), {"p1": org_id})
+        async for row in result:
+            yield ListPendingInvitesRow(
+                id=row[0],
+                email=row[1],
+                role=row[2],
+                created_at=row[3],
+                invited_by=row[4],
+            )
+
+    async def set_organization_avatar(self, *, id: uuid.UUID, avatar_key: Optional[str]) -> None:
+        await self._conn.execute(sqlalchemy.text(SET_ORGANIZATION_AVATAR), {"p1": id, "p2": avatar_key})
+
+    async def update_member_role(self, *, user_id: uuid.UUID, org_id: uuid.UUID, role: str) -> None:
+        await self._conn.execute(sqlalchemy.text(UPDATE_MEMBER_ROLE), {"p1": user_id, "p2": org_id, "p3": role})

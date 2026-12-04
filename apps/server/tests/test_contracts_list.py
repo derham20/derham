@@ -35,13 +35,13 @@ def test_delete_contract(client):
     assert client.delete(f"/contract/{c['_id']}").status_code == 404
 
 
-def test_viewer_can_list_but_not_create_or_delete(client):
+def test_members_share_the_org_contracts(client):
     signup(client)
-    c = create_contract(client)
-    add_member(client, "viewer@acme.dz", "viewer")
+    create_contract(client)
+    add_member(client, "member@acme.dz", "member")
     assert len(client.get("/contracts").json()) == 1
-    assert client.delete(f"/contract/{c['_id']}").status_code == 403
-    assert client.post("/contract/content", json={"file_name": "x", "content": "y"}).status_code == 403
+    create_contract(client)
+    assert len(client.get("/contracts").json()) == 2
 
 
 

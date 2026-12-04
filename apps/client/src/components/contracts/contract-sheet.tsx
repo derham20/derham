@@ -64,11 +64,11 @@ export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindi
   const clauses = contract.clauses ?? [];
   const findings = contract.findings ?? contract.risks ?? [];
   const isSigned = contract.status === ContractStatus.SIGNED;
-  const canEditRole = org?.role === "admin" || org?.role === "editor";
+  const canEditRole = !!org;
   const editBlockedReason = isSigned
     ? "A signed contract can't be edited"
     : !canEditRole
-      ? "Requires the Editor role or higher"
+      ? "Join an organisation first"
       : undefined;
 
   const q = query.trim().toLowerCase();

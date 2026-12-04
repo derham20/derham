@@ -14,6 +14,12 @@ class OrganizationRepository:
     async def create_org(self, name: str) -> models.Organization | None:
         return await self.q.create_organization(name=name)
 
+    async def get_org(self, org_id: UUID) -> models.Organization | None:
+        return await self.q.get_organization(id=org_id)
+
+    async def set_avatar(self, org_id: UUID, key: str | None) -> None:
+        await self.q.set_organization_avatar(id=org_id, avatar_key=key)
+
     async def add_member(self, user_id: UUID, org_id: UUID, role: str) -> None:
         await self.q.create_membership(user_id=user_id, org_id=org_id, role=role)
 
@@ -34,3 +40,21 @@ class OrganizationRepository:
 
     async def accept_invite(self, invite_id: UUID) -> None:
         await self.q.accept_invite(id=invite_id)
+
+    async def list_members(self, org_id: UUID) -> list[organizations.ListMembersRow]:
+        return [m async for m in self.q.list_members(org_id=org_id)]
+
+    async def count_owners(self, org_id: UUID) -> int:
+        return await self.q.count_owners(org_id=org_id) or 0
+
+    async def update_member_role(self, user_id: UUID, org_id: UUID, role: str) -> None:
+        await self.q.update_member_role(user_id=user_id, org_id=org_id, role=role)
+
+    async def remove_member(self, user_id: UUID, org_id: UUID) -> None:
+        await self.q.delete_membership(user_id=user_id, org_id=org_id)
+
+    async def list_pending_invites(self, org_id: UUID) -> list[organizations.ListPendingInvitesRow]:
+        return [i async for i in self.q.list_pending_invites(org_id=org_id)]
+
+    async def cancel_invite(self, invite_id: UUID, org_id: UUID) -> models.Invite | None:
+        return await self.q.delete_pending_invite(id=invite_id, org_id=org_id)

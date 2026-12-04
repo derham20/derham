@@ -1,5 +1,5 @@
 def signup(client, email="admin@acme.dz", org="Acme"):
-    """Register + create an org (as admin). Returns the org id."""
+    """Register + create an org (as owner). Returns the org id."""
     res = client.post("/auth/register", json={"email": email, "password": "password123", "full_name": "Test User"})
     assert res.status_code == 201, res.text
     if org is None:
@@ -10,7 +10,7 @@ def signup(client, email="admin@acme.dz", org="Acme"):
 
 
 def add_member(client, email, role):
-    """Invite `email` with `role` from the logged-in admin, then log in as the new member."""
+    """Invite `email` with `role` from the logged-in owner, then log in as the new member."""
     client.post("/organizations/invites", json={"emails": [email], "role": role})
     client.post("/auth/logout")
     signup(client, email, org=None)
