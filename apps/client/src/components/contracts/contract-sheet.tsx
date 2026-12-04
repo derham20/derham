@@ -1,6 +1,10 @@
-import { useState } from "react";
+import { extractErrorMessage } from "@/actions/api";
+import { ClauseChecks } from "@/components/contracts/clause-checks";
+import { KeyFacts } from "@/components/contracts/key-facts";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { useRef, useState, type ReactNode } from "react";
 import { format, formatDistanceToNowStrict } from "date-fns";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   CheckCircleIcon,
@@ -14,14 +18,24 @@ import {
   SparkleIcon,
 } from "@phosphor-icons/react";
 import {
+  contractActions,
   ContractStatus,
+  DOCUMENT_TYPES,
   findingsForClause,
   Severity,
   type Clause,
   type ComplianceFinding,
   type ContractDocument,
+  type KeyField,
+  type RuleCheck,
 } from "@/actions/contracts";
-import { contractKeys, useOriginalFile, useUpdateClause } from "@/actions/hooks/use-contracts";
+import {
+  contractKeys,
+  useContractVersion,
+  useContractVersions,
+  useOriginalFile,
+  useUpdateClause,
+} from "@/actions/hooks/use-contracts";
 import { getVersionConflict } from "@/actions/api";
 import { organizationsActions } from "@/actions/organizations";
 import { Chip } from "@/components/base/badges/chip";
@@ -29,6 +43,7 @@ import { SearchField } from "@/components/base/search-field/search-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Button } from "@/components/ui/button";
 import { MarkdownPreview } from "@/components/editor/markdown-preview";
+import { RichDocumentView } from "@/components/editor/rich-document-view";
 import { downloadOriginal, OriginalFilePages } from "@/components/contracts/original-file-preview";
 import { getStatusLabel } from "@/lib/contract-status";
 import { humanize, SEVERITY_CHIP, SEVERITY_ICON, worstOf } from "@/lib/severity";
@@ -41,6 +56,11 @@ import { cx } from "@/utils/cx";
 
 interface ContractSheetProps {
   contract: ContractDocument;
+  /** A past version to show instead of the latest (read-only); null: the latest. */
+  viewedVersion?: number | null;
+  /** Ring a clause and scroll to it (from a key fact). */
+  onShowClause?: (clauseId: string) => void;
+  onViewVersion?: (version: number) => void;
   highlightedClauseId: string | null;
   onShowClauseFindings: (clauseId: string) => void;
   onFixClause: (clause: Clause) => void;
@@ -48,8 +68,45 @@ interface ContractSheetProps {
 
 const reference = (id: string) => `DRH-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
-export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindings, onFixClause }: ContractSheetProps) {
-  const [view, setView] = useState<"document" | "original">("document");
+export function ContractSheet({
+  contract, viewedVersion = null, onViewVersion, onShowClause, highlightedClauseId, onShowClauseFindings, onFixClause,
+}: ContractSheetProps) {
+  // The key facts, and their words to mark where they are in the document.
+  const keyFacts = contract.profile?.key_fields ?? [];
+  const highlights = keyFacts.filter((f) => f.excerpt).map((f) => ({ key: f.key, label: f.label, text: f.excerpt }));
+  const sheetRef = useRef<HTMLDivElement>(null);
+  /** Scrolls to a key fact's words in the view shown, and makes them pulse; else opens its clause. */
+  const showFact = (field: KeyField) => {
+    const mark = sheetRef.current?.querySelector<HTMLElement>(`[data-key-fact="${CSS.escape(field.key)}"]`);
+    if (mark) {
+      mark.scrollIntoView({ behavior: "smooth", block: "center" });
+      mark.classList.remove("key-fact-flash");
+      void mark.offsetWidth; // restart the pulse
+      mark.classList.add("key-fact-flash");
+      return;
+    }
+    if (field.clause_id) {
+      setView("document");
+      onShowClause?.(field.clause_id);
+    }
+  };
+  const queryClient = useQueryClient();
+  const changeType = useMutation({
+    mutationFn: (documentType: string) => contractActions.setDocumentType(contract._id, documentType),
+    onSuccess: (_, documentType) => {
+      toast.success(`Analysing it again as ${DOCUMENT_TYPES[documentType] ?? documentType}`);
+      queryClient.invalidateQueries({ queryKey: contractKeys.detail(contract._id) });
+    },
+    onError: (error) => toast.error(extractErrorMessage(error)),
+  });
+  const { data: versions } = useContractVersions(contract._id);
+  const { data: past, isLoading: pastLoading, isError: pastError } = useContractVersion(contract._id, viewedVersion);
+  const { data: members } = useQuery({ queryKey: ["org", "members"], queryFn: organizationsActions.getMembers });
+  const nameOf = (id: string | null) =>
+    (id && members?.find((m) => m.user_id === id)?.full_name) || "a former member";
+  // "formatted": the document as it looks (fonts, colours, layout); "document": clause by clause, with the
+  // analysis markers; "original": the uploaded file.
+  const [view, setView] = useState<"formatted" | "document" | "original">("formatted");
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const { data: org } = useQuery({ queryKey: ["org", "me"], queryFn: organizationsActions.getMyOrg });
@@ -58,7 +115,7 @@ export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindi
   const [lastJump, setLastJump] = useState(highlightedClauseId);
   if (highlightedClauseId !== lastJump) {
     setLastJump(highlightedClauseId);
-    if (highlightedClauseId && view === "original") setView("document");
+    if (highlightedClauseId && view !== "document") setView("document");
   }
 
   const clauses = contract.clauses ?? [];
@@ -90,13 +147,35 @@ export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindi
           selectedKeys={[view]}
           onSelectionChange={(keys) => {
             const next = [...keys][0];
-            if (next === "document" || next === "original") setView(next);
+            if (next === "formatted" || next === "document" || next === "original") setView(next);
           }}
         >
-          <SegmentedControlItem id="document">Document</SegmentedControlItem>
+          <SegmentedControlItem id="formatted">Formatted</SegmentedControlItem>
+          <SegmentedControlItem id="document" isDisabled={viewedVersion !== null}>By clause</SegmentedControlItem>
           <SegmentedControlItem id="original">Original file</SegmentedControlItem>
         </SegmentedControl>
         <div className="flex flex-wrap items-center gap-2">
+          {view === "formatted" && onViewVersion && (versions?.length ?? 0) > 1 && (
+            <Select
+              aria-label="Version"
+              size="sm"
+              selectedKey={String(viewedVersion ?? contract.version)}
+              onSelectionChange={(key) => onViewVersion(Number(key))}
+              triggerClassName="min-w-[10rem]"
+            >
+              {(versions ?? []).map((v) => (
+                <SelectItem
+                  key={v.version}
+                  id={String(v.version)}
+                  isDisabled={!v.kept && v.version !== contract.version}
+                  textValue={`Version ${v.version}`}
+                >
+                  v{v.version}
+                  {v.version === contract.version ? " · latest" : ` · ${nameOf(v.author_id)}`}
+                </SelectItem>
+              ))}
+            </Select>
+          )}
           {view === "document" && clauses.length > 5 && (
             <SearchField
               aria-label="Find a clause"
@@ -116,7 +195,7 @@ export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindi
         </div>
       </div>
 
-      <div className="max-h-[80dvh] overflow-y-auto p-3 sm:p-6 lg:max-h-[calc(100dvh-9rem)]">
+      <div ref={sheetRef} className="max-h-[80dvh] overflow-y-auto p-3 sm:p-6 lg:max-h-[calc(100dvh-9rem)]">
         {view === "original" ? (
           <OriginalFilePages contractId={contract._id} contract={contract} />
         ) : (
@@ -134,16 +213,63 @@ export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindi
               <h3 className="mt-3 font-title text-2xl font-bold tracking-tight text-balance text-slate-900 wrap-anywhere" dir="auto">
                 {contract.file_name || "Untitled contract"}
               </h3>
-              <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs text-slate-700 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs text-slate-700 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <p className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">Document type</p>
+                  <Select
+                    aria-label="Document type"
+                    size="sm"
+                    selectedKey={contract.document_type ?? null}
+                    placeholder="Not analysed yet"
+                    isDisabled={changeType.isPending}
+                    onSelectionChange={(key) => key && key !== contract.document_type && changeType.mutate(String(key))}
+                    triggerClassName="mt-0.5 bg-white"
+                  >
+                    {Object.entries(DOCUMENT_TYPES).map(([id, label]) => (
+                      <SelectItem key={id} id={id}>{label}</SelectItem>
+                    ))}
+                  </Select>
+                </div>
                 <LetterheadField label="Category" value={contract.category || "Uncategorized"} />
                 <LetterheadField label="Status" value={`${getStatusLabel(contract.status)} · v${contract.version}`} />
                 <LetterheadField label="Last updated" value={format(new Date(contract.last_updated), "d MMM yyyy")} />
               </div>
+              <KeyFacts fields={keyFacts} onShowFact={showFact} />
             </div>
 
             {/* Sections */}
             <div className="space-y-4 px-6 py-6 sm:px-12">
-              {clauses.length === 0 ? (
+              {view === "formatted" && viewedVersion !== null ? (
+                pastLoading ? (
+                  <p className="py-10 text-center text-sm text-slate-500">Opening version {viewedVersion}…</p>
+                ) : past ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                      <span>
+                        Version {past.version}, saved by <strong>{nameOf(past.author_id)}</strong>
+                        {past.co_author_ids.length > 0 && ` with ${past.co_author_ids.map(nameOf).join(", ")}`} on{" "}
+                        {format(new Date(past.created_at), "d MMM yyyy, HH:mm")}. Read-only.
+                      </span>
+                      {onViewVersion && (
+                        <Button variant="outline" size="sm" onClick={() => onViewVersion(contract.version)}>
+                          Back to latest
+                        </Button>
+                      )}
+                    </div>
+                    <RichDocumentView doc={past.content_doc} contractId={contract._id} />
+                  </>
+                ) : (
+                  <p className="py-10 text-center text-sm text-slate-500">
+                    {pastError ? "This version can't be opened." : ""}
+                  </p>
+                )
+              ) : view === "formatted" ? (
+                contract.content_doc && contract.content?.trim() ? (
+                  <RichDocumentView doc={contract.content_doc} contractId={contract._id} highlights={highlights} />
+                ) : (
+                  <p className="py-10 text-center text-sm text-slate-500">This contract has no text yet.</p>
+                )
+              ) : clauses.length === 0 ? (
                 contract.content?.trim() ? (
                   <div dir="auto" className="text-[15px] leading-7 text-slate-800">
                     <MarkdownPreview content={contract.content} />
@@ -159,6 +285,8 @@ export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindi
                     clause={clause}
                     number={clauses.indexOf(clause) + 1}
                     findings={findingsForClause(findings, clause.clause_id)}
+                    checks={contract.metrics?.clause_checks?.[clause.clause_id ?? ""] ?? []}
+                    facts={keyFacts.filter((f) => f.clause_id && f.clause_id === clause.clause_id)}
                     flashed={!!clause.clause_id && clause.clause_id === highlightedClauseId}
                     editing={!!clause.clause_id && editingId === clause.clause_id}
                     editBlockedReason={editBlockedReason}
@@ -169,7 +297,7 @@ export function ContractSheet({ contract, highlightedClauseId, onShowClauseFindi
                   />
                 ))
               )}
-              {clauses.length > 0 && visible.length === 0 && (
+              {view === "document" && clauses.length > 0 && visible.length === 0 && (
                 <p className="py-10 text-center text-sm text-slate-500">No clause matches "{query}".</p>
               )}
             </div>
@@ -197,6 +325,36 @@ function LetterheadField({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** A clause's text with its key facts marked where they are (as in the formatted view). */
+function markFacts(text: string, facts: KeyField[]): ReactNode {
+  type Hit = { start: number; end: number; field: KeyField; i: number };
+  const hits: Hit[] = [];
+  facts.forEach((field, i) => {
+    const words = field.excerpt.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    const m = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")).exec(text);
+    if (m && !hits.some((h) => m.index < h.end && h.start < m.index + m[0].length)) {
+      hits.push({ start: m.index, end: m.index + m[0].length, field, i });
+    }
+  });
+  if (!hits.length) return text;
+  hits.sort((a, b) => a.start - b.start);
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const h of hits) {
+    out.push(text.slice(at, h.start));
+    out.push(
+      <mark key={h.field.key} className="key-fact text-inherit" data-key-fact={h.field.key} title={h.field.label}
+        style={{ animationDelay: `${h.i * 140}ms` }}>
+        {text.slice(h.start, h.end)}
+      </mark>,
+    )
+    at = h.end;
+  }
+  out.push(text.slice(at));
+  return out;
+}
+
 function Section({
   contract,
   clause,
@@ -209,11 +367,15 @@ function Section({
   onDoneEditing,
   onShowFindings,
   onFix,
+  checks,
+  facts,
 }: {
   contract: ContractDocument;
   clause: Clause;
   number: number;
   findings: ComplianceFinding[];
+  checks: RuleCheck[];
+  facts: KeyField[];
   flashed: boolean;
   editing: boolean;
   editBlockedReason?: string;
@@ -285,9 +447,12 @@ function Section({
       {editing && clause.clause_id ? (
         <ClauseEditor contract={contract} clause={clause} onDone={onDoneEditing} />
       ) : (
-        <p className="mt-1 text-[15px] leading-7 whitespace-pre-wrap text-slate-700" dir="auto">
-          {text}
-        </p>
+        <>
+          <p className="mt-1 text-[15px] leading-7 whitespace-pre-wrap text-slate-700" dir="auto">
+            {markFacts(text, facts)}
+          </p>
+          <ClauseChecks checks={checks} />
+        </>
       )}
     </div>
   );

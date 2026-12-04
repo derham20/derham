@@ -36,7 +36,6 @@ import { CopilotAssistant } from "@/components/contracts/copilot-assistant";
 import { CommentsPanel } from "@/components/contracts/comments-panel";
 import { ApprovalPanel } from "@/components/contracts/approval-panel";
 import { ContractActivity } from "@/components/contracts/contract-activity";
-import { ContractVersions } from "@/components/contracts/contract-versions";
 import type { Clause, Severity } from "@/actions/contracts";
 import {
   suggestionsActions,
@@ -317,9 +316,12 @@ function RouteComponent() {
     return () => clearTimeout(timer);
   }, [isEditing, highlightClauseId]);
 
+  // A past version open in the document (read-only); null: the latest.
+  const [viewedVersion, setViewedVersion] = useState<number | null>(null);
   const handleViewVersion = (version: number) => {
-    setActiveTab("history");
+    setViewedVersion(version === contract?.version ? null : version);
     setHighlightVersion(version);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -341,7 +343,8 @@ function RouteComponent() {
       await updateContractMutation.mutateAsync({
         id,
         data: {
-          content,
+          // The formatted document, so a save keeps the fonts, colours and layout.
+          ...(editorRef.current?.getDoc() ? { content_doc: editorRef.current.getDoc() } : { content }),
           name: metadata.title,
           category: metadata.category,
           expected_version: expectedVersion,
@@ -377,9 +380,41 @@ function RouteComponent() {
     }
   };
 
+  // While live the room holds the text: save it now (not on the next pause), then show the saved contract
+  // everywhere it appears (the sheet, its history, the home feed).
+  const [savingLive, setSavingLive] = useState(false);
+  const saveLiveEdits = async () => {
+    await editorRef.current?.flushPending();
+    await contractActions.saveLiveEdits(id);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: contractKeys.detail(id) }),
+      queryClient.invalidateQueries({ queryKey: ["activity", "changes"] }),
+    ]);
+  };
+  const closeLiveEditor = async () => {
+    setSavingLive(true);
+    try {
+      await saveLiveEdits();
+      setMode("view");
+    } catch (error) {
+      toast.error(extractErrorMessage(error));
+    } finally {
+      setSavingLive(false);
+    }
+  };
+
   const handleSaveChanges = async () => {
     if (!content.trim()) return;
     if (collabStatus !== "live") return saveContent(contract?.version);
+    setSavingLive(true);
+    try {
+      await saveLiveEdits();
+    } catch (error) {
+      toast.error(extractErrorMessage(error));
+      setSavingLive(false);
+      return;
+    }
+    setSavingLive(false);
     // Sending the text too would credit everyone's unsaved live edits to whoever pressed Save.
     const name = metadata.title !== (contract?.file_name || "") ? metadata.title : undefined;
     const category = metadata.category !== (contract?.category || "") ? metadata.category : undefined;
@@ -402,7 +437,7 @@ function RouteComponent() {
         return;
       }
     }
-    toast.success("Saved. Edits are saved automatically while you're live");
+    toast.success("Saved");
     setMode("view");
   };
 
@@ -556,7 +591,7 @@ function RouteComponent() {
             <CollabTextEditor
               ref={editorRef}
               contractId={id}
-              initialContent={contract.content || ""}
+              initialDoc={contract.content_doc ?? { type: "doc", content: [] }}
               collaborator={collaborator}
               onContentChange={setContent}
               onStatusChange={setCollabStatus}
@@ -596,17 +631,26 @@ function RouteComponent() {
         {/* Sticky save bar: always reachable, however long the contract. */}
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/95 p-3 shadow-island backdrop-blur">
           <p className="text-sm text-muted-foreground">
-            Editing version {contract.version}. Saving creates version {contract.version + 1}.
+            {collabStatus === "live"
+              ? "Live: everyone's edits are saved as you pause. Save to save them now."
+              : `Editing version ${contract.version}. Saving creates version ${contract.version + 1}.`}
           </p>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setMode("view")} disabled={updateContractMutation.isPending}>
-              Cancel
-            </Button>
+            {collabStatus === "live" ? (
+              // Live edits are already shared with everyone: closing saves them, it can't discard them.
+              <Button variant="outline" onClick={closeLiveEditor} disabled={savingLive}>
+                Close
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => setMode("view")} disabled={updateContractMutation.isPending}>
+                Cancel
+              </Button>
+            )}
             <Button
               onClick={handleSaveChanges}
-              disabled={updateContractMutation.isPending || !content.trim() || !!versionConflict}
+              disabled={updateContractMutation.isPending || savingLive || !content.trim() || !!versionConflict}
             >
-              {updateContractMutation.isPending ? (
+              {updateContractMutation.isPending || savingLive ? (
                 <>
                   <CircleNotchIcon aria-hidden className="size-4 animate-spin" />
                   Saving…
@@ -635,18 +679,21 @@ function RouteComponent() {
     <div className="space-y-4">
       <ContractActionBar contractId={id} contract={contract} onEdit={() => setMode("edit")} />
 
-      <VerdictPanel contract={contract} onSeverity={handleSeverity} />
-
       {/* The real contract on the left, what to do about it on the right. Stacks below lg. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <ContractSheet
           contract={contract}
+          viewedVersion={viewedVersion}
+          onShowClause={handleNavigateToClause}
+          onViewVersion={(v) => setViewedVersion(v === contract.version ? null : v)}
           highlightedClauseId={highlightClauseId}
           onShowClauseFindings={handleShowClauseFindings}
           onFixClause={handleRegenerateClause}
         />
 
         <aside aria-label="Findings, comments and history" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-28">
+          {/* The verdict, compact, beside the document: the document keeps the page's height. */}
+          <VerdictPanel contract={contract} onSeverity={handleSeverity} compact />
           <BuiTabs selectedKey={activeTab} onSelectionChange={(key) => setActiveTab(String(key))}>
             <TabList aria-label="Contract panels">
               <Tab id="findings" count={findings.length || undefined}>
@@ -673,8 +720,7 @@ function RouteComponent() {
                 <CommentsPanel contractId={id} />
               </TabPanel>
               <TabPanel id="history" className="flex flex-col gap-3">
-                <ContractActivity contractId={id} onViewVersion={handleViewVersion} />
-                <ContractVersions contractId={id} highlightedVersion={highlightVersion} compact />
+                <ContractActivity contractId={id} viewedVersion={viewedVersion} onViewVersion={handleViewVersion} />
               </TabPanel>
             </div>
           </BuiTabs>

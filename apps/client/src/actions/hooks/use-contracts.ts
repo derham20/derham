@@ -65,6 +65,17 @@ export function useContract(id: string) {
 }
 
 // Hook to get a contract's real version history (FR-AUD-02, #47)
+/** One version as it was (a version never changes: cached for good). null: the latest, nothing to fetch. */
+export function useContractVersion(id: string, version: number | null) {
+  return useQuery({
+    queryKey: [...contractKeys.versions(id), version],
+    queryFn: () => contractActions.getVersion(id, version as number),
+    enabled: !!id && version !== null,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
 export function useContractVersions(id: string) {
   return useQuery({
     queryKey: contractKeys.versions(id),
@@ -291,6 +302,18 @@ export function useUpdateClause() {
 }
 
 /** The uploaded original file. Never retried: a 404 just means there is none to show. */
+/** The contract as it is now (a PDF made from the saved document), one per version: a save shows the next one. */
+export function useLatestFile(id: string, version: number, enabled = true) {
+  return useQuery({
+    queryKey: [...contractKeys.detail(id), "latest-file", version],
+    queryFn: () => contractActions.getLatestFile(id),
+    enabled: !!id && enabled,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useOriginalFile(id: string) {
   return useQuery({
     queryKey: [...contractKeys.detail(id), "original-file"],
