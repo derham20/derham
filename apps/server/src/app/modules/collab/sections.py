@@ -7,7 +7,10 @@ co-authors; people who edited different sections each get their own change, like
 
 import re
 from dataclasses import dataclass, field
+from typing import Any
 from uuid import UUID
+
+from app.modules.documents.richdoc import block_offsets, to_text
 
 PREAMBLE = "Preamble"
 _MARKDOWN_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
@@ -129,3 +132,49 @@ def plan_changes(base: str, current: str, edits: dict[UUID, set[str]], clause_he
     if not changes or changes[-1].content != current:  # an edit fell outside the sections it was counted in
         return everyone()
     return changes
+
+
+def _blocks_by_section(doc: dict[str, Any], clause_headings: list[str]) -> list[tuple[str, list[Any]]] | None:
+    """The document's top-level blocks grouped by section, in order; None when a section starts inside a block."""
+    sections = split_sections(to_text(doc), clause_headings)
+    offsets = block_offsets(doc)
+    if offsets and any(s.start not in offsets for s in sections):
+        return None
+    groups: list[tuple[str, list[Any]]] = [(s.key, []) for s in sections]
+    for offset, block in zip(offsets, doc.get("content") or []):
+        index = max(i for i, s in enumerate(sections) if s.start <= offset)
+        groups[index][1].append(block)
+    return groups
+
+
+def compose_docs(base: dict[str, Any], current: dict[str, Any], changes: list[Change],
+                 clause_headings: list[str]) -> list[dict[str, Any]] | None:
+    """The formatted document after each change of a plan: whole blocks of the sections changed so far from
+    `current`, the rest from `base`. None when the blocks can't be matched to sections the same way as the text."""
+    if len(changes) <= 1:
+        return [current for _ in changes]
+    base_groups = _blocks_by_section(base, clause_headings)
+    current_groups = _blocks_by_section(current, clause_headings)
+    if base_groups is None or current_groups is None or [k for k, _ in base_groups] != [k for k, _ in current_groups]:
+        return None
+    taken: set[str] = set()
+    docs = []
+    for change in changes:
+        taken |= set(change.sections)
+        blocks = [b for (key, old), (_, new) in zip(base_groups, current_groups) for b in (new if key in taken else old)]
+        doc = {"type": "doc", "content": blocks}
+        if to_text(doc) != change.content:
+            return None
+        docs.append(doc)
+    return docs
+
+
+def restyled_sections(before: dict[str, Any], after: dict[str, Any], clause_headings: list[str]) -> set[str]:
+    """The sections whose look changed (same text): those holding a block that differs."""
+    groups = _blocks_by_section(after, clause_headings)
+    old_blocks = before.get("content") or []
+    new_blocks = after.get("content") or []
+    if groups is None or len(old_blocks) != len(new_blocks):
+        return {s.key for s in split_sections(to_text(after), clause_headings)}  # can't tell: all of them
+    changed = {id(n) for o, n in zip(old_blocks, new_blocks) if o != n}
+    return {key for key, blocks in groups if any(id(b) in changed for b in blocks)}

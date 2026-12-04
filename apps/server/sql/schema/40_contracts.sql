@@ -4,7 +4,17 @@ CREATE TABLE contracts (
     created_by        UUID REFERENCES users(id) ON DELETE SET NULL,
     file_name         TEXT NOT NULL,
     category          TEXT,
+    -- What kind of document it is, as the analysis read it (DocumentType in pipeline.py): decides which policies
+    -- and laws apply. NULL: not analysed yet.
+    document_type     TEXT,
+    document_type_locked BOOLEAN NOT NULL DEFAULT false,  -- chosen by a person: the analysis keeps it
+    -- What the analysis read about the document as a whole (parties, international or not, governing law,
+    -- currencies, features…): the context every clause is checked in (contracts/compliance.py).
+    profile           JSONB,
     content           TEXT NOT NULL DEFAULT '',
+    -- The formatted document (fonts, colours, layout) in the editor's format; `content` is its text, for analysis.
+    -- NULL: none yet (written before it existed): built from `content`.
+    content_doc       JSONB,
     status            TEXT NOT NULL DEFAULT 'draft'
                       CHECK (status IN ('draft', 'under_review', 'approved', 'rejected', 'signed', 'processing_failed')),
     version           INT NOT NULL DEFAULT 1,
@@ -34,6 +44,10 @@ CREATE TABLE contract_versions (
     author_id      UUID REFERENCES users(id) ON DELETE SET NULL,
     -- Others who edited this version with the author, live in the same section (FR-COL-02).
     co_author_ids  UUID[] NOT NULL DEFAULT '{}',
+    sections       TEXT[] NOT NULL DEFAULT '{}',  -- the sections a live change touched
+    -- The version as it was, to read it again (NULL for versions saved before they were kept).
+    content        TEXT,
+    content_doc    JSONB,
     lines_added    INT NOT NULL DEFAULT 0,
     lines_removed  INT NOT NULL DEFAULT 0,
     changed_fields TEXT[] NOT NULL DEFAULT '{}',

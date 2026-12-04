@@ -6,10 +6,12 @@ import json
 from typing import Any
 
 from app.generated.db import contracts, models, policies
+from app.modules.contracts.doctypes import applies
 from app.generated.db.contracts import (
     CreateContractParams,
     InsertContractFileParams,
     InsertContractVersionParams,
+    SaveExtractionParams,
     ListContractsParams,
     SaveComplianceParams,
     UpdateContractClausesParams,
@@ -52,10 +54,12 @@ class ContractRepository:
             status=status,
         )
 
-    async def save_extraction(self, contract_id: UUID, content: str, clauses: list[dict[str, Any]], extraction: dict) -> None:
-        await self.q.save_extraction(
-            id=contract_id, content=content, clauses=json.dumps(clauses), extraction=json.dumps(extraction)
-        )
+    async def save_extraction(self, contract_id: UUID, content: str, clauses: list[dict[str, Any]], extraction: dict,
+                              content_doc: dict[str, Any] | None = None) -> None:
+        await self.q.save_extraction(SaveExtractionParams(
+            id=contract_id, content=content, content_doc=json.dumps(content_doc) if content_doc else None,
+            clauses=json.dumps(clauses), extraction=json.dumps(extraction),
+        ))
 
     async def save_compliance(self, contract_id: UUID, result: dict[str, Any], compliance: dict) -> None:
         await self.q.save_compliance(
@@ -76,12 +80,26 @@ class ContractRepository:
     async def get_file(self, contract_id: UUID) -> models.ContractFile | None:
         return await self.q.get_contract_file(contract_id=contract_id)
 
-    async def policies_for_compliance(self, org_id: UUID, policy_ids: list[UUID] | None) -> list[models.Policy]:
-        """Selected policies, else the org's active ones, else the active Algerian seed policies."""
+    async def policies_for_compliance(self, org_id: UUID, policy_ids: list[UUID] | None,
+                                      document_type: str | None = None) -> list[models.Policy]:
+        """Selected policies (as chosen), else the org's active ones, else the active Algerian seed policies: of
+        these, those that concern this kind of document (doctypes.applies)."""
         if policy_ids:
             return [p async for p in self.policies.get_policies_for_compliance(ids=policy_ids, org_id=org_id)]
         own = [p async for p in self.policies.list_active_org_policies(org_id=org_id)]
-        return own or [p async for p in self.policies.list_active_seed_policies()]
+        candidates = own or [p async for p in self.policies.list_active_seed_policies()]
+        return [p for p in candidates if applies(p.policy_type, document_type)]
+
+    async def set_document_type(self, contract_id: UUID, document_type: str, category: str | None,
+                                profile: dict[str, Any]) -> None:
+        await self.q.set_document_type(id=contract_id, document_type=document_type, category=category,
+                                       profile=json.dumps(profile, ensure_ascii=False))
+
+    async def choose_document_type(self, contract_id: UUID, org_id: UUID, document_type: str) -> models.Contract | None:
+        return await self.q.choose_document_type(id=contract_id, org_id=org_id, document_type=document_type)
+
+    async def version(self, contract_id: UUID, version: int) -> models.ContractVersion | None:
+        return await self.q.get_contract_version(contract_id=contract_id, version=version)
 
     async def update_fields(self, params: UpdateContractFieldsParams) -> models.Contract | None:
         return await self.q.update_contract_fields(params)
@@ -92,5 +110,5 @@ class ContractRepository:
     async def update_status(self, params: UpdateContractStatusParams) -> models.Contract | None:
         return await self.q.update_contract_status(params)
 
-    async def versions(self, contract_id: UUID, limit: int, offset: int) -> list[models.ContractVersion]:
+    async def versions(self, contract_id: UUID, limit: int, offset: int) -> list[contracts.ListContractVersionsRow]:
         return [v async for v in self.q.list_contract_versions(contract_id=contract_id, limit=limit, offset=offset)]

@@ -6,7 +6,9 @@ import uuid
 import pytest
 from pycrdt import (
     Doc,
-    Text,
+    XmlElement,
+    XmlFragment,
+    XmlText,
     YMessageType,
     YSyncMessageType,
     create_awareness_message,
@@ -19,6 +21,7 @@ from starlette.websockets import WebSocketDisconnect
 from app.modules.collab import rooms as rooms_module
 from app.modules.collab.sections import plan_changes, split_sections, touched_sections
 from app.modules.contracts.service import ContractService
+from app.modules.documents import richdoc, ydoc
 from helpers import create_contract, signup
 
 CONTRACT = "# Payment\n\nThe buyer pays in 60 days.\n\n# Delivery\n\nDelivery within 10 days.\n"
@@ -68,12 +71,22 @@ def test_a_new_heading_makes_one_co_authored_change():
 
 # --- the WebSocket ------------------------------------------------------------------------------------------------
 
+def text_runs(node):
+    """Every XmlText in the shared document, in order (where an editor types)."""
+    for child in node.children:
+        if isinstance(child, XmlText):
+            yield child
+        elif isinstance(child, XmlElement):
+            yield from text_runs(child)
+
+
 class Editor:
-    """A Yjs client: syncs with the room, types, and applies what the others type."""
+    """A Yjs client editing the formatted document like the browser's editor: syncs, types, restyles, and
+    applies what the others do."""
 
     def __init__(self, ws):
         self.ws, self.doc = ws, Doc()
-        self.text = self.doc.get("content", type=Text)
+        self.fragment = self.doc.get(ydoc.FIELD, type=XmlFragment)
         ws.send_bytes(create_sync_message(self.doc))
         while self.handle(ws.receive_bytes()) != YSyncMessageType.SYNC_STEP2:
             pass
@@ -85,11 +98,29 @@ class Editor:
             self.ws.send_bytes(reply)
         return message[1]
 
+    @property
+    def text(self) -> str:
+        return richdoc.to_text(ydoc.read(self.fragment))
+
+    def _run_with(self, old: str):
+        for run in text_runs(self.fragment):
+            plain = "".join(chunk for chunk, _ in run.diff())
+            if old in plain:
+                return run, plain.index(old)
+        raise AssertionError(f"{old!r} isn't in the document")
+
     def type(self, old: str, new: str) -> None:
         state = self.doc.get_state()
-        start = str(self.text).index(old)
-        del self.text[start:start + len(old)]
-        self.text.insert(start, new)
+        run, start = self._run_with(old)
+        del run[start:start + len(old)]
+        run.insert(start, new)
+        self.ws.send_bytes(create_update_message(self.doc.get_update(state)))
+
+    def colour(self, words: str, color: str) -> None:
+        """Restyles some words (the text stays the same): what the colour button does."""
+        state = self.doc.get_state()
+        run, start = self._run_with(words)
+        run.format(start, start + len(words), {"textStyle": {"color": color}})
         self.ws.send_bytes(create_update_message(self.doc.get_update(state)))
 
     def receive(self) -> None:
@@ -145,17 +176,17 @@ def versions(team, count: int, timeout: float = 5.0) -> list[dict]:
 def test_edits_reach_the_others_and_save_as_one_change_not_per_keystroke(team):
     with connect(team, "amina") as ws_a, connect(team, "karim") as ws_k:
         amina, karim = Editor(ws_a), Editor(ws_k)
-        assert str(amina.text) == CONTRACT
+        assert amina.text == richdoc.to_text(richdoc.from_markdown(CONTRACT))
         for old, new in [("60 days", "3 days"), ("3 days", "30 days"), ("30 days", "31 days")]:  # keystrokes
             amina.type(old, new)
             karim.receive()
-        assert str(karim.text) == str(amina.text)
+        assert karim.text == amina.text
 
     found = versions(team, 2)
     assert len(found) == 2  # version 1 (created) and one change for all the keystrokes
     assert found[0]["version"] == 2 and found[0]["co_author_ids"] == []
     contract = team["client"].get(f"/contract/{team['id']}").json()
-    assert contract["content"] == str(amina.text)
+    assert contract["content"] == amina.text
     assert team["started"] == ["amina@acme.dz"]  # the change re-runs the analysis
 
 
@@ -174,6 +205,7 @@ def test_two_people_in_different_sections_get_their_own_changes(team):
         ("karim@acme.dz", ["Delivery"], []), ("amina@acme.dz", ["Payment"], [])]
     assert (edited[0]["lines_added"], edited[0]["lines_removed"]) == (1, 1)
     assert edited[0]["contract_name"] == "Supply agreement" and found[0]["version"] == 3
+    assert [v["sections"] for v in found[:2]] == [["Delivery"], ["Payment"]]  # each version says where it changed
 
 
 def test_two_people_in_the_same_section_share_one_co_authored_change(team):
@@ -259,7 +291,7 @@ def test_a_form_save_reaches_people_editing_live(team, monkeypatch):
         res = client.patch(f"/contract/{team['id']}", json={"content": CONTRACT.replace("60", "90"), "expected_version": 1})
         assert res.status_code == 200, res.text
         karim.receive()
-        assert "90 days" in str(karim.text)
+        assert "90 days" in karim.text
 
 
 def test_a_change_during_an_analysis_reruns_it_after(team, monkeypatch):
@@ -281,3 +313,36 @@ def test_a_change_during_an_analysis_reruns_it_after(team, monkeypatch):
     while not team["started"] and time.monotonic() < deadline:
         time.sleep(0.05)
     assert team["started"] == ["amina@acme.dz"] and not busy
+
+
+def test_a_change_of_look_alone_is_saved_with_the_formatting(team):
+    with connect(team, "amina") as ws_a, connect(team, "karim") as ws_k:
+        amina, karim = Editor(ws_a), Editor(ws_k)
+        amina.colour("60 days", "#c00000")  # the words stay the same: only their colour changes
+        karim.receive()
+        assert '"color": "#c00000"' in str(richdoc.normalize(ydoc.read(karim.fragment))).replace("'", '"')
+
+    found = versions(team, 2)
+    assert len(found) == 2  # a version even though no word changed
+    doc = team["client"].get(f"/contract/{team['id']}").json()["content_doc"]
+    runs = [n for block in doc["content"] for n in block.get("content", []) if n.get("type") == "text"]
+    red = next(n for n in runs if "60 days" in n["text"])
+    assert {"type": "textStyle", "attrs": {"color": "#c00000"}} in red["marks"]
+
+
+def test_save_now_saves_live_edits_without_waiting(team, monkeypatch):
+    monkeypatch.setattr(rooms_module, "IDLE_SECONDS", 3600)  # no pause would save it
+    with connect(team, "karim") as ws_k:
+        Editor(ws_k).type("60 days", "45 days")
+        client = team["client"]
+        client.cookies.set("derham_session", team["amina"])
+        deadline = time.monotonic() + 3
+        while "45 days" not in client.get(f"/contract/{team['id']}").json()["content"]:
+            res = client.post(f"/contracts/{team['id']}/collab/save")  # the edit may still be on its way
+            assert res.status_code == 200
+            assert time.monotonic() < deadline, "the live edit was never saved"
+            time.sleep(0.05)
+        assert res.json()["version"] == 2
+        [change] = [i for i in client.get("/activity/changes").json()["items"] if i["kind"] == "edited"]
+        assert change["author"]["email"] == "karim@acme.dz"  # credited to who typed it, not who pressed Save
+    assert client.post(f"/contracts/{'0' * 8}-0000-0000-0000-{'0' * 12}/collab/save").status_code == 404
