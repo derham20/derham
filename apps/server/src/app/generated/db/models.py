@@ -167,3 +167,21 @@ class User:
     password_hash: str
     full_name: str
     created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class DocumentTypeResearch:
+    document_type: str
+    model: str
+    researched_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class KeyFieldDefinition:
+    document_type: str
+    key: str
+    label: str
+    description: str
+    source: str
+    position: int
+    created_at: datetime.datetime

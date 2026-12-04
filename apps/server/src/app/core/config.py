@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
+    # A faster model for the many small calls of the compliance check (one per clause); the main model otherwise.
+    llm_fast_model: str = ""
 
     # Embeddings for the Algerian law corpus (OpenAI-compatible /embeddings). The vector size must match
     # legal_articles.embedding in sql/schema/60_legal.sql.
