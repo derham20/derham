@@ -91,6 +91,11 @@ export function TreatedChart({ treatedDates }: { treatedDates: Date[] }) {
         </span>
       </div>
 
+      {total === 0 && previous === 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          No compliance checks completed yet. Import a contract to get started.
+        </p>
+      )}
       <div className="mt-4 h-48 min-h-48" role="img" aria-label={`${total} contracts treated in the last ${PERIODS[period].unit}`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={bars} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>

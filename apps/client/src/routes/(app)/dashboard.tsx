@@ -8,7 +8,7 @@ import { useDashboardInsights } from "@/actions/hooks/use-dashboard-insights";
 import { extractErrorMessage } from "@/actions/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
-import { QuickActions, UploadSection } from "@/components/dashboard/upload-section";
+import { QuickActions } from "@/components/dashboard/quick-actions";
 import { KpiRow, type AttentionTab } from "@/components/dashboard/kpi-row";
 import { LastContracts } from "@/components/dashboard/last-contracts";
 import { TreatedChart } from "@/components/dashboard/treated-chart";
@@ -33,18 +33,6 @@ function RouteComponent() {
       .getElementById("dashboard-worklist")
       ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
-
-  // A brand-new organisation gets one clear first step instead of a wall of zeros.
-  if (insights && insights.total === 0) {
-    return (
-      <div className="mx-auto max-w-5xl py-6">
-        <UploadSection
-          title="Upload your first contract"
-          description="Derham splits it into clauses, checks it against your policies and flags what needs attention."
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
