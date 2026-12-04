@@ -115,6 +115,26 @@ class DocumentTypeResearch:
 
 
 @dataclasses.dataclass()
+class EditProposal:
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    org_id: uuid.UUID
+    session_id: Optional[uuid.UUID]
+    requested_by: Optional[uuid.UUID]
+    kind: str
+    target: str
+    new_text: str
+    rationale: str
+    status: str
+    base_version: int
+    applied_text: Optional[str]
+    decided_by: Optional[uuid.UUID]
+    decided_at: Optional[datetime.datetime]
+    applied_version: Optional[int]
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
 class Invite:
     id: uuid.UUID
     org_id: uuid.UUID

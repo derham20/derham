@@ -20,7 +20,9 @@ from fastapi import WebSocket
 from pycrdt import (
     Awareness,
     Doc,
+    XmlElement,
     XmlFragment,
+    XmlText,
     YMessageType,
     YSyncMessageType,
     create_awareness_message,
@@ -43,6 +45,51 @@ IDLE_SECONDS = 45.0  # a pause this long ends a batch of edits
 MAX_SECONDS = 600.0  # a batch never runs longer than this
 TICK_SECONDS = 2.0  # how often a room checks whether to save
 READ_ONLY = {"approved", "signed"}  # FR-WF-01: the text is settled once approved
+# FR-AI-13: how the assistant types an accepted edit into the live document. At most this many steps each way,
+# STEP_SECONDS apart, so any edit takes a second or two to watch, however long it is.
+TYPE_STEPS, ERASE_STEPS, STEP_SECONDS = 40, 10, 0.035
+
+
+def _text_of(text: XmlText) -> str:
+    return "".join(chunk for chunk, _ in text.diff() if isinstance(chunk, str))
+
+
+def _find_text(node: XmlFragment | XmlElement, words: str) -> tuple[XmlText, int] | None:
+    """The text node holding `words` (formatting runs and all), and where they start in it."""
+    for child in node.children:
+        if isinstance(child, XmlText):
+            at = _text_of(child).find(words)
+            if at >= 0:
+                return child, at
+        elif isinstance(child, XmlElement) and (found := _find_text(child, words)):
+            return found
+    return None
+
+
+def _attrs_at(text: XmlText, index: int) -> dict[str, Any] | None:
+    """The formatting of the character at `index`, so typed text looks like the words it replaces."""
+    pos = 0
+    for chunk, attrs in text.diff():
+        if isinstance(chunk, str):
+            if index < pos + len(chunk):
+                return attrs
+            pos += len(chunk)
+    return None
+
+
+def _pieces(text: str, steps: int) -> list[str]:
+    """`text` in at most `steps` pieces, cut after spaces where possible so it appears word by word."""
+    if not text:
+        return []
+    size = max(1, -(-len(text) // steps))
+    pieces, start = [], 0
+    while start < len(text):
+        end = min(len(text), start + size)
+        space = text.find(" ", end)
+        end = space + 1 if 0 <= space < start + size * 2 else end
+        pieces.append(text[start:end])
+        start = end
+    return pieces
 
 
 @dataclass(eq=False)
@@ -112,6 +159,7 @@ class Room:
         self.last_edit_at = 0.0
         self.analysis_due: OrgUser | None = None  # a change waits for the running analysis to finish
         self.flushing = asyncio.Lock()
+        self.typing = asyncio.Lock()  # one assistant edit at a time
         self.ticker: asyncio.Task[None] | None = None
 
     # --- the Yjs protocol ---
@@ -250,6 +298,71 @@ class Room:
         self.saved_doc, self.saved_content = document, richdoc.to_text(document)
         self.current_doc, self.current_text, self.version = document, self.saved_content, version
         self.edits, self.editors, self.first_edit_at = {}, {}, None
+
+    # --- the assistant typing an accepted edit (FR-AI-13) ---
+
+    async def type_edit(self, user: OrgUser, kind: str, target: str, new_text: str) -> bool:
+        """Types an accepted edit into the shared document as everyone watches: the old words are erased, the new
+        ones appear word by word. Then it is saved at once as a change by `user` (who accepted it).
+
+        Words that can't be typed in place (they span paragraphs) are changed in one step instead, on the live
+        document so nobody's unsaved typing is lost. False when the edit can't be made: the text changed since."""
+        if self.status in READ_ONLY:
+            return False
+        from app.modules.copilot.edits import apply_edit, plain  # avoids an import cycle
+
+        words, typed = plain(target), plain(new_text)
+        async with self.typing:
+            before = self.current_text
+            fallback = apply_edit(self.current_doc, kind, target, new_text)  # type: ignore[arg-type]
+            spot = _find_text(self.fragment, words) if words else None
+            if spot and kind in ("replace", "delete"):
+                text, at = spot
+                attrs = _attrs_at(text, at)
+                end = at + len(words)
+                for piece in reversed(_pieces(words, ERASE_STEPS)):  # erased from the end, like backspacing
+                    await self._step(lambda n=len(piece): text.__delitem__(slice(end - n, end)))
+                    end -= len(piece)
+                await self._type(text, at, typed if kind == "replace" else "", attrs)
+            elif kind == "insert" and words and (index := self._block_index(words)) is not None:
+                for offset, paragraph in enumerate(p.strip() for p in typed.split("\n\n") if p.strip()):
+                    element: list[XmlText] = []
+                    await self._step(lambda i=index + 1 + offset: element.append(
+                        self.fragment.children.insert(i, XmlElement("paragraph", {})).children.append(XmlText())))
+                    await self._type(element[0], 0, paragraph, None)
+            elif fallback is not None:
+                await self._step(lambda: ydoc.write(self.fragment, richdoc.normalize(fallback)))
+            else:
+                return False
+            self.current_doc = ydoc.read(self.fragment)
+            self.current_text = after = richdoc.to_text(self.current_doc)
+            if after == before:
+                return False
+            self._record(user, touched_sections(before, after, self.clause_headings))
+        await self.flush()
+        return True
+
+    def _block_index(self, words: str) -> int | None:
+        """Which top-level block holds `words`: a new paragraph goes right after it."""
+        for index, child in enumerate(self.fragment.children):
+            if isinstance(child, XmlElement) and _find_text(child, words):
+                return index
+            if isinstance(child, XmlText) and words in _text_of(child):
+                return index
+        return None
+
+    async def _type(self, text: XmlText, at: int, words: str, attrs: dict[str, Any] | None) -> None:
+        for piece in _pieces(words, TYPE_STEPS):
+            await self._step(lambda p=piece, i=at: text.insert(i, p, attrs))
+            at += len(piece)
+
+    async def _step(self, change: Any) -> None:
+        """One visible step: the change, sent to everyone, then a short pause."""
+        state = self.doc.get_state()
+        with self.doc.transaction():
+            change()
+        await self.broadcast(create_update_message(self.doc.get_update(state)))
+        await asyncio.sleep(STEP_SECONDS)
 
     async def tick(self) -> None:
         if self.due():
