@@ -16,8 +16,10 @@ Only rules and clauses the check was given can be cited; every finding carries i
 """
 
 import asyncio
+import hashlib
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
 
@@ -114,6 +116,25 @@ class Rule:
     sanction: str
     citations: list[dict[str, str]] = field(default_factory=list)
     applies_to: dict[str, Any] | None = None  # None: an organisation's own rule (no structured scope)
+
+    @property
+    def ref(self) -> str:
+        """Stable from one check to the next (unlike `id`): its policy, its own key and title."""
+        return f"{self.policy_name}::{self.key}::{self.title}"
+
+
+def clause_hash(clause: dict[str, Any]) -> str:
+    """A clause's fingerprint: its heading and text, spacing ignored. Unchanged text keeps its verdicts."""
+    text = re.sub(r"\s+", " ", f"{clause.get('heading') or ''}\n{clause.get('text') or ''}").strip()
+    return hashlib.sha256(text.encode()).hexdigest()[:24]
+
+
+def context_hash(document_type: str, profile: Profile, rules: list[Rule]) -> str:
+    """What every verdict depends on besides its clause: the document's kind and profile, and the rules in play.
+    When it changes, nothing earlier is reused."""
+    basis = {"type": document_type, "rules": sorted(r.ref for r in rules),
+             "profile": profile.model_dump(exclude={"key_fields", "summary"})}
+    return hashlib.sha256(json.dumps(basis, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
 
 
 # Rules the platform checks whatever the library holds (Law 23-09 art. 4: only the Banque d'Algérie's money is legal
@@ -351,6 +372,9 @@ class Outcome:
     clause_checks: dict[str, list[dict[str, Any]]]
     document_checks: list[dict[str, Any]]
     unchecked: list[str]  # clauses whose check failed: shown as not checked, left out of the score
+    cache: dict[str, Any] = field(default_factory=dict)  # the verdicts by clause, for the next check
+    rechecked: int = 0  # clauses routed and checked this time
+    reused: int = 0  # clauses unchanged since the last check: their verdicts kept
 
 
 def score_of(results: list[tuple[Rule, Verdict]]) -> float:
@@ -366,18 +390,34 @@ def score_of(results: list[tuple[Rule, Verdict]]) -> float:
 
 
 async def check(document_type: str, profile: Profile, clauses: list[dict[str, Any]], policies: list[Any],
-                progress: Any = None) -> Outcome:
-    """The whole check; `progress(percent, message)` is told how far it got."""
+                progress: Any = None, previous: dict[str, Any] | None = None) -> Outcome:
+    """The whole check; `progress(percent, message)` is told how far it got. `previous`: the last check's cache:
+    clauses whose text is unchanged keep their verdicts (in the same context), and only the others are checked.
+    The rules about the whole document are checked every time (an edit anywhere may change them)."""
     async def tell(percent: int, message: str) -> None:
         if progress:
             await progress(percent, message)
 
     rules = [r for r in rules_from(policies) if can_apply(r, profile)]
     by_id = {r.id: r for r in rules}
+    by_ref = {r.ref: r for r in rules}
     by_clause = {c["clause_id"]: c for c in clauses}
     context = _context(document_type, profile)
+    fingerprint = context_hash(document_type, profile, rules)
+    known: dict[str, list[dict[str, Any]]] = (
+        previous.get("clauses", {}) if previous and previous.get("context") == fingerprint else {})
+    hashes = {c["clause_id"]: clause_hash(c) for c in clauses}
+    reused: list[tuple[str, Rule, Verdict]] = []
+    for c in clauses:
+        for saved in known.get(hashes[c["clause_id"]], []) if hashes[c["clause_id"]] in known else []:
+            rule = by_ref.get(saved.get("rule_ref", ""))
+            if rule:
+                reused.append((c["clause_id"], rule, Verdict(rule_id=rule.id, **{
+                    k: saved[k] for k in ("status", "reason", "excerpt", "fix", "confidence") if k in saved})))
+    to_check = [c for c in clauses if hashes[c["clause_id"]] not in known]
 
-    await tell(35, f"Matching {len(rules)} rules to {len(clauses)} clauses")
+    await tell(35, f"Matching {len(rules)} rules to {len(to_check)} new or edited clauses"
+               + (f" ({len(clauses) - len(to_check)} unchanged)" if known else ""))
     limit = asyncio.Semaphore(CONCURRENCY)
     outline = [{"clause_id": c["clause_id"], "heading": c.get("heading")} for c in clauses]
 
@@ -396,7 +436,7 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
                 Routing, "routing",
             )
 
-    batches = [clauses[i:i + ROUTING_BATCH] for i in range(0, len(clauses), ROUTING_BATCH)]
+    batches = [to_check[i:i + ROUTING_BATCH] for i in range(0, len(to_check), ROUTING_BATCH)]
     # The whole-document rules get a call of their own (its clauses: just the outline), so a failed batch of
     # clauses never takes them down too.
     routed = await asyncio.gather(route([], True), *(route(b, False) for b in batches))
@@ -443,8 +483,8 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
 
     checked = await asyncio.gather(
         *(check_clause(cid, rs) for cid, rs in clause_rules.items() if rs), check_document())
-    results = [r for batch in checked for r in batch]
-    if clauses and len(set(unrouted)) >= len(clauses) and not results:
+    results = reused + [r for batch in checked for r in batch]
+    if to_check and len(set(unrouted)) >= len(to_check) and not results:
         raise LLMError("The AI service didn't answer for any clause: try again in a moment")
 
     findings: list[dict[str, Any]] = []
@@ -493,4 +533,22 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
         findings=findings, score=score_of([(r, v) for _, r, v in results]), completeness=completeness,
         missing=missing, summary=summary, rules_checked=len({r.id for _, r, v in results if v.status != "not_applicable"}),
         clause_checks=clause_checks, document_checks=document_checks, unchecked=sorted(set(unrouted)),
+        cache=_cache(fingerprint, to_check, hashes, results, set(unrouted), known),
+        rechecked=len(to_check), reused=len(clauses) - len(to_check),
     )
+
+
+def _cache(fingerprint: str, checked: list[dict[str, Any]], hashes: dict[str, str],
+           results: list[tuple[str, Rule, Verdict]], failed: set[str],
+           known: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    """The verdicts by clause fingerprint, for the next check: kept ones and new ones (a failed clause isn't kept, so
+    it's tried again)."""
+    clauses: dict[str, list[dict[str, Any]]] = {h: v for cid, h in hashes.items() if (v := known.get(h)) is not None}
+    for c in checked:
+        if c["clause_id"] not in failed:
+            clauses[hashes[c["clause_id"]]] = []
+    for clause_id, rule, verdict in results:
+        if clause_id and clause_id not in failed and any(c["clause_id"] == clause_id for c in checked):
+            clauses[hashes[clause_id]].append({"rule_ref": rule.ref, **verdict.model_dump(
+                include={"status", "reason", "excerpt", "fix", "confidence"})})
+    return {"context": fingerprint, "clauses": clauses}

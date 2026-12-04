@@ -17,14 +17,14 @@ CHOOSE_DOCUMENT_TYPE = """-- name: choose_document_type \\:one
 UPDATE contracts SET document_type = :p1, document_type_locked = true,
     last_updated = now()
 WHERE id = :p2 AND org_id = :p3
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
 """
 
 
 CREATE_CONTRACT = """-- name: create_contract \\:one
 INSERT INTO contracts (org_id, created_by, file_name, category, content, content_doc, extraction, compliance)
 VALUES (:p1, :p2, :p3, :p4, :p5, :p8\\:\\:jsonb, :p6, :p7)
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
 """
 
 
@@ -46,7 +46,7 @@ DELETE FROM contracts WHERE id = :p1 AND org_id = :p2
 
 
 GET_CONTRACT = """-- name: get_contract \\:one
-SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts WHERE id = :p1 AND org_id = :p2
+SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts WHERE id = :p1 AND org_id = :p2
 """
 
 
@@ -147,7 +147,7 @@ class ListContractVersionsRow:
 
 
 LIST_CONTRACTS = """-- name: list_contracts \\:many
-SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts
+SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts
 WHERE org_id = :p1
   AND (:p2\\:\\:text IS NULL OR status = :p2\\:\\:text)
 ORDER BY
@@ -176,7 +176,7 @@ class ListContractsParams:
 SAVE_COMPLIANCE = """-- name: save_compliance \\:exec
 UPDATE contracts
 SET findings = :p2, metrics = :p3, compliance_score = :p4, executive_summary = :p5,
-    recommendation = :p6, compliance = :p7, last_updated = now()
+    recommendation = :p6, compliance = :p7, analysis_cache = :p8\\:\\:jsonb, last_updated = now()
 WHERE id = :p1
 """
 
@@ -190,6 +190,7 @@ class SaveComplianceParams:
     executive_summary: Optional[str]
     recommendation: Optional[str]
     compliance: Any
+    analysis_cache: Optional[Any]
 
 
 SAVE_EXTRACTION = """-- name: save_extraction \\:exec
@@ -235,7 +236,7 @@ SET clauses = :p1, content = :p2, content_doc = :p3\\:\\:jsonb,
     compliance = :p4,
     version = version + 1, last_updated = now()
 WHERE id = :p5 AND org_id = :p6 AND version = :p7
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
 """
 
 
@@ -261,7 +262,7 @@ SET content      = COALESCE(:p1\\:\\:text, content),
     version      = version + 1,
     last_updated = now()
 WHERE id = :p7 AND org_id = :p8 AND version = :p9
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
 """
 
 
@@ -283,7 +284,7 @@ UPDATE contracts
 SET status = :p1, signature = COALESCE(:p2\\:\\:jsonb, signature),
     version = version + 1, last_updated = now()
 WHERE id = :p3 AND org_id = :p4 AND version = :p5
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
 """
 
 
@@ -313,22 +314,23 @@ class AsyncQuerier:
             document_type=row[5],
             document_type_locked=row[6],
             profile=row[7],
-            content=row[8],
-            content_doc=row[9],
-            status=row[10],
-            version=row[11],
-            clauses=row[12],
-            findings=row[13],
-            metrics=row[14],
-            compliance_score=row[15],
-            executive_summary=row[16],
-            recommendation=row[17],
-            extraction=row[18],
-            compliance=row[19],
-            signature=row[20],
-            created_at=row[21],
-            uploaded_at=row[22],
-            last_updated=row[23],
+            analysis_cache=row[8],
+            content=row[9],
+            content_doc=row[10],
+            status=row[11],
+            version=row[12],
+            clauses=row[13],
+            findings=row[14],
+            metrics=row[15],
+            compliance_score=row[16],
+            executive_summary=row[17],
+            recommendation=row[18],
+            extraction=row[19],
+            compliance=row[20],
+            signature=row[21],
+            created_at=row[22],
+            uploaded_at=row[23],
+            last_updated=row[24],
         )
 
     async def create_contract(self, arg: CreateContractParams) -> Optional[models.Contract]:
@@ -353,22 +355,23 @@ class AsyncQuerier:
             document_type=row[5],
             document_type_locked=row[6],
             profile=row[7],
-            content=row[8],
-            content_doc=row[9],
-            status=row[10],
-            version=row[11],
-            clauses=row[12],
-            findings=row[13],
-            metrics=row[14],
-            compliance_score=row[15],
-            executive_summary=row[16],
-            recommendation=row[17],
-            extraction=row[18],
-            compliance=row[19],
-            signature=row[20],
-            created_at=row[21],
-            uploaded_at=row[22],
-            last_updated=row[23],
+            analysis_cache=row[8],
+            content=row[9],
+            content_doc=row[10],
+            status=row[11],
+            version=row[12],
+            clauses=row[13],
+            findings=row[14],
+            metrics=row[15],
+            compliance_score=row[16],
+            executive_summary=row[17],
+            recommendation=row[18],
+            extraction=row[19],
+            compliance=row[20],
+            signature=row[21],
+            created_at=row[22],
+            uploaded_at=row[23],
+            last_updated=row[24],
         )
 
     async def delete_contract(self, *, id: uuid.UUID, org_id: uuid.UUID) -> int:
@@ -388,22 +391,23 @@ class AsyncQuerier:
             document_type=row[5],
             document_type_locked=row[6],
             profile=row[7],
-            content=row[8],
-            content_doc=row[9],
-            status=row[10],
-            version=row[11],
-            clauses=row[12],
-            findings=row[13],
-            metrics=row[14],
-            compliance_score=row[15],
-            executive_summary=row[16],
-            recommendation=row[17],
-            extraction=row[18],
-            compliance=row[19],
-            signature=row[20],
-            created_at=row[21],
-            uploaded_at=row[22],
-            last_updated=row[23],
+            analysis_cache=row[8],
+            content=row[9],
+            content_doc=row[10],
+            status=row[11],
+            version=row[12],
+            clauses=row[13],
+            findings=row[14],
+            metrics=row[15],
+            compliance_score=row[16],
+            executive_summary=row[17],
+            recommendation=row[18],
+            extraction=row[19],
+            compliance=row[20],
+            signature=row[21],
+            created_at=row[22],
+            uploaded_at=row[23],
+            last_updated=row[24],
         )
 
     async def get_contract_file(self, *, contract_id: uuid.UUID) -> Optional[models.ContractFile]:
@@ -514,22 +518,23 @@ class AsyncQuerier:
                 document_type=row[5],
                 document_type_locked=row[6],
                 profile=row[7],
-                content=row[8],
-                content_doc=row[9],
-                status=row[10],
-                version=row[11],
-                clauses=row[12],
-                findings=row[13],
-                metrics=row[14],
-                compliance_score=row[15],
-                executive_summary=row[16],
-                recommendation=row[17],
-                extraction=row[18],
-                compliance=row[19],
-                signature=row[20],
-                created_at=row[21],
-                uploaded_at=row[22],
-                last_updated=row[23],
+                analysis_cache=row[8],
+                content=row[9],
+                content_doc=row[10],
+                status=row[11],
+                version=row[12],
+                clauses=row[13],
+                findings=row[14],
+                metrics=row[15],
+                compliance_score=row[16],
+                executive_summary=row[17],
+                recommendation=row[18],
+                extraction=row[19],
+                compliance=row[20],
+                signature=row[21],
+                created_at=row[22],
+                uploaded_at=row[23],
+                last_updated=row[24],
             )
 
     async def save_compliance(self, arg: SaveComplianceParams) -> None:
@@ -541,6 +546,7 @@ class AsyncQuerier:
             "p5": arg.executive_summary,
             "p6": arg.recommendation,
             "p7": arg.compliance,
+            "p8": arg.analysis_cache,
         })
 
     async def save_extraction(self, arg: SaveExtractionParams) -> None:
@@ -589,22 +595,23 @@ class AsyncQuerier:
             document_type=row[5],
             document_type_locked=row[6],
             profile=row[7],
-            content=row[8],
-            content_doc=row[9],
-            status=row[10],
-            version=row[11],
-            clauses=row[12],
-            findings=row[13],
-            metrics=row[14],
-            compliance_score=row[15],
-            executive_summary=row[16],
-            recommendation=row[17],
-            extraction=row[18],
-            compliance=row[19],
-            signature=row[20],
-            created_at=row[21],
-            uploaded_at=row[22],
-            last_updated=row[23],
+            analysis_cache=row[8],
+            content=row[9],
+            content_doc=row[10],
+            status=row[11],
+            version=row[12],
+            clauses=row[13],
+            findings=row[14],
+            metrics=row[15],
+            compliance_score=row[16],
+            executive_summary=row[17],
+            recommendation=row[18],
+            extraction=row[19],
+            compliance=row[20],
+            signature=row[21],
+            created_at=row[22],
+            uploaded_at=row[23],
+            last_updated=row[24],
         )
 
     async def update_contract_fields(self, arg: UpdateContractFieldsParams) -> Optional[models.Contract]:
@@ -630,22 +637,23 @@ class AsyncQuerier:
             document_type=row[5],
             document_type_locked=row[6],
             profile=row[7],
-            content=row[8],
-            content_doc=row[9],
-            status=row[10],
-            version=row[11],
-            clauses=row[12],
-            findings=row[13],
-            metrics=row[14],
-            compliance_score=row[15],
-            executive_summary=row[16],
-            recommendation=row[17],
-            extraction=row[18],
-            compliance=row[19],
-            signature=row[20],
-            created_at=row[21],
-            uploaded_at=row[22],
-            last_updated=row[23],
+            analysis_cache=row[8],
+            content=row[9],
+            content_doc=row[10],
+            status=row[11],
+            version=row[12],
+            clauses=row[13],
+            findings=row[14],
+            metrics=row[15],
+            compliance_score=row[16],
+            executive_summary=row[17],
+            recommendation=row[18],
+            extraction=row[19],
+            compliance=row[20],
+            signature=row[21],
+            created_at=row[22],
+            uploaded_at=row[23],
+            last_updated=row[24],
         )
 
     async def update_contract_status(self, arg: UpdateContractStatusParams) -> Optional[models.Contract]:
@@ -667,20 +675,21 @@ class AsyncQuerier:
             document_type=row[5],
             document_type_locked=row[6],
             profile=row[7],
-            content=row[8],
-            content_doc=row[9],
-            status=row[10],
-            version=row[11],
-            clauses=row[12],
-            findings=row[13],
-            metrics=row[14],
-            compliance_score=row[15],
-            executive_summary=row[16],
-            recommendation=row[17],
-            extraction=row[18],
-            compliance=row[19],
-            signature=row[20],
-            created_at=row[21],
-            uploaded_at=row[22],
-            last_updated=row[23],
+            analysis_cache=row[8],
+            content=row[9],
+            content_doc=row[10],
+            status=row[11],
+            version=row[12],
+            clauses=row[13],
+            findings=row[14],
+            metrics=row[15],
+            compliance_score=row[16],
+            executive_summary=row[17],
+            recommendation=row[18],
+            extraction=row[19],
+            compliance=row[20],
+            signature=row[21],
+            created_at=row[22],
+            uploaded_at=row[23],
+            last_updated=row[24],
         )

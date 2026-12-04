@@ -53,6 +53,7 @@ class Contract:
     document_type: Optional[str]
     document_type_locked: bool
     profile: Optional[Any]
+    analysis_cache: Optional[Any]
     content: str
     content_doc: Optional[Any]
     status: str

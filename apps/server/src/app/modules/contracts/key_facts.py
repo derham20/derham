@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.llm import LLMError, chat_json
 from app.generated.db import key_fields as q
-from app.modules.contracts.compliance import KeyField
+from app.modules.contracts.compliance import KeyField, clause_hash
 from app.modules.contracts.doctypes import KEY_FIELDS, LABELS
 
 log = logging.getLogger(__name__)
@@ -127,9 +127,42 @@ def locate(content: str, excerpt: str, line: int) -> tuple[int, int] | None:
     return (match.start(), match.end()) if match else None
 
 
-async def read(content: str, numbered: str, document_type: str, clauses: list[dict[str, Any]]) -> list[KeyField]:
-    """The document's key facts, each with where it is. New kinds of fact go into the knowledge base."""
+def _clause_of(text: str, clauses: list[dict[str, Any]]) -> str:
+    return next((c["clause_id"] for c in clauses if text and text[:60] in c.get("text", "")), "")
+
+
+def carried_over(content: str, previous: list[KeyField], clauses: list[dict[str, Any]],
+                 edited: set[str]) -> list[KeyField]:
+    """The facts of the last reading still in the text, outside the edited clauses: kept as they were (only their
+    place is updated), so an edit elsewhere never changes them."""
+    kept = []
+    for fact in previous:
+        where = locate(content, fact.excerpt, 0)
+        if not where:
+            continue
+        clause_id = _clause_of(content[where[0]:where[1]], clauses)
+        if clause_id in edited:
+            continue  # its clause was edited: read it again
+        kept.append(fact.model_copy(update={"start": where[0], "end": where[1], "clause_id": clause_id}))
+    return kept
+
+
+async def read(content: str, numbered: str, document_type: str, clauses: list[dict[str, Any]],
+               previous: list[KeyField] | None = None, known_clauses: set[str] | None = None) -> list[KeyField]:
+    """The document's key facts, each with where it is. New kinds of fact go into the knowledge base.
+
+    After an edit (`previous`: the last reading's facts; `known_clauses`: the fingerprints of the clauses as last
+    checked), facts outside the edited clauses are kept as they were, and only the edited clauses are read again."""
     fields = await fields_for(document_type)
+    kept: list[KeyField] = []
+    scope = "Document:\n" + numbered
+    if previous is not None and known_clauses:
+        edited = {c["clause_id"] for c in clauses if clause_hash(c) not in known_clauses}
+        kept = carried_over(content, previous, clauses, edited)
+        if not edited:
+            return kept
+        scope = "Only these parts of the document changed: find the facts in them.\n\n" + "\n\n".join(
+            f"[{c.get('heading') or c['clause_id']}]\n{c.get('text', '')}" for c in clauses if c["clause_id"] in edited)
     try:
         result = await chat_json(
             [{"role": "system", "content": FACTS_PROMPT},
@@ -137,17 +170,17 @@ async def read(content: str, numbered: str, document_type: str, clauses: list[di
                                          + "\nFields to look for:\n"
                                          + "\n".join(f"- {f.key}: {f.label}" + (f" ({f.description})" if f.description else "")
                                                      for f in fields)
-                                         + "\n\nDocument:\n" + numbered}],
+                                         + "\n\n" + scope}],
             Facts,
             **({"model": settings.llm_fast_model} if settings.llm_fast_model else {}),
         )
     except LLMError as exc:
         log.warning("key facts: reading failed: %s", exc)
-        return []
+        return kept
 
     by_key = {f.key: f for f in fields}
     order = {f.key: i for i, f in enumerate(fields)}
-    facts: list[KeyField] = []
+    facts: list[KeyField] = list(kept)
     new: list[Fact] = []
     for fact in result.facts:
         key = fact.key.strip().lower()
@@ -162,7 +195,7 @@ async def read(content: str, numbered: str, document_type: str, clauses: list[di
                 continue
             new.append(fact)
         found_text = content[where[0]:where[1]] if where else ""  # the document's own words, as spaced in it
-        clause_id = next((c["clause_id"] for c in clauses if found_text and found_text[:60] in c.get("text", "")), "")
+        clause_id = _clause_of(found_text, clauses)
         facts.append(KeyField(
             key=key, label=by_key[key].label if key in by_key else fact.label.strip()[:60], value=fact.value.strip(),
             excerpt=found_text or fact.excerpt.strip(), clause_id=clause_id,
