@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { CircleNotchIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
 import { ContractStatus } from "@/actions/contracts";
 import { getStatusLabel, isTreated, STATUS_CHIP } from "@/lib/contract-status";
@@ -20,6 +19,7 @@ import {
   TableCell,
 } from "@/components/base/table/table";
 import { Button } from "@/components/ui/button";
+import { TableSkeleton } from "@/components/base/skeleton/presets";
 
 export const Route = createFileRoute("/(app)/contracts/" as any)({
   component: RouteComponent,
@@ -140,9 +140,7 @@ function RouteComponent() {
       {/* Table */}
       <div className="border rounded-xl shadow-island bg-card overflow-hidden">
         {isLoading && (
-          <div className="flex items-center justify-center py-12">
-            <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
-          </div>
+          <TableSkeleton label="Loading contracts" rows={8} columns={7} />
         )}
 
         {error && (

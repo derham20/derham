@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   ArrowCounterClockwiseIcon,
-  CircleNotchIcon,
   LinkSimpleIcon,
   PlugsConnectedIcon,
   WebhooksLogoIcon,
@@ -32,6 +31,8 @@ import {
   useIntegrationLogs,
   useIntegrations,
 } from "@/actions/hooks/use-integrations";
+import { TableSkeleton } from "@/components/base/skeleton/presets";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 const EVENT_LABELS: Record<string, string> = {
   "contract.approved": "Contract approved",
@@ -210,11 +211,7 @@ function SyncLogTable() {
 
   if (isLoading) {
     return (
-      <div className="space-y-2">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-10 bg-muted rounded-lg animate-pulse" />
-        ))}
-      </div>
+      <TableSkeleton label="Loading delivery log" rows={3} columns={5} />
     );
   }
 
@@ -290,8 +287,9 @@ export function IntegrationsTab() {
   return (
     <div className="space-y-6">
       {isLoading && (
-        <div className="flex items-center justify-center py-8">
-          <CircleNotchIcon className="size-6 animate-spin text-muted-foreground" />
+        <div role="status" aria-busy="true" aria-label="Loading integrations" className="space-y-6">
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
         </div>
       )}
 

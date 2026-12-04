@@ -4,6 +4,7 @@ import { CircleNotchIcon, ClockCounterClockwiseIcon, CloudArrowUpIcon, PulseIcon
 import { activityActions, type ActivityEntry } from "@/actions/activity";
 import { Button } from "@/components/ui/button";
 import { useSyncContract } from "@/actions/hooks/use-integrations";
+import { ListSkeleton } from "@/components/base/skeleton/presets";
 
 const ACTION_LABELS: Record<string, string> = {
   "contract.created": "created this contract",
@@ -65,7 +66,7 @@ export function ContractActivity({ contractId, onViewVersion }: ContractActivity
         </Button>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading activity...</p>}
+      {isLoading && <ListSkeleton label="Loading activity" rows={4} />}
 
       {!isLoading && entries?.length === 0 && (
         <p className="text-sm text-muted-foreground">No activity yet on this contract.</p>
