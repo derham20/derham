@@ -7,8 +7,14 @@ import { AuthLayout, AuthField } from "@/components/auth/auth-layout";
 import { register } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { toast } from "sonner";
 
+// The invite email links here with ?email=…&invite=1: the account must use the invited address to join.
 export const Route = createFileRoute("/register")({
+  validateSearch: (search: Record<string, unknown>): { email?: string; invite?: boolean } => ({
+    email: typeof search.email === "string" ? search.email : undefined,
+    invite: search.invite === 1 || search.invite === "1" || search.invite === true ? true : undefined,
+  }),
   component: RegisterPage,
 });
 
@@ -16,7 +22,8 @@ function RegisterPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const { email: invitedEmail, invite } = Route.useSearch();
+  const [email, setEmail] = useState(invitedEmail ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +36,8 @@ function RegisterPage() {
       queryClient.removeQueries({ queryKey: currentUserQueryOptions.queryKey });
       // Invited teammates auto-join an existing org on registration — skip
       // straight to the dashboard instead of asking them to create one.
+      if (user.joined_org) toast.success("You've joined your team");
+      else if (invite) toast.info("That invite is no longer active. Create an organisation or ask for a new invite.");
       navigate({ to: user.joined_org ? "/dashboard" : "/onboarding" });
     },
     onError: (err) => setError(extractErrorMessage(err)),
@@ -36,12 +45,16 @@ function RegisterPage() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Start managing contracts with AI"
+      title={invite ? "Join your team on Derham" : "Create your account"}
+      subtitle={
+        invite
+          ? "Create your account with the email you were invited at to join your team"
+          : "Start managing contracts with AI"
+      }
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-orange-700 hover:underline">
+          <Link to="/login" search={{ email: email || undefined }} className="font-semibold text-orange-700 hover:underline">
             Sign in
           </Link>
         </>

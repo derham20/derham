@@ -4,6 +4,7 @@ fails the invite; it is logged)."""
 import logging
 from html import escape
 from pathlib import Path
+from urllib.parse import urlencode
 
 from app.api.dependencies import OrgUser
 from app.core.config import settings
@@ -21,7 +22,8 @@ LOGO = (Path(__file__).parents[2] / "assets" / "logo.png").read_bytes()
 
 # The web app's theme (apps/client/src/styles.css), as hex: mail clients don't know oklch().
 BG, CARD, TEXT, MUTED, BORDER = "#eff2f9", "#ffffff", "#09090b", "#827a68", "#eeeef1"
-PRIMARY, ON_PRIMARY = "#ff9500", "#fafafa"
+# Dark ink on the orange: white on it is 2.11:1 (apps/client/DESIGN.md, the orange rule).
+PRIMARY, ON_PRIMARY = "#ff9500", TEXT
 # Its fonts: Apple Mail and iOS load them; Gmail and Outlook fall back to the system font.
 SANS = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
 TITLE = "'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
@@ -39,13 +41,13 @@ def invite_email(result: InviteResult, inviter: OrgUser, role: str) -> tuple[str
         title = f"Join {org} on Derham"
         lead = f"{who} ({inviter.email}), owner of {org}, invited you to join {org} on Derham as {as_role}."
         action = f"Create your account with this email address ({result.email}) to join."
-        link, button = f"{app}/register", "Create your account"
+        link, button = f"{app}/register?{urlencode({'email': result.email, 'invite': 1})}", "Create your account"
     else:
         subject = f"{who} added you to {org} on Derham"
         title = f"You're now in {org}"
         lead = f"{who} ({inviter.email}), owner of {org}, added you to {org} on Derham as {as_role}."
         action = "Sign in to see the organisation's contracts."
-        link, button = f"{app}/login", "Sign in"
+        link, button = f"{app}/login?{urlencode({'email': result.email})}", "Sign in"
     footer = "If you weren't expecting this, you can ignore this email."
     text = f"Hello,\n\n{lead}\n\n{ABOUT}\n\n{action}\n{link}\n\n{footer}\n"
     initial = escape((who.strip()[:1] or "?").upper())

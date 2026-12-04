@@ -98,11 +98,11 @@ def test_invites_email_the_people_invited_or_added(client, outbox, monkeypatch):
     invited, added = outbox
     assert invited["subject"] == "Amina Bensalem invited you to Acme <SARL> on Derham"
     assert "join Acme <SARL> on Derham as a member" in invited["text"]
-    assert "Amina Bensalem (admin@acme.dz)" in invited["text"] and "(new@acme.dz)" in invited["text"] and "https://app.derham.dz/register" in invited["text"]
+    assert "Amina Bensalem (admin@acme.dz)" in invited["text"] and "(new@acme.dz)" in invited["text"] and "https://app.derham.dz/register?email=new%40acme.dz&invite=1" in invited["text"]
     assert "Acme &lt;SARL&gt;" in invited["html"] and "Acme <SARL>" not in invited["html"]
     assert 'src="cid:logo"' in invited["html"] and invited["images"]["logo"].startswith(b"\x89PNG")
     assert added["subject"] == "Amina Bensalem added you to Acme <SARL> on Derham"
-    assert "https://app.derham.dz/login" in added["text"]
+    assert "https://app.derham.dz/login?email=solo%40acme.dz" in added["text"]
 
 
 def test_a_mail_failure_never_fails_the_invite(client, monkeypatch):
@@ -205,3 +205,4 @@ def test_another_orgs_members_and_invites_are_out_of_reach(client):
     assert client.patch(f"/organizations/members/{member_id}", json={"role": "owner"}).status_code == 404
     assert client.delete(f"/organizations/members/{member_id}").status_code == 404
     assert client.delete(f"/organizations/invites/{invite_id}").status_code == 404
+

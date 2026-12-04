@@ -9,8 +9,10 @@ import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
+  // ?email=… comes from the "added to your team" email (and the register page's sign-in link).
+  validateSearch: (search: Record<string, unknown>): { redirect?: string; email?: string } => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+    email: typeof search.email === "string" ? search.email : undefined,
   }),
   component: LoginPage,
 });
@@ -18,9 +20,9 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { redirect } = Route.useSearch();
+  const { redirect, email: linkedEmail } = Route.useSearch();
   const redirectTo = redirect || "/dashboard";
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(linkedEmail ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -67,7 +69,7 @@ function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
-          autoFocus
+          autoFocus={!linkedEmail}
         />
 
         <AuthField
@@ -80,6 +82,7 @@ function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
+          autoFocus={!!linkedEmail}
         />
 
         {error && (
