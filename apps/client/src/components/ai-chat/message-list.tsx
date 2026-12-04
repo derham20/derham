@@ -1,8 +1,17 @@
+import type { EditProposal } from "@/actions/copilot";
 import { useEffect, useRef } from "react";
 import { ChatMessage } from "./message";
 import type { Message } from "./types";
 
-export function MessageList({ messages, onRetry }: { messages: Message[]; onRetry: () => void }) {
+export function MessageList({
+  messages,
+  onRetry,
+  onProposalChange,
+}: {
+  messages: Message[];
+  onRetry: () => void;
+  onProposalChange?: (proposal: EditProposal) => void;
+}) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,6 +28,7 @@ export function MessageList({ messages, onRetry }: { messages: Message[]; onRetr
             key={message.id}
             message={message}
             onRetry={message === last && message.error ? onRetry : undefined}
+            onProposalChange={onProposalChange}
           />
         ))}
         <div ref={endRef} />

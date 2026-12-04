@@ -13,13 +13,13 @@ export interface Highlight {
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The words as a pattern that tolerates different spacing and line breaks (the text and the document may differ). */
-function pattern(text: string): RegExp | null {
+export function pattern(text: string): RegExp | null {
   const words = text.trim().split(/\s+/).filter(Boolean);
   return words.length ? new RegExp(words.map(escape).join("\\s+")) : null;
 }
 
 /** Each text block's text, with the document position of every character (a line break counts as a space). */
-function blocks(doc: PMNode): { text: string; at: number[] }[] {
+export function blocks(doc: PMNode): { text: string; at: number[] }[] {
   const out: { text: string; at: number[] }[] = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;

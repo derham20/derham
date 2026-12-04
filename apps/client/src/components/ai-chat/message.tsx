@@ -1,3 +1,5 @@
+import type { EditProposal } from "@/actions/copilot";
+import { EditProposalCard } from "./edit-proposal-card";
 import { ArrowsClockwiseIcon, WarningCircleIcon, WrenchIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,7 @@ export function toolCallLabel(name: string): string {
     search_policies: "Searching your policies",
     search_algerian_law: "Searching Algerian law",
     get_article: "Reading the law article",
+    propose_edit: "Drafting an edit",
   };
   return labels[name] || `Calling ${name}`;
 }
@@ -21,7 +24,15 @@ function formatTime(at: number) {
   return new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-export function ChatMessage({ message, onRetry }: { message: Message; onRetry?: () => void }) {
+export function ChatMessage({
+  message,
+  onRetry,
+  onProposalChange,
+}: {
+  message: Message;
+  onRetry?: () => void;
+  onProposalChange?: (proposal: EditProposal) => void;
+}) {
   if (message.role === "user") {
     return (
       <motion.div
@@ -73,6 +84,14 @@ export function ChatMessage({ message, onRetry }: { message: Message; onRetry?: 
               )}
             </div>
           )
+        )}
+
+        {!!message.proposals?.length && (
+          <div className="flex max-w-prose flex-col gap-2">
+            {message.proposals.map((p) => (
+              <EditProposalCard key={p.id} proposal={p} onChange={(next) => onProposalChange?.(next)} />
+            ))}
+          </div>
         )}
 
         {message.richBlock && <RichBlockView block={message.richBlock} />}
