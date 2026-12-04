@@ -1,9 +1,8 @@
-.PHONY: up down reset logs test check-frontend seed-law data-export data-import mail-test
+.PHONY: up down reset logs test check-frontend seed-law data-fetch data-export data-import mail-test
 
 FILE ?= derham-data.tar
 
-up: ## Build and start everything (client, server, postgres, redis)
-	@test -f .env || cp .env.example .env
+up: data-fetch ## Build and start everything (client, server, postgres, redis)
 	docker compose up --build -d
 	@echo ""
 	@echo "  App:  http://localhost:3001"
@@ -23,6 +22,10 @@ logs: ## Follow the server logs
 seed-law: ## Load the Algerian law corpus + seed policies, embed new articles (cached: never paid twice)
 	docker compose up -d postgres
 	cd apps/server && PYTHONPATH=src uv run python -m app.modules.legal.seed
+
+data-fetch: ## First run: clone the law repo, download the data export from Drive, import it into an empty database
+	@test -f .env || cp .env.example .env
+	bash scripts/fetch-data.sh
 
 data-export: ## Save the database (law corpus + embeddings, policies, accounts, contracts, chats) and uploaded files to derham-data.tar
 	bash scripts/data.sh export $(FILE)

@@ -3,7 +3,8 @@ FROM node:22-alpine AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+# Slow or flaky networks: wait longer and retry more before failing the build.
+RUN pnpm install --frozen-lockfile --fetch-timeout 300000 --fetch-retries 5 --network-concurrency 8
 COPY . .
 # Vite inlines VITE_* at build time.
 ARG VITE_API_BASE_URL=http://localhost:8000

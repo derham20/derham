@@ -18,3 +18,6 @@ apps/server/seed/legal/cache/
 # git clone --depth 1 --filter=blob:none --sparse https://github.com/rob1-alt/ui-taste /tmp/ui-taste && git -C /tmp/ui-taste sparse-checkout set skills/ui-taste/library/screens && cp -R /tmp/ui-taste/skills/ui-taste/library/screens .claude/skills/ui-taste/library/
 .claude/skills/ui-taste/library/screens/
 .claude/skills/ui-taste/*.png
+
+# make data-fetch: the law corpus repo clone and the Drive data export (derham-data.tar)
+/data/
