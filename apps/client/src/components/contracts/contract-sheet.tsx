@@ -1,7 +1,8 @@
 import { extractErrorMessage } from "@/actions/api";
 import { ClauseChecks } from "@/components/contracts/clause-checks";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useKeyFactReveal } from "@/hooks/use-key-fact-reveal";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -88,6 +89,9 @@ export function ContractSheet({
   // "formatted": the document as it looks (fonts, colours, layout); "document": clause by clause, with the
   // analysis markers; "original": the uploaded file.
   const [view, setView] = useState<"formatted" | "document" | "original">("formatted");
+  // Once the document is on screen, its key facts light up one after the other (again after a new analysis).
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useKeyFactReveal(sheetRef, `${view}|${viewedVersion}|${contract.version}|${highlights.map((h) => h.text).join("|")}`);
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const { data: org } = useQuery({ queryKey: ["org", "me"], queryFn: organizationsActions.getMyOrg });
@@ -176,7 +180,7 @@ export function ContractSheet({
         </div>
       </div>
 
-      <div className="max-h-[80dvh] overflow-y-auto p-3 sm:p-6 lg:max-h-[calc(100dvh-9rem)]">
+      <div ref={sheetRef} className="max-h-[80dvh] overflow-y-auto p-3 sm:p-6 lg:max-h-[calc(100dvh-9rem)]">
         {view === "original" ? (
           <OriginalFilePages contractId={contract._id} contract={contract} />
         ) : (
@@ -325,7 +329,7 @@ function markFacts(text: string, facts: KeyField[]): ReactNode {
     out.push(text.slice(at, h.start));
     out.push(
       <mark key={h.field.key} className="key-fact text-inherit" data-key-fact={h.field.key} title={h.field.label}
-        style={{ animationDelay: `${h.i * 140}ms` }}>
+        data-key-fact-index={h.i}>
         {text.slice(h.start, h.end)}
       </mark>,
     )
