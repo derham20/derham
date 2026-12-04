@@ -71,8 +71,8 @@ def outbox(monkeypatch):
 
     sent: list[dict] = []
 
-    async def fake_send(to, subject, text, html=None):
-        sent.append({"to": to, "subject": subject, "text": text, "html": html})
+    async def fake_send(to, subject, text, html=None, images=None):
+        sent.append({"to": to, "subject": subject, "text": text, "html": html, "images": images})
         return True
 
     monkeypatch.setattr(emails, "send_mail", fake_send)
@@ -100,6 +100,7 @@ def test_invites_email_the_people_invited_or_added(client, outbox, monkeypatch):
     assert "join Acme <SARL> on Derham as a member" in invited["text"]
     assert "Amina Bensalem (admin@acme.dz)" in invited["text"] and "(new@acme.dz)" in invited["text"] and "https://app.derham.dz/register" in invited["text"]
     assert "Acme &lt;SARL&gt;" in invited["html"] and "Acme <SARL>" not in invited["html"]
+    assert 'src="cid:logo"' in invited["html"] and invited["images"]["logo"].startswith(b"\x89PNG")
     assert added["subject"] == "Amina Bensalem added you to Acme <SARL> on Derham"
     assert "https://app.derham.dz/login" in added["text"]
 

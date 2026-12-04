@@ -28,8 +28,11 @@ def mail_enabled() -> bool:
     return bool(settings.smtp_host and settings.smtp_sender and (settings.smtp_password or not settings.smtp_username))
 
 
-def build_message(to: str, subject: str, text: str, html: str | None = None) -> EmailMessage:
-    """Plain text, with an HTML alternative when given: mail clients that can't show HTML show the text."""
+def build_message(to: str, subject: str, text: str, html: str | None = None,
+                  images: dict[str, bytes] | None = None) -> EmailMessage:
+    """Plain text, with an HTML alternative when given: mail clients that can't show HTML show the text.
+    images are PNGs carried inside the email (so they show without hosting), each shown by the HTML as
+    <img src="cid:NAME">."""
     sender = settings.smtp_sender
     msg = EmailMessage()
     msg["From"] = formataddr((settings.smtp_from_name, sender))
@@ -39,6 +42,10 @@ def build_message(to: str, subject: str, text: str, html: str | None = None) -> 
     msg.set_content(text)
     if html:
         msg.add_alternative(html, subtype="html")
+        html_part = msg.get_payload()[1]
+        for name, data in (images or {}).items():
+            html_part.add_related(data, "image", "png", cid=f"<{name}>", filename=f"{name}.png",
+                                  disposition="inline")
     return msg
 
 
@@ -60,12 +67,13 @@ def _deliver(msg: EmailMessage) -> None:
         raise MailError(f"Couldn't send the email ({type(exc).__name__}: {exc})") from exc
 
 
-async def send_mail(to: str, subject: str, text: str, html: str | None = None) -> bool:
+async def send_mail(to: str, subject: str, text: str, html: str | None = None,
+                    images: dict[str, bytes] | None = None) -> bool:
     """Sends one email. Returns False when mail is off (nothing sent); raises MailError when sending fails."""
     if not mail_enabled():
         log.info("Mail is off (SMTP settings incomplete): not sending %r", subject)
         return False
-    await asyncio.to_thread(_deliver, build_message(to, subject, text, html))
+    await asyncio.to_thread(_deliver, build_message(to, subject, text, html, images))
     log.info("Sent %r", subject)
     return True
 
