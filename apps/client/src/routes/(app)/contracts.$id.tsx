@@ -2,7 +2,7 @@ import { useHeader } from "@/stores/header";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { contractActions, ContractStatus, findingsForClause } from "@/actions/contracts";
-import { getVersionConflict, type VersionConflict } from "@/actions/api";
+import { extractErrorMessage, getVersionConflict, type VersionConflict } from "@/actions/api";
 import { ConflictResolutionPanel } from "@/components/editor/conflict-resolution-panel";
 import { useUpdateContract, contractKeys } from "@/actions/hooks/use-contracts";
 import { jobsActions } from "@/actions/jobs";
@@ -18,6 +18,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { useTabs } from "@/components/ui/tabs";
 import { Tabs as BuiTabs, TabList, Tab, TabPanel } from "@/components/base/tabs/tabs";
 import { CollabTextEditor, type CollabEditorHandle } from "@/components/editor/collab-text-editor";
+import type { CollabStatus } from "@/lib/collab-ws";
 import { MetadataForm } from "@/components/editor/metadata-form";
 import { ClauseSuggestions } from "@/components/editor/clause-suggestions";
 import { TemplateDialog } from "@/components/editor/template-dialog";
@@ -160,6 +161,8 @@ function RouteComponent() {
   // Edit mode's side panel: the original file (default) or AI suggestions.
   const [showSuggestions, setShowSuggestions] = useState(false);
   const editorRef = useRef<CollabEditorHandle | null>(null);
+  // While live, the shared room saves the text itself (in batches, FR-COL-02); Save then only sends the details.
+  const [collabStatus, setCollabStatus] = useState<CollabStatus>("connecting");
 
   // Copilot Assistant State
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
@@ -374,9 +377,33 @@ function RouteComponent() {
     }
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     if (!content.trim()) return;
-    return saveContent(contract?.version);
+    if (collabStatus !== "live") return saveContent(contract?.version);
+    // Sending the text too would credit everyone's unsaved live edits to whoever pressed Save.
+    const name = metadata.title !== (contract?.file_name || "") ? metadata.title : undefined;
+    const category = metadata.category !== (contract?.category || "") ? metadata.category : undefined;
+    if (name !== undefined || category !== undefined) {
+      // The room raises the version with each saved change, so ours may be behind. Only the details are sent,
+      // so saving them on top of the latest version loses nothing: retry once with the version the 409 gives.
+      const save = (expected_version: number) =>
+        contractActions.updateContract(id, { name, category, expected_version });
+      try {
+        try {
+          await save(contract?.version ?? 1);
+        } catch (error) {
+          const conflict = getVersionConflict(error);
+          if (!conflict) throw error;
+          await save(conflict.currentVersion);
+        }
+        queryClient.invalidateQueries({ queryKey: contractKeys.detail(id) });
+      } catch (error) {
+        toast.error(extractErrorMessage(error));
+        return;
+      }
+    }
+    toast.success("Saved. Edits are saved automatically while you're live");
+    setMode("view");
   };
 
   // #81: overwrite the other person's save with this tab's draft, now that
@@ -532,6 +559,7 @@ function RouteComponent() {
               initialContent={contract.content || ""}
               collaborator={collaborator}
               onContentChange={setContent}
+              onStatusChange={setCollabStatus}
             />
           </div>
 

@@ -13,6 +13,7 @@ import { KpiRow, type AttentionTab } from "@/components/dashboard/kpi-row";
 import { LastContracts } from "@/components/dashboard/last-contracts";
 import { TreatedChart } from "@/components/dashboard/treated-chart";
 import { ContributionsGrid } from "@/components/dashboard/contributions-grid";
+import { RecentChanges } from "@/components/dashboard/recent-changes";
 
 export const Route = createFileRoute("/(app)/dashboard")({
   component: RouteComponent,
@@ -69,6 +70,9 @@ function RouteComponent() {
           <LastContracts insights={insights} tab={tab} onTabChange={setTab} />
         </>
       )}
+
+      {/* Its own query: shown even when the overview fails to load. */}
+      <RecentChanges />
     </div>
   );
 }

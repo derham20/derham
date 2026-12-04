@@ -1,3 +1,4 @@
+import { api, query } from "./api";
 import { mock, mockActivity, now } from "./mock-data";
 
 export interface ActivityEntry {
@@ -13,6 +14,36 @@ export interface ActivityEntry {
 export interface ActivityFeedPage {
   items: ActivityEntry[];
   total: number;
+}
+
+export interface ChangePerson {
+  id: string;
+  full_name: string;
+  email: string;
+}
+
+/** One saved change to a contract's text, like a commit: the home feed (FR-COL-02). */
+export interface ContractChange {
+  id: number;
+  /** Edited live in the shared editor, or saved from the form. */
+  kind: "edited" | "saved";
+  contract_id: string;
+  contract_name: string;
+  version: number;
+  lines_added: number;
+  lines_removed: number;
+  /** The sections it touched (live edits only). */
+  sections: string[];
+  /** null once the account is deleted. */
+  author: ChangePerson | null;
+  co_authors: ChangePerson[];
+  created_at: string;
+}
+
+export interface ContractChangesPage {
+  items: ContractChange[];
+  /** Pass back as `before` for the next, older page; null at the end. */
+  next_before: number | null;
 }
 
 export interface VerifyResult {
@@ -44,6 +75,10 @@ function matches(entry: ActivityEntry, filters?: ActivityFilters): boolean {
 }
 
 export const activityActions = {
+  getContractChanges(before?: number, limit = 15): Promise<ContractChangesPage> {
+    return api.get<ContractChangesPage>(`/activity/changes${query({ before, limit })}`);
+  },
+
   getFeed(
     skip = 0,
     limit = 50,

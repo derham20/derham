@@ -86,8 +86,8 @@ class InsertContractFileParams:
 
 
 INSERT_CONTRACT_VERSION = """-- name: insert_contract_version \\:exec
-INSERT INTO contract_versions (contract_id, version, content_hash, author_id, lines_added, lines_removed, changed_fields)
-VALUES (:p1, :p2, :p3, :p4, :p5, :p6, :p7)
+INSERT INTO contract_versions (contract_id, version, content_hash, author_id, co_author_ids, lines_added, lines_removed, changed_fields)
+VALUES (:p1, :p2, :p3, :p4, :p8\\:\\:uuid[], :p5, :p6, :p7)
 """
 
 
@@ -100,10 +100,11 @@ class InsertContractVersionParams:
     lines_added: int
     lines_removed: int
     changed_fields: List[str]
+    co_author_ids: List[uuid.UUID]
 
 
 LIST_CONTRACT_VERSIONS = """-- name: list_contract_versions \\:many
-SELECT id, contract_id, version, content_hash, author_id, lines_added, lines_removed, changed_fields, created_at FROM contract_versions WHERE contract_id = :p1 ORDER BY version DESC LIMIT :p2 OFFSET :p3
+SELECT id, contract_id, version, content_hash, author_id, co_author_ids, lines_added, lines_removed, changed_fields, created_at FROM contract_versions WHERE contract_id = :p1 ORDER BY version DESC LIMIT :p2 OFFSET :p3
 """
 
 
@@ -350,6 +351,7 @@ class AsyncQuerier:
             "p5": arg.lines_added,
             "p6": arg.lines_removed,
             "p7": arg.changed_fields,
+            "p8": arg.co_author_ids,
         })
 
     async def list_contract_versions(self, *, contract_id: uuid.UUID, limit: int, offset: int) -> AsyncIterator[models.ContractVersion]:
@@ -361,10 +363,11 @@ class AsyncQuerier:
                 version=row[2],
                 content_hash=row[3],
                 author_id=row[4],
-                lines_added=row[5],
-                lines_removed=row[6],
-                changed_fields=row[7],
-                created_at=row[8],
+                co_author_ids=row[5],
+                lines_added=row[6],
+                lines_removed=row[7],
+                changed_fields=row[8],
+                created_at=row[9],
             )
 
     async def list_contracts(self, arg: ListContractsParams) -> AsyncIterator[models.Contract]:
