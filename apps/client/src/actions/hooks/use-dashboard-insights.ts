@@ -34,6 +34,8 @@ export interface DashboardInsights {
   all: ContractDocument[];
   /** When each treated contract's compliance check finished ("Contracts treated" chart). */
   treatedDates: Date[];
+  /** When each signed contract was signed ("Contracts closed" grid). */
+  closedDates: Date[];
   avgComplianceScore: number | null;
   scoreBands: { low: number; medium: number; high: number };
   criticalCount: number;
@@ -87,6 +89,9 @@ export function computeInsights(contracts: ContractDocument[]): DashboardInsight
     treatedDates: contracts
       .filter((c) => c.compliance?.status === "done" && c.compliance.updated_at)
       .map((c) => new Date(c.compliance.updated_at)),
+    closedDates: contracts
+      .filter((c) => c.status === ContractStatus.SIGNED && c.signature?.signed_at)
+      .map((c) => new Date(c.signature!.signed_at)),
     avgComplianceScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
     scoreBands: {
       low: scores.filter((s) => s < 50).length,
