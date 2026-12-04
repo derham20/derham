@@ -1,5 +1,42 @@
-// Error helpers shared by the mock actions (see mock-data.ts) — there is no
-// backend client anymore.
+// HTTP client for apps/server, plus error helpers shared with the mock
+// actions (mock-data.ts). Domains move off mocks one by one.
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+
+// Throws the same JSON shape as mockError, so extractErrorMessage and
+// getVersionConflict work for real and mocked calls alike.
+// shortcut: no refresh-on-401 yet, add it once the backend has auth.
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    credentials: "include",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    // FastAPI: {detail: "msg"} for HTTPException, {detail: [{msg}]} for 422.
+    const detail = data?.detail;
+    const message =
+      typeof detail === "string"
+        ? detail
+        : Array.isArray(detail)
+          ? detail.map((d: { msg: string }) => d.msg).join("; ")
+          : res.statusText || "Request failed";
+    throw new Error(
+      JSON.stringify({ error: { message, code: res.status, extra_details: data?.extra_details } })
+    );
+  }
+  return data as T;
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>("GET", path),
+  post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
+  patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
+  delete: <T = void>(path: string) => request<T>("DELETE", path),
+};
+
 export interface ApiError {
   error: {
     message: string;
