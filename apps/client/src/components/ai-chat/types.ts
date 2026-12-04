@@ -1,3 +1,5 @@
+import type { EditProposal } from "@/actions/copilot";
+
 // A tool call Hermes made while answering (get_contract, search_clauses,
 // ...), surfaced live so the user sees the agent working instead of a
 // blank screen until the final answer (#62 acceptance: "tool calls are
@@ -40,6 +42,8 @@ export interface Message {
   createdAt: number;
   toolCalls?: ToolCallTrace[];
   richBlock?: RichBlock;
+  /** FR-AI-13: edits the assistant proposed in this answer, each with what became of it. */
+  proposals?: EditProposal[];
   // Streaming assistant message still receiving tokens.
   isStreaming?: boolean;
   // Terminal failure for this turn (Hermes/LLM unreachable, etc).

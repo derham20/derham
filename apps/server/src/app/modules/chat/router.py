@@ -12,6 +12,7 @@ from app.core.errors import AppError
 from app.modules.chat.repository import ChatRepository
 from app.modules.chat.service import answer
 from app.modules.contracts.service import from_json
+from app.modules.copilot.service import session_proposals
 
 router = APIRouter(tags=["chat"])
 
@@ -50,6 +51,8 @@ class ChatMessageOut(BaseModel):
 
 class ChatSessionDetail(ChatSessionOut):
     messages: list[ChatMessageOut]
+    # FR-AI-13: the edits the assistant proposed in this conversation, oldest first, with what became of each.
+    proposals: list[dict[str, Any]] = []
 
 
 class ChatSessionRename(BaseModel):
@@ -84,7 +87,8 @@ async def get_chat_session(session_id: UUID, user: Member, conn: DbConn) -> Chat
     messages = [ChatMessageOut(id=m.id, role=m.role, content=m.content, error=m.error, created_at=m.created_at,
                                tool_calls=from_json(m.tool_calls) or [])
                 for m in await repo.messages(session.id, MAX_MESSAGES)]
-    return ChatSessionDetail(**vars(session), messages=messages)
+    return ChatSessionDetail(**vars(session), messages=messages,
+                             proposals=await session_proposals(conn, session.id))
 
 
 @router.patch("/chat/sessions/{session_id}")

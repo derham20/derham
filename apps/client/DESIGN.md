@@ -519,6 +519,8 @@ Use what exists (`src/components/ui/*`, restyled shadcn "new-york"). Add new pri
 | Sections | `useTabs` + `Tabs` / `TabContent` (URL `?tab=`, underline on `border-muted-foreground/40`, active `border-primary text-foreground`) | Radix Tabs for page sections |
 | Table | Inside an island: header `bg-muted/60 p-4 text-sm font-semibold` (⚠️ G-2 uses `text-primary`), cells `p-4 text-sm`, meta columns `text-muted-foreground`, whole row clickable | Bare tables on the canvas |
 | Modal | `Dialog` (title required, `outline` Cancel + primary Confirm on the right) | Custom overlays |
+| AI edit proposal | `EditProposalCard` (`components/ai-chat`): a word-level diff (removed `bg-red-500/10 text-red-700 line-through`, added `bg-green-500/15 text-green-800`), the reason, Accept (primary) / Edit / Reject, then Undo; the status as a chip | AI text pasted into the chat for the user to copy |
+| Marks in a document | `ChatMarks` (`components/editor/chat-marks.ts`): referenced (amber), proposed (struck through + green ghost of the new words), focus (orange ring), just written (green, fades out); styles in `styles/rich-document.css` | New highlight colours per feature |
 | Confirm | `const { confirm, confirmDialog } = useConfirm({ title: "Delete this policy?", description, destructive: true })` → `if (await confirm())` | `window.confirm` (⚠️ G-6) |
 | Notice | `toast.success("Policy created")`, `toast.error(extractErrorMessage(err))`; 409 → reload prompt via `getVersionConflict` | Toasts in place of inline field errors |
 | Progress | `ContractProcessingStepper` (a `from-primary to-secondary` bar, a `bg-primary/25` pulse on the current node), driven by the real `GET /jobs/{id}/stream` | Fake timers |
