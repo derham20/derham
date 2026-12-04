@@ -196,7 +196,7 @@ export const mockIntegrations: Integration[] = [
 export const mockSyncLogs: SyncLogEntry[] = [];
 
 export const mockUserSettings: UserSettings = { language: "en", timezone: "UTC" };
-export const mockOrgSettings: OrgSettings = { default_policy_id: null, approval_workflow: "single", retention_days: 365 };
+export const mockOrgSettings: OrgSettings = { default_policy_id: null, approval_workflow: "standard", retention_days: 365 };
 
 export function findContract(id: string): ContractDocument {
   const c = mockContracts.find((x) => x._id === id);
