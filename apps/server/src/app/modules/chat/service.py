@@ -271,7 +271,7 @@ async def search_clauses(user: OrgUser, query: str, contract: str | None, curren
 async def search_policies(user: OrgUser, query: str) -> str:
     """Keyword ranking over every clause the org can see: a library is a few hundred clauses at most."""
     async with engine.connect() as conn:
-        policies = await PolicyRepository(conn).list(user.org_id, country=None, policy_type=None, status=None,
+        policies = await PolicyRepository(conn).list_policies(user.org_id, country=None, policy_type=None, status=None,
                                                       created_by=None, q=None, limit=200)
     terms = {w.lower() for w in WORD.findall(query)}
     scored = []
