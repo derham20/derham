@@ -12,7 +12,9 @@ services:
       # shortcut: schema applied only on first start (empty volume); switch to a migration tool before prod.
       - ./apps/server/sql/schema:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U derham"]
+      # Over TCP: the temporary server that runs the schema on a new volume only listens on the socket, so this
+      # waits for the real one (a script that ran during that restart found no database).
+      test: ["CMD-SHELL", "pg_isready -U derham -h 127.0.0.1"]
       interval: 5s
       retries: 10
 

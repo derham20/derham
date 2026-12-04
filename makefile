@@ -1,6 +1,7 @@
-.PHONY: up down reset migrate logs test check-frontend seed-law data-export data-import mail-test share
+.PHONY: up down reset migrate logs test check-frontend seed-law data-export data-import mail-test share deploy
 
 FILE ?= derham-data.tar
+DEPLOY ?= deploy@169.58.210.89
 
 up: ## Build and start everything (client, server, postgres, redis)
 	@test -f .env || cp .env.example .env
@@ -44,6 +45,10 @@ test: ## Backend tests (needs postgres, redis and rustfs)
 
 check-frontend: ## Install, type-check and build the client
 	cd apps/client && pnpm install --frozen-lockfile && pnpm exec tsc --noEmit && pnpm exec vite build
+
+deploy: ## Ship what's pushed to the server (docs/DEPLOY.md): pull, migrate, rebuild. Lends it your GitHub CLI login for the pull, never stored there
+	@command -v gh >/dev/null || (echo "Install the GitHub CLI and run: gh auth login" && exit 1)
+	gh auth token | ssh $(DEPLOY) 'cd ~/derham && bash scripts/server-update.sh'
 
 share: ## Let someone elsewhere try the app: a public ngrok link to it (API on :8000 must be up). Ctrl+C stops it
 	@command -v ngrok >/dev/null || (echo "Install ngrok, then run once: ngrok config add-authtoken <your token>" && exit 1)

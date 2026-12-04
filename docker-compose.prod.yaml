@@ -1,0 +1,28 @@
+# Production on one server, reached only through ngrok (docs/DEPLOY.md). Layered on docker-compose.yaml through
+# COMPOSE_FILE in the server's .env, so every `docker compose` command (and scripts/*.sh) picks it up.
+#
+# Nothing is published on the host: the database, Redis, file storage and the API are reachable only inside this
+# network. The one way in is the tunnel, to the web container, which serves the app and forwards /api to the API.
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+  rustfs:
+    ports: !reset []
+    restart: unless-stopped
+  server:
+    ports: !reset []
+    restart: unless-stopped
+  client:
+    ports: !reset []
+    restart: unless-stopped
+  ngrok:
+    image: ngrok/ngrok:latest
+    command: ["http", "client:3000", "--url", "https://${NGROK_DOMAIN}", "--log", "stdout"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    depends_on: [client]
+    restart: unless-stopped

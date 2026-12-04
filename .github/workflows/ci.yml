@@ -1,13 +1,17 @@
 name: CI
 
+# CI on every pull request and on pushes to main and staging. CD: a push to staging that passes every check is
+# deployed to the server (docs/DEPLOY.md).
+#   feat/* ──▶ staging (deployed) ──▶ main (clean code)
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, staging]
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push cancels an older run, except on staging: a deploy must never be cut off halfway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/staging' }}
 
 jobs:
   server:
@@ -31,6 +35,50 @@ jobs:
       - name: Build image
         run: docker build -t derham-server .
 
+  tests:
+    name: Server tests
+    runs-on: ubuntu-latest
+    # The tests run against the real things, as on a laptop: Postgres with pgvector, Redis and S3 storage.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: derham
+          POSTGRES_PASSWORD: derham
+          POSTGRES_DB: derham
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U derham -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+      rustfs:
+        image: rustfs/rustfs:1.0.6
+        env:
+          RUSTFS_ACCESS_KEY: derham
+          RUSTFS_SECRET_KEY: derham-dev-secret
+        ports: ["9000:9000"]
+        options: >-
+          --health-cmd "curl -fsS http://localhost:9000/health/ready"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      POSTGRES_PORT: "5432"
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.9"
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen --python 3.13
+      - name: Test
+        run: uv run pytest -q
+
   client:
     name: Client (type check, build)
     runs-on: ubuntu-latest
@@ -53,3 +101,46 @@ jobs:
         run: pnpm exec tsc --noEmit
       - name: Build
         run: pnpm exec vite build
+
+  deploy:
+    name: Deploy to staging
+    # Only a push to staging, and only once every check above has passed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    needs: [server, tests, client]
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://easiness-hence-peroxide.ngrok-free.dev
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET || 'deploy@169.58.210.89' }}
+      APP_URL: https://easiness-hence-peroxide.ngrok-free.dev
+    steps:
+      - name: SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      # The server lets this key run one thing: scripts/server-update.sh (pull, migrations, rebuild). It gets this
+      # run's own short-lived token on stdin to pull the private repo.
+      - name: Pull, migrate and rebuild on the server
+        env:
+          GIT_TOKEN: ${{ github.token }}
+        run: printf '%s\n' "$GIT_TOKEN" | ssh -o BatchMode=yes "$DEPLOY_TARGET"
+      - name: Check the app answers
+        run: |
+          for attempt in $(seq 1 24); do
+            if curl -fsS -H "ngrok-skip-browser-warning: 1" "$APP_URL/api/health" > /dev/null; then
+              echo "Live at $APP_URL"; exit 0
+            fi
+            sleep 5
+          done
+          echo "The app didn't answer at $APP_URL/api/health within 2 minutes"; exit 1
