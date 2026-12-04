@@ -10,6 +10,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from redis.asyncio import Redis
 
 ADMIN_DSN = os.environ.get("TEST_ADMIN_DSN", "postgresql://derham:derham@localhost:5432/derham")
 TEST_DB = "derham_test"
@@ -43,6 +44,9 @@ async def _truncate_all() -> None:
             await conn.execute(f"TRUNCATE {names} RESTART IDENTITY CASCADE")
     finally:
         await conn.close()
+    r = Redis.from_url(os.environ["REDIS_URL"])
+    await r.flushdb()
+    await r.aclose()
 
 
 @pytest.fixture(scope="session", autouse=True)

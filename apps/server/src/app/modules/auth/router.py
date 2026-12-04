@@ -1,0 +1,70 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Cookie, Depends, Request, Response
+
+from app.api.dependencies import CurrentUser, DbConn
+from app.core.config import settings
+from app.modules.auth.repository import AuthRepository
+from app.modules.auth.schemas import ChangePasswordIn, LoginIn, RegisterIn, StatusOut, UpdateProfileIn, UserOut
+from app.modules.auth.service import AuthService, create_session, delete_session, to_user_out
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def get_auth_service(conn: DbConn) -> AuthService:
+    return AuthService(AuthRepository(conn))
+
+
+Service = Annotated[AuthService, Depends(get_auth_service)]
+
+
+async def start_session(response: Response, user_id) -> None:
+    response.set_cookie(
+        settings.session_cookie,
+        await create_session(user_id),
+        max_age=settings.session_ttl_seconds,
+        httponly=True,
+        samesite="lax",
+        secure=settings.cookie_secure,
+    )
+
+
+@router.post("/register", status_code=201)
+async def register(data: RegisterIn, response: Response, service: Service) -> UserOut:
+    user, joined_org = await service.register(data)
+    await start_session(response, user.id)
+    return to_user_out(user, joined_org)
+
+
+@router.post("/login")
+async def login(data: LoginIn, request: Request, response: Response, service: Service) -> UserOut:
+    user = await service.login(data, request.client.host if request.client else "unknown")
+    await start_session(response, user.id)
+    return to_user_out(user)
+
+
+@router.post("/logout")
+async def logout(
+    response: Response,
+    session: Annotated[str | None, Cookie(alias=settings.session_cookie)] = None,
+) -> StatusOut:
+    if session:
+        await delete_session(session)
+    response.delete_cookie(settings.session_cookie)
+    return StatusOut(status="ok")
+
+
+@router.get("/me")
+async def me(user: CurrentUser) -> UserOut:
+    return UserOut(id=str(user.id), email=user.email, full_name=user.full_name, created_at=user.created_at)
+
+
+@router.patch("/me")
+async def update_me(data: UpdateProfileIn, user: CurrentUser, service: Service) -> UserOut:
+    return to_user_out(await service.update_name(user.id, data.full_name))
+
+
+@router.post("/change-password")
+async def change_password(data: ChangePasswordIn, user: CurrentUser, service: Service) -> StatusOut:
+    await service.change_password(user.id, data)
+    return StatusOut(status="ok")
