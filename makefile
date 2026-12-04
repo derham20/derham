@@ -1,4 +1,4 @@
-.PHONY: up down reset logs test check-frontend seed-law data-export data-import mail-test
+.PHONY: up down reset migrate logs test check-frontend seed-law data-export data-import mail-test
 
 FILE ?= derham-data.tar
 
@@ -16,6 +16,13 @@ down: ## Stop everything (keeps the database)
 reset: ## Wipe the database and start fresh (needed after a schema change)
 	docker compose down -v
 	$(MAKE) up
+
+migrate: ## After a pull with a schema change: bring the database up to date and keep its data (safe to rerun)
+	docker compose up -d --wait postgres
+	@for m in apps/server/sql/migrations/*.sql; do \
+		echo "Applying $$(basename $$m)"; \
+		docker compose exec -T postgres psql -U derham -d derham -q -v ON_ERROR_STOP=1 < $$m || exit 1; \
+	done
 
 logs: ## Follow the server logs
 	docker compose logs -f server
