@@ -1,4 +1,5 @@
-import { mock, removeWhere, mockError, mockInvites, mockMembers, mockOrg, mockUser, newId } from "./mock-data";
+import { api } from "./api";
+import { mock, removeWhere, mockError, mockInvites, mockMembers } from "./mock-data";
 
 export type OrgRole = "admin" | "editor" | "viewer";
 
@@ -29,27 +30,21 @@ export interface PendingInvite {
 
 export const organizationsActions = {
   getMyOrg(): Promise<Organization> {
-    return mock(mockOrg);
+    return api.get<Organization>("/organizations/me");
   },
 
   createOrg(name: string): Promise<Organization> {
-    mockOrg.name = name;
-    return mock(mockOrg);
+    return api.post<Organization>("/organizations", { name });
   },
 
   inviteTeam(
     emails: string[],
     role: OrgRole = "editor"
   ): Promise<{ org_id: string; results: InviteResult[] }> {
-    for (const email of emails) {
-      mockInvites.push({ id: newId("inv"), email, role, invited_by: mockUser.id });
-    }
-    return mock({
-      org_id: mockOrg.id,
-      results: emails.map((email) => ({ email, status: "invited" as const })),
-    });
+    return api.post("/organizations/invites", { emails, role });
   },
 
+  // shortcut: members/invites management below is still mocked; issue #13 moves it to the api.
   getMembers(): Promise<Member[]> {
     return mock(mockMembers);
   },

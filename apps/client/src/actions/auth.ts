@@ -8,6 +8,8 @@ export interface User {
   // True when registration auto-joined an existing org via a pending
   // invite — used to skip onboarding's "create your organization" step.
   joined_org?: boolean;
+  // Only on /auth/me: null until the user creates or joins an organization.
+  org_id?: string | null;
 }
 
 export interface RegisterPayload {
