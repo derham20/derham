@@ -1,88 +1,117 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { CircleNotchIcon, LockIcon } from "@phosphor-icons/react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { LockIcon } from "@phosphor-icons/react";
 import { changePassword } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
 
-export function SecuritySettings() {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
+type Field = "current" | "next" | "confirm";
+type Errors = Partial<Record<Field, string>>;
 
-  const mismatch = confirm.length > 0 && next !== confirm;
-  const tooShort = next.length > 0 && next.length < 8;
+const MIN_LENGTH = 8;
+
+function validate(values: Record<Field, string>): Errors {
+  const errors: Errors = {};
+  if (!values.current) errors.current = "Enter your current password.";
+  if (values.next.length < MIN_LENGTH) errors.next = `Use at least ${MIN_LENGTH} characters.`;
+  if (values.confirm !== values.next) errors.confirm = "The passwords don't match.";
+  return errors;
+}
+
+export function SecuritySettings() {
+  const [values, setValues] = useState<Record<Field, string>>({ current: "", next: "", confirm: "" });
+  const [errors, setErrors] = useState<Errors>({});
+  const refs = {
+    current: useRef<HTMLInputElement>(null),
+    next: useRef<HTMLInputElement>(null),
+    confirm: useRef<HTMLInputElement>(null),
+  };
 
   const mutation = useMutation({
-    mutationFn: () => changePassword(current, next),
+    mutationFn: () => changePassword(values.current, values.next),
     onSuccess: () => {
       toast.success("Password updated");
-      setCurrent("");
-      setNext("");
-      setConfirm("");
+      setValues({ current: "", next: "", confirm: "" });
     },
-    onError: (e) => toast.error(extractErrorMessage(e)),
+    onError: (err) => {
+      const message = extractErrorMessage(err);
+      // A wrong current password belongs next to that field, not in a toast.
+      if (message.toLowerCase().includes("current password")) {
+        setErrors({ current: message });
+        refs.current.current?.focus();
+      } else {
+        toast.error(message);
+      }
+    },
   });
-
-  const canSubmit = current && next && !mismatch && !tooShort && !mutation.isPending;
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (canSubmit) mutation.mutate();
+    const found = validate(values);
+    setErrors(found);
+    const first = (["current", "next", "confirm"] as const).find((f) => found[f]);
+    if (first) {
+      refs[first].current?.focus();
+      return;
+    }
+    mutation.mutate();
+  };
+
+  const field = (name: Field, label: string, autoComplete: string, hint?: string) => {
+    const id = `password-${name}`;
+    const describedBy = errors[name] ? `${id}-error` : hint ? `${id}-hint` : undefined;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={id} className="text-foreground/80">
+          {label}
+        </Label>
+        <Input
+          ref={refs[name]}
+          id={id}
+          type="password"
+          autoComplete={autoComplete}
+          value={values[name]}
+          onChange={(e) => {
+            setValues((v) => ({ ...v, [name]: e.target.value }));
+            if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
+          }}
+          aria-invalid={!!errors[name]}
+          aria-describedby={describedBy}
+        />
+        {errors[name] ? (
+          <p id={`${id}-error`} className="text-xs text-destructive">
+            {errors[name]}
+          </p>
+        ) : (
+          hint && (
+            <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+              {hint}
+            </p>
+          )
+        )}
+      </div>
+    );
   };
 
   return (
-    <form onSubmit={onSubmit} className="p-6 border rounded-xl shadow-island bg-card">
+    <form onSubmit={onSubmit} noValidate className="p-6 border rounded-xl shadow-island bg-card">
       <div className="flex items-center gap-3 mb-6">
         <LockIcon className="size-5" />
-        <h3 className="text-lg font-semibold">Security</h3>
+        <h3 className="text-lg font-semibold">Password</h3>
       </div>
-      <div className="space-y-6">
-        <div>
-          <Label htmlFor="current-password" className="mb-2 block">Current Password</Label>
-          <Input
-            id="current-password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="Enter current password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </div>
-        <div>
-          <Label htmlFor="new-password" className="mb-2 block">New Password</Label>
-          <Input
-            id="new-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            aria-invalid={tooShort}
-          />
-          {tooShort && <p className="mt-1 text-sm text-destructive">Use at least 8 characters.</p>}
-        </div>
-        <div>
-          <Label htmlFor="confirm-password" className="mb-2 block">Confirm Password</Label>
-          <Input
-            id="confirm-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Confirm new password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            aria-invalid={mismatch}
-          />
-          {mismatch && <p className="mt-1 text-sm text-destructive">Passwords don't match.</p>}
-        </div>
-        <div className="flex justify-end pt-4">
-          <Button type="submit" disabled={!canSubmit}>
-            {mutation.isPending ? "Updating…" : "Update Password"}
-          </Button>
-        </div>
+      <div className="flex flex-col gap-6 max-w-md">
+        {field("current", "Current password", "current-password")}
+        {field("next", "New password", "new-password", `At least ${MIN_LENGTH} characters.`)}
+        {field("confirm", "Confirm new password", "new-password")}
+      </div>
+      <div className="flex justify-end mt-6">
+        <Button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending && <CircleNotchIcon className="animate-spin" />}
+          Update password
+        </Button>
       </div>
     </form>
   );
