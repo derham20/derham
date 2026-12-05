@@ -11,7 +11,7 @@ from docx import Document
 from app.core import storage
 from app.core.errors import AppError
 from app.core.llm import LLMError
-from app.modules.contracts import pipeline
+from app.modules.contracts import compliance, key_facts, pipeline
 from conftest import ADMIN_DSN, TEST_DB
 from helpers import create_contract, signup
 
@@ -19,32 +19,51 @@ CLAUSES = {"clauses": [
     {"start_line": 1, "heading": "Paiement", "level": 1, "type": "payment", "confidence": 0.9},
     {"start_line": 3, "heading": "Droit applicable", "level": 1, "type": "governing_law", "confidence": 0.95},
 ]}
-COMPLIANCE = {
-    "findings": [
-        {"finding_type": "policy_violation", "domain": "payment_terms", "severity": "high", "impact": "significant",
-         "confidence_score": 0.9, "title": "Payment term too long", "description": "120 days exceeds 60.",
-         "affected_clauses": [{"clause_id": "c1"}, {"clause_id": "c99"}],
-         "policy_violations": [{"policy_name": "Invented policy", "requirement": "x"}],
-         "remediation_actions": [{"action_type": "edit", "description": "Cap at 60 days", "priority": 1}]},
-        {"finding_type": "not_a_type", "domain": "legal", "severity": "low"},
-    ],
-    "overall_score": 72, "completeness_score": 80, "domains_analyzed": ["payment_terms", "astrology"],
-    "missing_critical_clauses": ["Confidentiality"], "executive_summary": "Mostly fine.",
-    "recommendation": "Revise payment terms.", "required_actions": ["Cap payment at 60 days"],
-    # the model's own counts are ignored
-    "total_findings": 99,
-}
+SUMMARY = {"executive_summary": "Mostly fine.", "recommendation": "Revise payment terms.",
+           "required_actions": ["Cap payment at 60 days"]}
+
+
+def fake_answer(messages, schema):
+    """The AI, as the pipeline asks it: clauses, then routing, verdicts and a summary for the compliance check. Its
+    slips (a clause or rule that doesn't exist) must not reach the results."""
+    if schema is pipeline.ExtractionResult:
+        return CLAUSES
+    if schema is key_facts.Research:
+        return {"fields": [{"key": "payment_term", "label": "Payment term", "description": "When the buyer pays."},
+                           {"key": "Not A Key!", "label": "x"}]}
+    if schema is key_facts.Facts:
+        return {"facts": [{"key": "payment_term", "value": "120 days", "excerpt": "120 jours", "line": 1}]}
+    payload = json.loads(messages[-1]["content"])
+    if schema is compliance.Routing:
+        ids = [r["rule_id"] for r in payload["rules"]]
+        return {"clauses": [{"clause_id": "c1", "rule_ids": ids}, {"clause_id": "c99", "rule_ids": ids}],
+                "document_rule_ids": ["r404"]}
+    if schema is compliance.Verdicts:
+        given = [r["rule_id"] for r in payload["rules"]]
+        return {"verdicts": [
+            {"rule_id": rid, "status": "non_compliant" if n == 0 else "compliant", "reason": "120 days exceeds 60.",
+             "excerpt": "120 jours", "fix": "Cap at 60 days", "confidence": 90} for n, rid in enumerate(given)
+        ] + [{"rule_id": "r999", "status": "non_compliant", "reason": "made up"}]}
+    if schema is compliance.Summary:
+        return SUMMARY
+    raise AssertionError(f"unexpected call for {schema.__name__}")
+
+
+def install_fake_llm(monkeypatch, calls=None):
+    async def fake_chat_json(messages, schema, **kwargs):
+        if calls is not None:
+            calls.append(schema.__name__)
+        return schema.model_validate(fake_answer(messages, schema))
+
+    monkeypatch.setattr(pipeline, "chat_json", fake_chat_json)
+    monkeypatch.setattr(compliance, "chat_json", fake_chat_json)
+    monkeypatch.setattr(key_facts, "chat_json", fake_chat_json)
 
 
 @pytest.fixture
 def fake_llm(monkeypatch):
     calls = []
-
-    async def fake_chat_json(messages, schema):
-        calls.append(schema.__name__)
-        return schema.model_validate(CLAUSES if schema is pipeline.ExtractionResult else COMPLIANCE)
-
-    monkeypatch.setattr(pipeline, "chat_json", fake_chat_json)
+    install_fake_llm(monkeypatch, calls)
     return calls
 
 
@@ -77,17 +96,18 @@ def test_extraction_then_compliance(client, fake_llm):
     job = wait_for(client, client.post(f"/contract/{c['_id']}/compliance-check", json={"policy_ids": None}).json()["job_id"])
     assert job["status"] == "completed", job
     findings = job["result"]["findings"]
-    assert len(findings) == 1  # the malformed one is dropped
+    assert len(findings) == 1  # the made-up rule r999 and clause c99 are left out
     f = findings[0]
     assert f["finding_id"] == "f1" and f["source"] == "compliance_agent"
-    assert f["affected_clauses"] == [{"clause_id": "c1", "heading": None, "excerpt": None}]  # c99 doesn't exist
-    assert f["policy_violations"] == []  # not a real policy
+    assert f["affected_clauses"] == [{"clause_id": "c1", "heading": "Paiement", "excerpt": "120 jours"}]
+    assert f["policy_violations"][0]["policy_name"] == "Derham built-in checks"  # the rule it broke
+    assert f["legal_basis"][0]["citation"].startswith("Monetary and Banking Law (Law 23-09)")
     metrics = job["result"]["metrics"]
-    assert metrics["total_findings"] == 1 and metrics["high_count"] == 1
-    assert metrics["domains_analyzed"] == ["payment_terms"]
+    assert metrics["total_findings"] == 1 and metrics["high_count"] == 1 and metrics["rules_checked"] == 1
+    assert metrics["clause_checks"]["c1"][0]["status"] == "non_compliant"  # every verdict, for the clause view
 
     row = get_row(client, c["_id"])
-    assert row["compliance"]["status"] == "done" and row["compliance_score"] == 72
+    assert row["compliance"]["status"] == "done" and row["compliance_score"] == 0.0  # its only rule failed
     assert client.get("/contracts/stats").json()["untreatedContracts"] == 0
 
 
@@ -95,7 +115,7 @@ def test_llm_failure_marks_processing_failed_and_retry_recovers(client, monkeypa
     signup(client)
     c = create_contract(client)
 
-    async def broken(messages, schema):
+    async def broken(messages, schema, **kwargs):
         raise LLMError("The AI service is unreachable (ConnectError)")
 
     monkeypatch.setattr(pipeline, "chat_json", broken)
@@ -105,7 +125,7 @@ def test_llm_failure_marks_processing_failed_and_retry_recovers(client, monkeypa
     assert row["status"] == "processing_failed"
     assert row["extraction"] == {**row["extraction"], "status": "failed", "error": job["error"]}
 
-    async def ok(messages, schema):
+    async def ok(messages, schema, **kwargs):
         return schema.model_validate(CLAUSES)
 
     monkeypatch.setattr(pipeline, "chat_json", ok)
@@ -119,7 +139,7 @@ def test_one_job_per_contract(client, monkeypatch):
     signup(client)
     c = create_contract(client)
 
-    async def slow(messages, schema):
+    async def slow(messages, schema, **kwargs):
         import asyncio
         await asyncio.sleep(0.5)
         return schema.model_validate(CLAUSES)
@@ -247,8 +267,11 @@ def test_upload_stores_original_in_rustfs_and_delete_removes_it(client):
     row = asyncio.run(_file_row(c["_id"]))
     assert row["needs_ocr"] is False and row["size_bytes"] == len(original)
     assert row["storage_key"].endswith(".txt") and c["_id"] in row["storage_key"]
-    assert asyncio.run(storage.get_file(row["storage_key"])) == original
+    # On the app's own loop (the key store shares its database connections).
+    assert client.portal.call(storage.get_file, row["storage_key"]) == original
+    stored = client.portal.call(storage.get_stored, row["storage_key"])
+    assert stored.startswith(b"DRHMENC1") and original not in stored  # encrypted at rest
 
     client.delete(f"/contract/{c['_id']}")
     with pytest.raises(AppError):
-        asyncio.run(storage.get_file(row["storage_key"]))
+        client.portal.call(storage.get_file, row["storage_key"])

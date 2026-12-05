@@ -50,7 +50,12 @@ class Contract:
     created_by: Optional[uuid.UUID]
     file_name: str
     category: Optional[str]
+    document_type: Optional[str]
+    document_type_locked: bool
+    profile: Optional[Any]
+    analysis_cache: Optional[Any]
     content: str
+    content_doc: Optional[Any]
     status: str
     version: int
     clauses: Any
@@ -62,9 +67,18 @@ class Contract:
     extraction: Any
     compliance: Any
     signature: Optional[Any]
+    review: Optional[Any]
     created_at: datetime.datetime
     uploaded_at: datetime.datetime
     last_updated: datetime.datetime
+
+
+@dataclasses.dataclass()
+class ContractAssignment:
+    contract_id: uuid.UUID
+    user_id: uuid.UUID
+    assigned_by: Optional[uuid.UUID]
+    created_at: datetime.datetime
 
 
 @dataclasses.dataclass()
@@ -85,9 +99,40 @@ class ContractVersion:
     version: int
     content_hash: str
     author_id: Optional[uuid.UUID]
+    co_author_ids: List[uuid.UUID]
+    sections: List[str]
+    content: Optional[str]
+    content_doc: Optional[Any]
     lines_added: int
     lines_removed: int
     changed_fields: List[str]
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class DocumentTypeResearch:
+    document_type: str
+    model: str
+    researched_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class EditProposal:
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    org_id: uuid.UUID
+    session_id: Optional[uuid.UUID]
+    requested_by: Optional[uuid.UUID]
+    kind: str
+    target: str
+    new_text: str
+    rationale: str
+    status: str
+    base_version: int
+    applied_text: Optional[str]
+    decided_by: Optional[uuid.UUID]
+    decided_at: Optional[datetime.datetime]
+    applied_version: Optional[int]
     created_at: datetime.datetime
 
 
@@ -100,6 +145,17 @@ class Invite:
     invited_by: Optional[uuid.UUID]
     created_at: datetime.datetime
     accepted_at: Optional[datetime.datetime]
+
+
+@dataclasses.dataclass()
+class KeyFieldDefinition:
+    document_type: str
+    key: str
+    label: str
+    description: str
+    source: str
+    position: int
+    created_at: datetime.datetime
 
 
 @dataclasses.dataclass()
@@ -132,6 +188,44 @@ class Membership:
     org_id: uuid.UUID
     role: str
     created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class Notification:
+    id: uuid.UUID
+    user_id: uuid.UUID
+    type: str
+    body: str
+    link: Optional[str]
+    read_at: Optional[datetime.datetime]
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class NotificationPreference:
+    user_id: uuid.UUID
+    contract_updates: bool
+    policy_changes: bool
+    approval_requests: bool
+
+
+@dataclasses.dataclass()
+class ObjectKey:
+    storage_key: str
+    org_id: uuid.UUID
+    key_version: int
+    wrapped: memoryview
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class OrgKey:
+    org_id: uuid.UUID
+    version: int
+    kek_version: str
+    wrapped: memoryview
+    created_at: datetime.datetime
+    retired_at: Optional[datetime.datetime]
 
 
 @dataclasses.dataclass()

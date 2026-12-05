@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowCounterClockwiseIcon,
   ClockCounterClockwiseIcon,
@@ -18,6 +19,15 @@ import { Pagination } from "@/components/base/pagination/pagination";
 import { TableSkeleton } from "@/components/base/skeleton/presets";
 import { useContractVersions } from "@/actions/hooks/use-contracts";
 import type { ContractVersionEntry } from "@/actions/contracts";
+import { organizationsActions } from "@/actions/organizations";
+
+/** "Amina", "Amina and Karim", "Amina, Karim and Sara": the author first, then co-authors. */
+function authorsOf(entry: ContractVersionEntry, names: Map<string, string>): string {
+  const ids = [entry.author_id, ...entry.co_author_ids].filter((id): id is string => !!id);
+  const list = ids.map((id) => names.get(id) ?? "A former member");
+  if (list.length === 0) return "A former member";
+  return list.length === 1 ? list[0] : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
 
 function describeChange(entry: ContractVersionEntry): string {
   if (entry.changed_fields.length === 0) return "No tracked fields changed";
@@ -53,6 +63,9 @@ interface ContractVersionsProps {
 
 export function ContractVersions({ contractId, highlightedVersion, compact = false }: ContractVersionsProps) {
   const { data: versions, isLoading, error, refetch } = useContractVersions(contractId);
+  // Names for the authors; while they load (or if they fail) the rows still show, with names filled in after.
+  const { data: members } = useQuery({ queryKey: ["org", "members"], queryFn: organizationsActions.getMembers });
+  const names = new Map((members ?? []).map((m) => [m.user_id, m.full_name || m.email]));
 
   // A jump from Activity ("v{N}") opens the page holding that version, so the
   // parent's scrollIntoView finds its anchor. Render-time, no effect.
@@ -117,7 +130,12 @@ export function ContractVersions({ contractId, highlightedVersion, compact = fal
                   {/* Scroll anchor for contracts.$id (?version=): React Aria keeps row ids as keys. */}
                   <span id={`version-${entry.version}`}>v{entry.version}</span>
                 </TableCell>
-                <TableCell>{describeChange(entry)}</TableCell>
+                <TableCell>
+                  {describeChange(entry)}
+                  {compact && (
+                    <span className="block text-xs text-muted-foreground">by {authorsOf(entry, names)}</span>
+                  )}
+                </TableCell>
                 {!compact && (
                   <TableCell>
                     <DiffBadge diff={entry.diff_summary} />
@@ -132,9 +150,7 @@ export function ContractVersions({ contractId, highlightedVersion, compact = fal
                   </TableCell>
                 )}
                 {!compact && (
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {entry.author_id.slice(0, 8)}
-                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{authorsOf(entry, names)}</TableCell>
                 )}
                 <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                   {format(new Date(entry.created_at), "MMM d, h:mm a")}

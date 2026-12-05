@@ -22,6 +22,8 @@ TEST_DB = "derham_test"
 os.environ["DATABASE_URL"] = f"postgresql+asyncpg://derham:derham@localhost:{PG_PORT}/{TEST_DB}"
 os.environ["REDIS_URL"] = "redis://localhost:6379/15"
 os.environ["S3_BUCKET"] = "derham-test"
+os.environ["MASTER_KEYS"] = "v1:" + __import__("base64").b64encode(b"t" * 32).decode()  # tests only: a fixed test key
+os.environ["RATE_LIMIT_ENABLED"] = "false"  # tests make many requests fast; test_rate_limit.py turns it on
 os.environ["SMTP_HOST"] = ""  # mail off: tests never send real email, whatever .env says
 
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "sql" / "schema"
@@ -70,3 +72,12 @@ def client():
     asyncio.run(_truncate_all())
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def no_real_llm(monkeypatch):
+    """Tests never reach a real AI service: a call no test faked fails at once ("No LLM is configured")."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "llm_base_url", "")
+    monkeypatch.setattr(settings, "llm_fast_model", "")

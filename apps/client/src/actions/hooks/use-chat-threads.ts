@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { toast } from "sonner";
 import { extractErrorMessage } from "@/actions/api";
 import { chatActions, type ChatSession, type StoredChatMessage } from "@/actions/chat";
+import type { EditProposal } from "@/actions/copilot";
 import { parseRichBlock } from "@/components/ai-chat/parse-rich-block";
 import type { Message } from "@/components/ai-chat/types";
 
@@ -51,6 +52,19 @@ function toMessage(m: StoredChatMessage): Message {
     richBlock: richBlock ?? undefined,
     error: m.error ?? undefined,
   };
+}
+
+/** FR-AI-13: each proposal back on the answer that made it: the first one saved after it (an answer is saved when
+ *  its stream ends, after the proposals it made). */
+function withProposals(messages: Message[], proposals: EditProposal[]): Message[] {
+  const out = messages.map((m) => ({ ...m }));
+  for (const p of proposals) {
+    const at = Date.parse(p.created_at);
+    const owner =
+      out.find((m) => m.role === "assistant" && m.createdAt >= at) ?? [...out].reverse().find((m) => m.role === "assistant");
+    if (owner) owner.proposals = [...(owner.proposals ?? []), p];
+  }
+  return out;
 }
 
 /** Forgets the signed-in user's chats on logout, so the next user never sees them. */
@@ -116,6 +130,9 @@ export function useChatThread(id?: string) {
     queryFn: () => chatActions.getSession(id!),
     enabled: !!id,
     retry: false,
-    select: (session) => ({ thread: toThread(session), messages: session.messages.map(toMessage) }),
+    select: (session) => ({
+      thread: toThread(session),
+      messages: withProposals(session.messages.map(toMessage), session.proposals ?? []),
+    }),
   });
 }

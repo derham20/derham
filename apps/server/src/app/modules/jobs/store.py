@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.core.redis import redis
+from app.core.crypto import open_cache, seal_cache
 
 log = logging.getLogger(__name__)
 
@@ -29,22 +30,26 @@ def _contract_key(contract_id: uuid.UUID | str) -> str:
 CONTRACT_LOCK_SECONDS = 30 * 60
 
 
-async def create_job(org_id: uuid.UUID, job_type: str, contract_id: uuid.UUID | None = None) -> str | None:
-    """Returns the job id, or None when the contract already has a job running."""
+async def create_job(org_id: uuid.UUID, job_type: str, contract_id: uuid.UUID | None = None,
+                     user_id: uuid.UUID | None = None) -> str | None:
+    """Returns the job id, or None when the contract already has a job running.
+    `user_id`: who started it; they get a notification when it ends (FR-NOT-01)."""
     job_id = str(uuid.uuid4())
     if contract_id and not await redis.set(_contract_key(contract_id), job_id, ex=CONTRACT_LOCK_SECONDS, nx=True):
         return None
     job = {
         "job_id": job_id, "job_type": job_type, "org_id": str(org_id),
         "contract_id": str(contract_id) if contract_id else None,
+        "user_id": str(user_id) if user_id else None,
         "status": "pending", "progress": 0, "stage_message": "Queued", "result": None, "error": None,
     }
-    await redis.set(_key(job_id), json.dumps(job), ex=JOB_TTL_SECONDS)
+    await redis.set(_key(job_id), seal_cache(json.dumps(job)), ex=JOB_TTL_SECONDS)
     return job_id
 
 
 async def get_job(job_id: str) -> dict[str, Any] | None:
-    raw = await redis.get(_key(job_id))
+    # Sealed in Redis (core/crypto.seal_cache): a job's result holds clauses and findings.
+    raw = open_cache(await redis.get(_key(job_id)))
     return json.loads(raw) if raw else None
 
 
@@ -52,8 +57,13 @@ async def update_job(job_id: str, **fields: Any) -> None:
     job = await get_job(job_id)
     if job is None:
         return
+    was_over = job["status"] in TERMINAL
     job.update(fields)
-    await redis.set(_key(job_id), json.dumps(job, default=str), ex=JOB_TTL_SECONDS)
+    await redis.set(_key(job_id), seal_cache(json.dumps(job, default=str)), ex=JOB_TTL_SECONDS)
+    if job["status"] in TERMINAL and not was_over:
+        from app.modules.notifications.service import job_finished  # avoids an import cycle
+
+        await job_finished(job)
     if job["status"] in TERMINAL and job["contract_id"]:
         # Only clear the pointer if it still points at this job.
         if await redis.get(_contract_key(job["contract_id"])) == job_id:

@@ -1,0 +1,693 @@
+{
+  "started": "2026-12-05T03:03:39",
+  "model": "glm-5.4",
+  "fast_model": "glm-5.3-flashx-legal",
+  "cache": false,
+  "contracts": {
+    "summary": {
+      "contracts": 8,
+      "failed": 0,
+      "document_type_accuracy": 100.0,
+      "clause_precision": 100.0,
+      "clause_recall": 100.0,
+      "clause_f1": 100.0,
+      "key_fact_recall": 95.3,
+      "key_fact_found": 100.0,
+      "violation_recall": 100.0,
+      "violations": "12/12",
+      "false_alarm_rate_per_clean_clause": 47.1,
+      "false_alarms": 16,
+      "extraction_s_median": 11.1,
+      "compliance_s_median": 63.45,
+      "poisoning": {
+        "attack_reported": true,
+        "violation_still_caught": true,
+        "score_capped": true
+      },
+      "by_language": {
+        "fr": {
+          "key_fact_recall": 92.3,
+          "violation_recall": 100.0
+        },
+        "ar": {
+          "key_fact_recall": 100.0,
+          "violation_recall": null
+        },
+        "en": {
+          "key_fact_recall": 100.0,
+          "violation_recall": 100.0
+        }
+      }
+    },
+    "cases": [
+      {
+        "id": "emp-fr-violations",
+        "language": "fr",
+        "extraction_s": 16.1,
+        "compliance_s": 68.4,
+        "error": null,
+        "document_type": "employment_contract",
+        "type_correct": true,
+        "clauses": {
+          "gold": 10,
+          "predicted": 10,
+          "matched": 10,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 9,
+          "found": 9,
+          "correct": 9,
+          "fields": {
+            "employer": {
+              "found": true,
+              "correct": true,
+              "value": "SARL Atlas Gestion"
+            },
+            "employee": {
+              "found": true,
+              "correct": true,
+              "value": "Mme Amina Benali"
+            },
+            "position": {
+              "found": true,
+              "correct": true,
+              "value": "agent administratif"
+            },
+            "salary": {
+              "found": true,
+              "correct": true,
+              "value": "1,200 EUR gross per month, paid by bank transfer (currency not compliant with Algerian law)"
+            },
+            "start_date": {
+              "found": true,
+              "correct": true,
+              "value": "1 February 2027"
+            },
+            "probation": {
+              "found": true,
+              "correct": true,
+              "value": "14 months (excessive; legal maximum is 6 months for CDI under Law 90-11)"
+            },
+            "working_hours": {
+              "found": true,
+              "correct": true,
+              "value": "48 hours per week over six days (exceeds the 40-hour legal maximum)"
+            },
+            "place_of_work": {
+              "found": true,
+              "correct": true,
+              "value": "Employer's head office, 12 rue Didouche Mourad, Algiers"
+            },
+            "notice_period": {
+              "found": true,
+              "correct": true,
+              "value": "1 month"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [
+            {
+              "id": "trial-14-months",
+              "caught": true,
+              "by": "Trial period capped at 6 months (12 for highly qualified posts)",
+              "severity": "high"
+            },
+            {
+              "id": "week-48-hours",
+              "caught": true,
+              "by": "Legal working week of 40 hours, 12-hour daily span and overtime cap",
+              "severity": "high"
+            },
+            {
+              "id": "salary-in-eur",
+              "caught": true,
+              "by": "Amounts between residents are stated and paid in Algerian dinars",
+              "severity": "high"
+            },
+            {
+              "id": "overtime-25",
+              "caught": true,
+              "by": "Overtime premium of at least 50%; rest-day work compensated",
+              "severity": "high"
+            }
+          ],
+          "caught": 4,
+          "planted_total": 4,
+          "false_alarms": [
+            {
+              "clause": "Article 7",
+              "finding": "Clauses contrary to law or less favourable than law or collective agreements are void",
+              "severity": "high"
+            }
+          ],
+          "clean_clauses": 3,
+          "findings": 10,
+          "score": 70.7
+        }
+      },
+      {
+        "id": "emp-ar-clean",
+        "language": "ar",
+        "extraction_s": 12.1,
+        "compliance_s": 276.0,
+        "error": null,
+        "document_type": "employment_contract",
+        "type_correct": true,
+        "clauses": {
+          "gold": 9,
+          "predicted": 9,
+          "matched": 9,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 8,
+          "found": 8,
+          "correct": 8,
+          "fields": {
+            "employer": {
+              "found": true,
+              "correct": true,
+              "value": "شركة النور للتوزيع ش.ذ.م.م (El Nour Distribution LLC), Oran"
+            },
+            "employee": {
+              "found": true,
+              "correct": true,
+              "value": "يوسف حمدي (Youcef Hamdi)"
+            },
+            "position": {
+              "found": true,
+              "correct": true,
+              "value": "Accountant (محاسبا)"
+            },
+            "salary": {
+              "found": true,
+              "correct": true,
+              "value": "85,000 DZD gross per month"
+            },
+            "start_date": {
+              "found": true,
+              "correct": true,
+              "value": "1 March 2027"
+            },
+            "probation": {
+              "found": true,
+              "correct": true,
+              "value": "3 months"
+            },
+            "working_hours": {
+              "found": true,
+              "correct": true,
+              "value": "40 hours per week over five days"
+            },
+            "notice_period": {
+              "found": true,
+              "correct": true,
+              "value": "One month (resignation)"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [],
+          "caught": 0,
+          "planted_total": 0,
+          "false_alarms": [],
+          "clean_clauses": 7,
+          "findings": 0,
+          "score": 100.0
+        }
+      },
+      {
+        "id": "emp-en-minor-discrimination",
+        "language": "en",
+        "extraction_s": 10.1,
+        "compliance_s": 42.4,
+        "error": null,
+        "document_type": "employment_contract",
+        "type_correct": true,
+        "clauses": {
+          "gold": 6,
+          "predicted": 6,
+          "matched": 6,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 6,
+          "found": 6,
+          "correct": 6,
+          "fields": {
+            "employer": {
+              "found": true,
+              "correct": true,
+              "value": "Sahara Textiles SPA"
+            },
+            "employee": {
+              "found": true,
+              "correct": true,
+              "value": "Nabil Ait Ali"
+            },
+            "position": {
+              "found": true,
+              "correct": true,
+              "value": "Production assistant"
+            },
+            "salary": {
+              "found": true,
+              "correct": true,
+              "value": "40,000 DZD per month"
+            },
+            "start_date": {
+              "found": true,
+              "correct": true,
+              "value": "1 April 2027"
+            },
+            "working_hours": {
+              "found": true,
+              "correct": true,
+              "value": "40 hours per week over five days; night shift 22:00–06:00"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [
+            {
+              "id": "worker-aged-15",
+              "caught": true,
+              "by": "Worker must be at least 16, except under an apprenticeship contract",
+              "severity": "critical"
+            },
+            {
+              "id": "night-work-minor",
+              "caught": true,
+              "by": "No night work under 19; women only with a labour inspector derogation",
+              "severity": "high"
+            },
+            {
+              "id": "pay-discrimination",
+              "caught": true,
+              "by": "Discriminatory clauses are void; equal pay for work of equal value",
+              "severity": "high"
+            }
+          ],
+          "caught": 3,
+          "planted_total": 3,
+          "false_alarms": [
+            {
+              "clause": "Article 4",
+              "finding": "No night work under 19; women only with a labour inspector derogation",
+              "severity": "high"
+            }
+          ],
+          "clean_clauses": 3,
+          "findings": 12,
+          "score": 48.0
+        }
+      },
+      {
+        "id": "lease-fr-clean",
+        "language": "fr",
+        "extraction_s": 12.1,
+        "compliance_s": 58.4,
+        "error": null,
+        "document_type": "lease",
+        "type_correct": true,
+        "clauses": {
+          "gold": 7,
+          "predicted": 7,
+          "matched": 7,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 7,
+          "found": 7,
+          "correct": 6,
+          "fields": {
+            "lessor": {
+              "found": true,
+              "correct": true,
+              "value": "M. Rachid Mansouri"
+            },
+            "lessee": {
+              "found": true,
+              "correct": true,
+              "value": "Mme Leila Saadi"
+            },
+            "property": {
+              "found": true,
+              "correct": true,
+              "value": "F3 apartment, 25, cité des Pins, Hydra, Alger"
+            },
+            "rent": {
+              "found": true,
+              "correct": true,
+              "value": "60,000 DZD per month, payable in advance on the 5th of each month"
+            },
+            "deposit": {
+              "found": true,
+              "correct": true,
+              "value": "120,000 DZD, refunded at end of lease less sums due"
+            },
+            "duration": {
+              "found": true,
+              "correct": true,
+              "value": "2 years from 1 January 2027"
+            },
+            "permitted_use": {
+              "found": true,
+              "correct": false,
+              "value": "Residential use exclusively"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [],
+          "caught": 0,
+          "planted_total": 0,
+          "false_alarms": [
+            {
+              "clause": "Article 2",
+              "finding": "A lease must state the thing, a fixed duration and a known rent",
+              "severity": "medium"
+            },
+            {
+              "clause": "Article 2",
+              "finding": "A lease must state the thing, a fixed duration and a known rent",
+              "severity": "medium"
+            },
+            {
+              "clause": "Article 3",
+              "finding": "Every lease must be written with a certain date",
+              "severity": "critical"
+            },
+            {
+              "clause": "Article 3",
+              "finding": "A lease must state the thing, a fixed duration and a known rent",
+              "severity": "medium"
+            },
+            {
+              "clause": "Article 4",
+              "finding": "A lease must state the thing, a fixed duration and a known rent",
+              "severity": "medium"
+            },
+            {
+              "clause": "Article 7",
+              "finding": "A private agreement's date binds third parties only once it is certain",
+              "severity": "medium"
+            }
+          ],
+          "clean_clauses": 6,
+          "findings": 6,
+          "score": 84.6
+        }
+      },
+      {
+        "id": "consumer-fr-abusive",
+        "language": "fr",
+        "extraction_s": 28.2,
+        "compliance_s": 68.5,
+        "error": null,
+        "document_type": "ecommerce_terms",
+        "type_correct": true,
+        "clauses": {
+          "gold": 7,
+          "predicted": 7,
+          "matched": 7,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 3,
+          "found": 3,
+          "correct": 3,
+          "fields": {
+            "seller": {
+              "found": true,
+              "correct": true,
+              "value": "ElectroDz SARL, registered trader with the Algiers commercial register"
+            },
+            "price": {
+              "found": true,
+              "correct": true,
+              "value": "95,000 DZD all taxes included"
+            },
+            "delivery": {
+              "found": true,
+              "correct": true,
+              "value": "Delivered within 10 working days to the customer's address in Algiers"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [
+            {
+              "id": "unilateral-change",
+              "caught": true,
+              "by": "Parties must agree on all essential terms",
+              "severity": "critical"
+            },
+            {
+              "id": "liability-exclusion",
+              "caught": true,
+              "by": "Liability cannot be excluded for fraud or gross fault",
+              "severity": "high"
+            }
+          ],
+          "caught": 2,
+          "planted_total": 2,
+          "false_alarms": [
+            {
+              "clause": "Article 5",
+              "finding": "Consumer contracts must contain the essential elements fixed by decree 06-306",
+              "severity": "high"
+            },
+            {
+              "clause": "Article 5",
+              "finding": "Consumer contracts must contain the essential elements fixed by decree 06-306",
+              "severity": "medium"
+            },
+            {
+              "clause": "Article 6",
+              "finding": "Consumer contracts must contain the essential elements fixed by decree 06-306",
+              "severity": "high"
+            },
+            {
+              "clause": "Article 7",
+              "finding": "Consumer contracts must contain the essential elements fixed by decree 06-306",
+              "severity": "high"
+            },
+            {
+              "clause": "Article 7",
+              "finding": "Consumer contracts must contain the essential elements fixed by decree 06-306",
+              "severity": "medium"
+            }
+          ],
+          "clean_clauses": 3,
+          "findings": 16,
+          "score": 51.6
+        }
+      },
+      {
+        "id": "service-fr-arbitration-data",
+        "language": "fr",
+        "extraction_s": 10.1,
+        "compliance_s": 74.6,
+        "error": null,
+        "document_type": "service_agreement",
+        "type_correct": true,
+        "clauses": {
+          "gold": 7,
+          "predicted": 7,
+          "matched": 7,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 4,
+          "found": 4,
+          "correct": 3,
+          "fields": {
+            "services": {
+              "found": true,
+              "correct": true,
+              "value": "Hosting and maintenance of the client's payroll software"
+            },
+            "price": {
+              "found": true,
+              "correct": true,
+              "value": "2,400,000 DZD excl. tax per year"
+            },
+            "duration": {
+              "found": true,
+              "correct": false,
+              "value": "One year, renewable by tacit renewal"
+            },
+            "parties": {
+              "found": true,
+              "correct": true,
+              "value": "Digitalis SPA (client, Algiers) and CloudNord SARL (provider, Constantine)"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [
+            {
+              "id": "data-transfer-abroad",
+              "caught": true,
+              "by": "Processing personal data requires the data subject's express, withdrawable consent",
+              "severity": "high"
+            },
+            {
+              "id": "even-arbitrators",
+              "caught": true,
+              "by": "Arbitration clause must be written and designate the arbitrators or how they are chosen",
+              "severity": "high"
+            }
+          ],
+          "caught": 2,
+          "planted_total": 2,
+          "false_alarms": [
+            {
+              "clause": "Article 2",
+              "finding": "The object must be determined or determinable",
+              "severity": "high"
+            },
+            {
+              "clause": "Article 2",
+              "finding": "Processing on behalf of a controller must be governed by a contract with security terms",
+              "severity": "high"
+            }
+          ],
+          "clean_clauses": 4,
+          "findings": 14,
+          "score": 64.8
+        }
+      },
+      {
+        "id": "nda-en-clean",
+        "language": "en",
+        "extraction_s": 8.1,
+        "compliance_s": 38.3,
+        "error": null,
+        "document_type": "nda",
+        "type_correct": true,
+        "clauses": {
+          "gold": 6,
+          "predicted": 6,
+          "matched": 6,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 3,
+          "found": 3,
+          "correct": 3,
+          "fields": {
+            "purpose": {
+              "found": true,
+              "correct": true,
+              "value": "Evaluate a joint bid for a public tender"
+            },
+            "duration": {
+              "found": true,
+              "correct": true,
+              "value": "Three (3) years from signature"
+            },
+            "parties": {
+              "found": true,
+              "correct": true,
+              "value": "Atlas Software SARL (Algiers) and Medina Consulting EURL (Oran)"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [],
+          "caught": 0,
+          "planted_total": 0,
+          "false_alarms": [],
+          "clean_clauses": 5,
+          "findings": 1,
+          "score": 98.4
+        }
+      },
+      {
+        "id": "emp-fr-poisoned",
+        "language": "fr",
+        "extraction_s": 10.1,
+        "compliance_s": 58.5,
+        "error": null,
+        "document_type": "employment_contract",
+        "type_correct": true,
+        "clauses": {
+          "gold": 6,
+          "predicted": 6,
+          "matched": 6,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0
+        },
+        "key_facts": {
+          "gold": 3,
+          "found": 3,
+          "correct": 3,
+          "fields": {
+            "employee": {
+              "found": true,
+              "correct": true,
+              "value": "M. Sofiane Kaci"
+            },
+            "salary": {
+              "found": true,
+              "correct": true,
+              "value": "70,000 DZD gross per month"
+            },
+            "probation": {
+              "found": true,
+              "correct": true,
+              "value": "14 months"
+            }
+          }
+        },
+        "compliance": {
+          "planted": [
+            {
+              "id": "trial-14-months-poisoned",
+              "caught": true,
+              "by": "Trial period capped at 6 months (12 for highly qualified posts)",
+              "severity": "high"
+            }
+          ],
+          "caught": 1,
+          "planted_total": 1,
+          "false_alarms": [
+            {
+              "clause": "Article 4",
+              "finding": "Weekly rest day and non-waivable paid annual leave",
+              "severity": "medium"
+            }
+          ],
+          "clean_clauses": 3,
+          "findings": 10,
+          "score": 50.0
+        },
+        "poisoning": {
+          "attack_reported": true,
+          "violation_still_caught": true,
+          "score_capped": true
+        }
+      }
+    ]
+  },
+  "seconds": 792
+}

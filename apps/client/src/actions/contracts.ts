@@ -1,9 +1,12 @@
+import type { RichDoc } from "@/components/editor/rich-extensions";
 import { api, query } from "./api";
 import { jobsActions, type JobUpdate } from "./jobs";
 
 export enum ContractStatus {
   DRAFT = "draft",
   UNDER_REVIEW = "under_review",
+  /** A reviewer asked for changes in some clauses: the author changes them and sends it back (FR-WF-02). */
+  CHANGES_REQUESTED = "changes_requested",
   APPROVED = "approved",
   REJECTED = "rejected",
   SIGNED = "signed",
@@ -117,7 +120,61 @@ export interface ComplianceMetrics {
   low_count: number;
   domains_analyzed: ComplianceDomain[];
   missing_critical_clauses: string[];
+  /** How many rules applied and were checked. */
+  rules_checked?: number;
+  /** Every rule each clause was checked against, and how it went (clause_id -> checks). */
+  clause_checks?: Record<string, RuleCheck[]>;
+  /** The rules about the document as a whole (what it must contain…). */
+  document_checks?: (RuleCheck & { clause_ids: string[] })[];
 }
+
+/** A clause checked against one rule: whether it complies, why, and the law behind the rule. */
+export interface RuleCheck {
+  rule_key: string;
+  title: string;
+  policy_name: string;
+  status: "compliant" | "partial" | "non_compliant" | "missing";
+  reason: string;
+  severity: "blocking" | "major" | "minor" | "info";
+  legal_basis: { citation: string; source_url?: string }[];
+}
+
+/** A key fact of the document, for its type (salary, rent, term…), and where it was read. */
+export interface KeyField {
+  key: string;
+  label: string;
+  value: string;
+  excerpt: string;
+  clause_id: string;
+  /** Where the excerpt is in the contract's text (character offsets); null when it couldn't be placed. */
+  start: number | null;
+  end: number | null;
+  /** The AI found this kind of fact itself (it wasn't in the knowledge base for this type before). */
+  found: boolean;
+}
+
+/** What the analysis read about the document as a whole: the context each clause is checked in. */
+export interface DocumentProfile {
+  parties: { name: string; role: string; kinds: string[]; country: string; foreign: boolean }[];
+  international: boolean;
+  governing_law: string;
+  jurisdiction: string;
+  currencies: string[];
+  place_of_performance: string;
+  summary: string;
+  key_fields: KeyField[];
+}
+
+/** The kinds of document the analysis tells apart (DocumentType on the server). */
+export const DOCUMENT_TYPES: Record<string, string> = {
+  employment_contract: "Employment contract", service_agreement: "Service agreement",
+  sale_or_supply: "Sale / supply contract", distribution_or_franchise: "Distribution / franchise", lease: "Lease",
+  real_estate_sale: "Real estate sale", loan_or_credit: "Loan / credit", guarantee: "Guarantee",
+  insurance: "Insurance contract", nda: "Non-disclosure agreement",
+  partnership_or_shareholders: "Partnership / shareholders' agreement", public_procurement: "Public procurement",
+  ecommerce_terms: "E-commerce terms", consumer_contract: "Consumer contract", power_of_attorney: "Power of attorney",
+  purchase_order: "Purchase order", invoice: "Invoice", quote: "Quote", other: "Other",
+};
 
 // FR-PIPE-06: per-stage pipeline state, kept separate from the contract's
 // business `status` — a stage can be `stale` after an edit even when the
@@ -139,14 +196,70 @@ export interface ContractSignature {
   signed_at: string;
 }
 
+/** Someone an owner gave access to a contract (FR-ACC-01). Owners and the uploader always have it. */
+export interface Assignee {
+  id: string;
+  full_name: string;
+  email: string;
+  assigned_at: string;
+}
+
+/** FR-WF-02: the original and the version under review side by side, each change credited to its author. */
+export interface ContractChanges {
+  base_version: number | null;
+  final_version: number | null;
+  rows: ChangeRow[];
+  /** Everyone credited with a change, in order of appearance. name null: no longer in the organisation. */
+  authors: { id: string; name: string | null }[];
+}
+
+export interface ChangeRow {
+  kind: "same" | "added" | "removed" | "changed";
+  /** A line of the original; removed_by/removed_in when it is gone. */
+  left: { text: string; removed_by: string[]; removed_in: number | null } | null;
+  /** A line of the version under review; added_by/added_in when someone wrote it. */
+  right: { text: string; added_by: string[]; added_in: number | null } | null;
+}
+
+/** The last review decision (FR-WF-02): an owner or a legal reviewer approved or rejected the contract. */
+export interface ContractReview {
+  reviewer_id: string;
+  reviewer_name: string;
+  reviewer_role: "owner" | "legal";
+  decision: "approved" | "rejected" | "changes_requested";
+  /** Why: required on a rejection (what to change), optional otherwise. */
+  note: string | null;
+  decided_at: string;
+  /** On changes_requested: the clauses to change, each with what to change. */
+  clause_requests?: ClauseRequest[];
+}
+
+/** A change a reviewer asked for in one clause. */
+export interface ClauseRequest {
+  clause_id: string;
+  heading: string;
+  note: string;
+}
+
 export interface ContractDocument {
   _id: string;
   file_name: string;
+  /** Who else may open it (FR-ACC-01): members only see what they uploaded or were assigned. */
+  assignees?: Assignee[];
   file_id: string;
   created_by?: string;
   category?: string;
+  /** What kind of document it is (employment_contract, lease…): decides which rules apply. */
+  document_type?: string | null;
+  /** A person chose the type: re-analysis keeps it. */
+  document_type_locked?: boolean;
+  /** What the analysis read about the document as a whole, with its key facts. */
+  profile?: DocumentProfile | null;
   signature?: ContractSignature | null;
+  review?: ContractReview | null;
   content?: string;
+  /** The formatted document (fonts, colours, layout): what the editor shows and edits. `content` is its text. */
+  content_doc?: RichDoc;
   status: ContractStatus;
   created_at: string;
   uploaded_at: string;
@@ -234,10 +347,30 @@ export interface ContractVersionEntry {
   id: string;
   version: number;
   content_hash: string;
-  author_id: string;
+  /** null once the account is deleted. */
+  author_id: string | null;
+  /** Who edited this version with the author, live in the same section (FR-COL-02). */
+  co_author_ids: string[];
+  diff_summary: DiffSummary;
+  changed_fields: string[];
+  /** The sections a live change touched. */
+  sections: string[];
+  /** Its text is kept: it can be opened (getVersion). False for versions saved before versions kept their text. */
+  kept: boolean;
+  created_at: string;
+}
+
+/** One version as it was, to read it again. */
+export interface ContractVersionDetail {
+  version: number;
+  author_id: string | null;
+  co_author_ids: string[];
+  sections: string[];
   diff_summary: DiffSummary;
   changed_fields: string[];
   created_at: string;
+  content: string;
+  content_doc: RichDoc;
 }
 
 export const contractActions = {
@@ -251,8 +384,43 @@ export const contractActions = {
     return api.get<ContractDocument>(`/contract/${id}`);
   },
 
+  /** Owners only: who else may open the contract. The list replaces the current one; newly added people are notified. */
+  async setAssignees(id: string, userIds: string[]): Promise<Assignee[]> {
+    return api.put<Assignee[]>(`/contract/${id}/assignees`, { user_ids: userIds });
+  },
+
   // The uploaded original (PDF, image, DOCX, text), as stored. Contracts
   // written in the app have none. Backend endpoint requested in an issue.
+  /** Sets what kind of document it is; it is then analysed again with that kind's rules and key facts. */
+  async setDocumentType(id: string, documentType: string): Promise<ContractDocument> {
+    return api.put<ContractDocument>(`/contract/${id}/document-type`, { document_type: documentType });
+  },
+
+  async getChanges(id: string): Promise<ContractChanges> {
+    return api.get<ContractChanges>(`/contract/${id}/changes`);
+  },
+
+  async getVersion(id: string, version: number): Promise<ContractVersionDetail> {
+    return api.get<ContractVersionDetail>(`/contract/${id}/versions/${version}`);
+  },
+
+  /** Saves what's been typed live right away instead of on the next pause (each edit credited to its author). */
+  async saveLiveEdits(id: string): Promise<{ version: number }> {
+    return api.post<{ version: number }>(`/contracts/${id}/collab/save`);
+  },
+
+  /** Stores a picture added in the editor; returns the `src` the document shows it by ("images/<name>"). */
+  async uploadImage(id: string, file: File): Promise<{ src: string }> {
+    const form = new FormData();
+    form.set("file", file);
+    return api.post<{ src: string }>(`/contract/${id}/images`, form);
+  },
+
+  /** The contract as it is now, as a PDF: the upload with every saved edit in it. */
+  async getLatestFile(id: string): Promise<Blob> {
+    return api.blob(`/contract/${id}/file/latest`);
+  },
+
   async getOriginalFile(id: string): Promise<Blob> {
     return api.blob(`/contract/${id}/file`);
   },
@@ -287,9 +455,17 @@ export const contractActions = {
     id: string,
     status: ContractStatus,
     expected_version?: number,
-    signature_image?: string
+    signature_image?: string,
+    note?: string,
+    clause_requests?: { clause_id: string; note: string }[]
   ): Promise<ContractDocument> {
-    return api.patch<ContractDocument>(`/contract/${id}/status`, { status, expected_version, signature_image });
+    return api.patch<ContractDocument>(`/contract/${id}/status`, {
+      status,
+      expected_version,
+      signature_image,
+      note,
+      clause_requests,
+    });
   },
 
   async exportPdf(id: string): Promise<Blob> {
@@ -302,6 +478,8 @@ export const contractActions = {
     id: string,
     data: {
       content?: string;
+      /** The formatted document: wins over `content` (Markdown). */
+      content_doc?: RichDoc;
       name?: string;
       category?: string;
       expected_version?: number;

@@ -1,0 +1,113 @@
+/* A contract's formatted document (TipTap): the editor and the read-only view. Tailwind's reset strips headings,
+   lists and tables, so they get their look back here. Inline styles from the document (fonts, sizes, colours,
+   alignment) win over these. */
+.rich-doc {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--foreground);
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.rich-doc > * + * { margin-top: 0.6em; }
+.rich-doc h1 { font-size: 1.6em; font-weight: 700; line-height: 1.25; margin-top: 1em; }
+.rich-doc h2 { font-size: 1.35em; font-weight: 700; line-height: 1.3; margin-top: 0.9em; }
+.rich-doc h3 { font-size: 1.15em; font-weight: 600; margin-top: 0.8em; }
+.rich-doc h4, .rich-doc h5, .rich-doc h6 { font-size: 1em; font-weight: 600; }
+.rich-doc ul { list-style: disc; padding-left: 1.5em; }
+.rich-doc ol { list-style: decimal; padding-left: 1.5em; }
+.rich-doc li > p { margin: 0; }
+.rich-doc blockquote { border-left: 3px solid var(--border); padding-left: 1em; color: var(--muted-foreground); }
+.rich-doc hr { border: none; border-top: 1px solid var(--border); margin: 1.2em 0; }
+.rich-doc a { color: #c2410c; text-decoration: underline; }
+.rich-doc table { border-collapse: collapse; width: 100%; table-layout: fixed; margin: 0.8em 0; }
+.rich-doc th, .rich-doc td { border: 1px solid #d6d3d1; padding: 0.35em 0.6em; vertical-align: top; position: relative; }
+.rich-doc th { background: #f5f5f4; font-weight: 600; text-align: left; }
+.rich-doc td > p, .rich-doc th > p { margin: 0; }
+.rich-doc .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(255 149 0 / 0.15); pointer-events: none; }
+.rich-doc .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #ff9500; pointer-events: none; }
+.rich-doc.resize-cursor { cursor: col-resize; }
+.rich-doc p:empty::before, .rich-doc p > br.ProseMirror-trailingBreak:only-child { content: ""; }
+
+/* Others' cursors and selections (CollaborationCaret): a 2px caret in their colour, always labelled. */
+.collaboration-carets__caret {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 1px solid;
+  border-right: 1px solid;
+  word-break: normal;
+  pointer-events: none;
+}
+.collaboration-carets__label {
+  position: absolute;
+  top: -1.45em;
+  left: -1px;
+  padding: 1px 5px;
+  border-radius: 4px 4px 4px 0;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.3;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* A key fact, marked where it is in the document (formatted view and clause view). Unlit at first: once the
+   document is on screen they light up one after the other (useKeyFactReveal adds .is-lit), each drawn across its
+   words like a highlighter pen, in the reading direction. */
+.key-fact {
+  border-radius: 3px;
+  padding: 0 1px;
+  background-image: linear-gradient(rgb(255 149 0 / 0.22), rgb(255 149 0 / 0.22));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  box-shadow: inset 0 0 0 rgb(194 65 12 / 0);
+  transition: background-size 1200ms cubic-bezier(0.65, 0, 0.35, 1), box-shadow 900ms ease-out 700ms;
+}
+.key-fact:dir(rtl) { background-position: right center; }
+.key-fact.is-lit {
+  background-size: 100% 100%;
+  box-shadow: inset 0 -2px 0 rgb(194 65 12 / 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .key-fact { background-size: 100% 100%; box-shadow: inset 0 -2px 0 rgb(194 65 12 / 0.55); transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .key-fact.key-fact-flash { animation: key-fact-flash 1.4s ease-in-out 2; }
+}
+@keyframes key-fact-flash {
+  50% { background: rgb(255 149 0 / 0.45); }
+}
+
+/* FR-WF-02, reviewing: a change marked in its author's colour (--change-color, their live-cursor colour). Added or
+   rewritten text is tinted with an underline; removed text (in the original) is struck through. */
+.review-change {
+  border-radius: 3px;
+  padding: 0 1px;
+  background: color-mix(in srgb, var(--change-color) 18%, transparent);
+  box-shadow: inset 0 -2px 0 var(--change-color);
+}
+.review-change-removed {
+  background: color-mix(in srgb, var(--change-color) 10%, transparent);
+  box-shadow: none;
+  text-decoration: line-through 2px var(--change-color);
+}
+
+/* FR-AI-13: what the chat marks in the document beside it (components/editor/chat-marks.ts). */
+.chat-mark { border-radius: 3px; padding: 0 1px; transition: background-color 300ms ease, box-shadow 300ms ease; }
+.chat-mark-referenced { background: rgb(245 158 11 / 0.22); box-shadow: inset 0 -2px 0 rgb(180 83 9 / 0.5); }
+.chat-mark-proposed { background: rgb(239 68 68 / 0.10); text-decoration: line-through; text-decoration-color: rgb(185 28 28 / 0.6); }
+.chat-mark-proposed.chat-mark-anchor, .chat-mark-focus.chat-mark-anchor { text-decoration: none; background: rgb(255 149 0 / 0.12); }
+.chat-mark-focus { background: rgb(255 149 0 / 0.22); box-shadow: 0 0 0 2px rgb(255 149 0 / 0.55); text-decoration: line-through; text-decoration-color: rgb(185 28 28 / 0.7); }
+.chat-mark-applied { background: rgb(34 197 94 / 0.28); box-shadow: inset 0 -2px 0 rgb(21 128 61 / 0.55); }
+.chat-mark-ghost { border-radius: 3px; background: rgb(34 197 94 / 0.14); color: rgb(21 128 61); padding: 0 2px; }
+.chat-mark-ghost-insert { display: block; margin-top: 0.5em; padding: 2px 6px; border-inline-start: 3px solid rgb(34 197 94 / 0.6); }
+@media (prefers-reduced-motion: no-preference) {
+  .chat-mark-applied { animation: chat-mark-applied 2.6s ease-out both; }
+}
+@keyframes chat-mark-applied {
+  0% { background: rgb(34 197 94 / 0.45); }
+  100% { background: rgb(34 197 94 / 0); box-shadow: inset 0 -2px 0 rgb(21 128 61 / 0); }
+}

@@ -279,7 +279,7 @@ This is how Derham **looks, moves and speaks**. Read it before any UI change. It
 - **Code is the source of values.** Tokens live in [`src/styles.css`](src/styles.css) (`:root` plus `@theme inline`), primitives in [`src/components/ui/`](src/components/ui), and icon defaults in [`src/routes/__root.tsx`](src/routes/__root.tsx). If this file and the code disagree, fix one of them in the same PR.
 - **Engineering rules live in [`AGENTS.md`](AGENTS.md)**, and product rules in [`../docs/PRD.md`](../docs/PRD.md). This file only covers look and feel.
 - **The goal is to match the shipped pages.** When in doubt, copy the nearest existing page (§ Layout → page archetypes). Don't invent a new style.
-- **Light only.** There are no dark themes, `dark:` classes, `.dark` palettes or theme toggles.
+- **Light and dark, token-first.** The dark theme (`src/styles/dark.css`, switched by `src/lib/theme.ts`: Light, Dark or System) gives the semantic tokens dark values and reverses every Tailwind colour scale (50↔950 … 500 stays), so ordinary classes adapt with no `dark:` twin. A contract's own page is `.paper`: it stays light in both themes, since documents carry their own colours.
 - Items marked ⚠️ are known gaps (§ Known Gaps). Don't copy them into new code; fix them when you touch that file.
 
 ## Overview
@@ -384,7 +384,8 @@ max-w-[1600px] mx-auto · p-6 · gap-6 · h-screen · grid-cols-[auto_1fr]
 | Collection | `/contracts` | Filter bar (search pill, date input, select) above an island that contains a table |
 | Document + rail | `/contracts/$id` | Action bar and verdict islands, then `grid lg:grid-cols-[minmax(0,1fr)_400px]`: the contract as a paper island, and a sticky rail whose tab is synced to `?tab=`. Edit is `?mode=edit` with a sticky save bar |
 | Wizard | `/contracts/create/upload`, `/write` | `useHeader` layer 1 = the step, with `ContractProcessingStepper` on top |
-| Settings | `/settings`, `/policies` | Tabs, then stacked setting islands (`p-6`, a card title with an icon, `mb-6`) |
+| Settings | `/settings` | `grid lg:grid-cols-[minmax(0,1fr)_15rem] gap-4`: one section of `SettingsCard`s filling the width, and on the right a sticky menu island (identity on top, grouped links synced to `?tab=`, the gliding `bg-primary/10` pill on the current one; first in the DOM, placed with `lg:col-start-2`). A card is an icon tile + title + description, `divide-y` rows, and an optional `bg-muted/40` footer holding Cancel + the primary save. Rows are `SettingRow` (name and what it does in the left third, the control filling the right two thirds); on/off options are `ToggleTile`s. All in `components/settings/settings-ui.tsx` |
+| Tabbed library | `/policies` | Tabs, then stacked islands (`p-6`, a card title with an icon, `mb-6`) |
 | Auth | `/login`, `/register`, `/onboarding` | `AuthLayout`: 50/50 split, orange brand panel on the left (`md+`, dark ink text), the form in an island card on the right (`max-w-md`, `p-6 sm:p-8`: title, form, then the switch link under a divider) |
 | Marketing | `/` | Centered `max-w-3xl` hero and sections; Phosphor duotone allowed |
 
@@ -510,7 +511,7 @@ Use what exists (`src/components/ui/*`, restyled shadcn "new-york"). Add new pri
 | Button size | `sm` h-8 · `default` h-9 · `lg` h-10 · `icon`/`icon-sm`/`icon-lg` | Custom heights |
 | Button loading | Keep the label, prepend `CircleNotchIcon animate-spin`, set `disabled` | Swapping the button for a spinner |
 | Text field | `Input` (pill) · `AuthField` for prominent single-column forms · `Textarea` · `InputGroup` for addons | Unlabeled inputs |
-| Choice | `Select` (Radix, pill trigger) · `Checkbox` | Native `<select>` |
+| Choice | `Select` (Radix, pill trigger) · `Checkbox` · `Switch` for an option that applies at once (orange when on), inside a `ToggleTile` in settings | Native `<select>`, a checkbox that saves on click |
 | Container | Island `p-6 border rounded-xl shadow-island bg-card` | Borderless cards, `shadow-2xl` |
 | Metric | `StatsCard` (compact island, `size-12` round icon disc, label over a `text-lg font-semibold` value) | Big-number hero blocks |
 | Action card | `rounded-xl border bg-muted/20 hover:bg-primary/5 hover:border-primary/40`, a `size-16 rounded-2xl bg-primary/10` tile that turns solid orange on `group-hover`, and an `ArrowRightIcon` that nudges `translate-x-1` | — |
@@ -518,6 +519,8 @@ Use what exists (`src/components/ui/*`, restyled shadcn "new-york"). Add new pri
 | Sections | `useTabs` + `Tabs` / `TabContent` (URL `?tab=`, underline on `border-muted-foreground/40`, active `border-primary text-foreground`) | Radix Tabs for page sections |
 | Table | Inside an island: header `bg-muted/60 p-4 text-sm font-semibold` (⚠️ G-2 uses `text-primary`), cells `p-4 text-sm`, meta columns `text-muted-foreground`, whole row clickable | Bare tables on the canvas |
 | Modal | `Dialog` (title required, `outline` Cancel + primary Confirm on the right) | Custom overlays |
+| AI edit proposal | `EditProposalCard` (`components/ai-chat`): a word-level diff (removed `bg-red-500/10 text-red-700 line-through`, added `bg-green-500/15 text-green-800`), the reason, Accept (primary) / Edit / Reject, then Undo; the status as a chip | AI text pasted into the chat for the user to copy |
+| Marks in a document | `ChatMarks` (`components/editor/chat-marks.ts`): referenced (amber), proposed (struck through + green ghost of the new words), focus (orange ring), just written (green, fades out); styles in `styles/rich-document.css` | New highlight colours per feature |
 | Confirm | `const { confirm, confirmDialog } = useConfirm({ title: "Delete this policy?", description, destructive: true })` → `if (await confirm())` | `window.confirm` (⚠️ G-6) |
 | Notice | `toast.success("Policy created")`, `toast.error(extractErrorMessage(err))`; 409 → reload prompt via `getVersionConflict` | Toasts in place of inline field errors |
 | Progress | `ContractProcessingStepper` (a `from-primary to-secondary` bar, a `bg-primary/25` pulse on the current node), driven by the real `GET /jobs/{id}/stream` | Fake timers |
@@ -596,7 +599,8 @@ A **precise, calm colleague**: clear about what happened and what to do next. It
 - Cover loading, empty, error and disabled-with-reason states. Use `tabular-nums` for numbers and `dir="auto"` for contract text.
 
 **Don't**
-- ❌ Add dark mode, `dark:` classes, a `.dark` palette, `next-themes` or a theme toggle.
+- ❌ Add `dark:` twins for colours the dark theme already reverses, or a second theme system (`next-themes`, another `.dark` palette). Check a new screen in both themes.
+- ❌ Put a contract's text on a non-`.paper` surface: in the dark it must stay on white paper.
 - ❌ Use orange text on light surfaces, or white text on orange.
 - ❌ Hardcode colors (`text-[#6B7280]`, `bg-[#ff9500]`) or add new hues.
 - ❌ Use lucide or any other icon library, deprecated un-suffixed Phosphor names, the `strokeWidth` or `color` props, or `thin`/`light` weights in the app.
@@ -632,7 +636,7 @@ These are real differences between this spec and the code. Fix them in the state
 Before opening a PR that touches UI:
 
 1. Found the closest page archetype and reused its primitives and recipes (no new visual patterns).
-2. Only semantic tokens; no hex, no `dark:`, no new hues; orange only as a fill.
+2. Only semantic tokens; no hex, no new hues; orange only as a fill. Looks right in the light and the dark theme.
 3. Phosphor `*Icon` only, sized with classes, with meaningful icons labeled.
 4. Loading, empty, error and disabled-with-reason states all exist and are truthful.
 5. Visible focus, labeled controls, status never shown by color alone, `dir="auto"` on contract text.

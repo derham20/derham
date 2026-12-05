@@ -4,6 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useChatThread, useChatThreads } from "@/actions/hooks/use-chat-threads";
 import { ChatHistory } from "@/components/ai-chat/chat-history";
 import { ChatPanel } from "@/components/ai-chat/chat-panel";
+import { DocumentPane } from "@/components/ai-chat/document-pane";
+import { useCopilot } from "@/stores/copilot";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button } from "@/components/ui/button";
 import { useHeader } from "@/stores/header";
@@ -102,9 +105,22 @@ function RouteComponent() {
     );
   }
 
+  // FR-AI-13: a chat about a contract shows it live beside the conversation (so does one the assistant proposes an
+  // edit to). The history rail narrows to make room.
+  const scoped = threadId && !bornHere ? saved.data?.thread.contractId : search.contract;
+  const proposed = useCopilot((st) => st.proposals.at(-1)?.contract_id);
+  const preview = scoped ?? proposed;
+  const reduceMotion = useReducedMotion();
+
   return (
-    <div className="grid h-[calc(95vh-5rem)] grid-cols-[16rem_1fr] gap-4">
+    // Always three columns, the document's empty until a contract is chosen: their widths animate, so the chat
+    // narrows smoothly while the document slides in (gaps are margins, so a closed column leaves none).
+    <div
+      className="grid h-[calc(95vh-5rem)] transition-[grid-template-columns] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      style={{ gridTemplateColumns: preview ? "13rem minmax(0,1fr) 1.15fr" : "16rem minmax(0,1fr) 0fr" }}
+    >
       <ChatHistory
+        className="me-4"
         threads={threads}
         isLoading={isLoading}
         isError={isError}
@@ -118,6 +134,22 @@ function RouteComponent() {
         }}
       />
       {panel}
+      <div className="min-w-0 overflow-hidden">
+        {/* Choosing a contract swipes its document in; another one swipes the first out, then itself in. */}
+        <AnimatePresence mode="wait">
+          {preview && (
+            <motion.div
+              key={preview}
+              className="ms-4 flex h-full min-h-0 flex-col"
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 72 }}
+              animate={{ opacity: 1, x: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 72, transition: { duration: 0.22, ease: "easeIn" } }}
+            >
+              <DocumentPane contractId={preview} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

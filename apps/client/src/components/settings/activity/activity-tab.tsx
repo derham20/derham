@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 import {
   CircleNotchIcon,
   DownloadSimpleIcon,
@@ -122,13 +122,19 @@ export function ActivityTab() {
   const hasNextPage = (page + 1) * PAGE_SIZE < total;
 
   return (
-    <div className="p-6 border rounded-xl shadow-island bg-card space-y-4">
+    <div className="p-6 border rounded-xl shadow-island bg-card flex flex-col gap-4">
       {purgeDialog}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h3 className="text-lg font-semibold flex items-center gap-2">
-          <PulseIcon className="size-5 text-primary" />
-          Audit Trail
-        </h3>
+      <div className="flex items-start justify-between flex-wrap gap-3">
+        {/* The settings card header (settings-ui SettingsCard): icon tile, title, what it is. */}
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-orange-700">
+            <PulseIcon className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <h2 className="text-lg leading-7 font-semibold">Audit trail</h2>
+            <p className="text-sm text-muted-foreground text-pretty">Who did what in your organization, and when.</p>
+          </div>
+        </div>
 
         <div className="flex items-center gap-2">
           <Button
@@ -138,7 +144,7 @@ export function ActivityTab() {
             disabled={exportMutation.isPending}
             title={!isAdmin ? "Requires the Owner role" : undefined}
           >
-            <DownloadSimpleIcon className="size-3.5 mr-1.5" />
+            <DownloadSimpleIcon className="size-3.5 me-1.5" />
             {exportMutation.isPending ? "Exporting…" : "Export CSV"}
           </Button>
 
@@ -150,7 +156,7 @@ export function ActivityTab() {
               disabled={purgeMutation.isPending}
               className="text-destructive hover:text-destructive"
             >
-              <TrashIcon className="size-3.5 mr-1.5" />
+              <TrashIcon className="size-3.5 me-1.5" />
               Purge old entries
             </Button>
           )}
@@ -254,7 +260,7 @@ export function ActivityTab() {
             className="flex items-start justify-between p-3 border rounded-lg text-sm"
           >
             <span>{describeEntry(entry)}</span>
-            <span className="text-xs text-muted-foreground shrink-0 ml-3">
+            <span className="text-xs text-muted-foreground shrink-0 ms-3">
               {format(new Date(entry.created_at), "MMM d, h:mm a")}
             </span>
           </div>

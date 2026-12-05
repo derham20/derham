@@ -36,6 +36,8 @@ class UserOut(BaseModel):
     joined_org: bool = False
     # Set on /auth/me so the app shell can send org-less users to onboarding.
     org_id: str | None = None
+    # Returned on /auth/login and /auth/register for iframe clients (e.g. Word Add-in) that authenticate via Bearer.
+    access_token: str | None = None
 
 
 class StatusOut(BaseModel):

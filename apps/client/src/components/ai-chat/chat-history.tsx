@@ -29,7 +29,9 @@ export function ChatHistory({
   onNewChat,
   onRename,
   onDelete,
+  className,
 }: {
+  className?: string;
   threads: ChatThread[];
   isLoading: boolean;
   isError: boolean;
@@ -42,7 +44,7 @@ export function ChatHistory({
   return (
     <aside
       aria-label="Previous chats"
-      className="flex min-h-0 flex-col gap-4 rounded-xl border bg-card p-3 shadow-island"
+      className={cn("flex min-h-0 flex-col gap-4 rounded-xl border bg-card p-3 shadow-island", className)}
     >
       <Button variant="outline" onClick={onNewChat} className="w-full justify-start">
         <PlusIcon />

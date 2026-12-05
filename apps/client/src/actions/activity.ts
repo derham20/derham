@@ -1,3 +1,4 @@
+import { api, query } from "./api";
 import { mock, mockActivity, now } from "./mock-data";
 
 export interface ActivityEntry {
@@ -13,6 +14,59 @@ export interface ActivityEntry {
 export interface ActivityFeedPage {
   items: ActivityEntry[];
   total: number;
+}
+
+export interface ChangePerson {
+  id: string;
+  full_name: string;
+  email: string;
+}
+
+/** One saved change to a contract's text, like a commit: the home feed (FR-COL-02). */
+export interface ContractChange {
+  id: number;
+  /** Edited live in the shared editor, or saved from the form. */
+  kind: "edited" | "saved";
+  contract_id: string;
+  contract_name: string;
+  version: number;
+  lines_added: number;
+  lines_removed: number;
+  /** The sections it touched (live edits only). */
+  sections: string[];
+  /** null once the account is deleted. */
+  author: ChangePerson | null;
+  co_authors: ChangePerson[];
+  created_at: string;
+}
+
+export type ActivityScope = "mine" | "team";
+
+export interface Contributions {
+  scope: ActivityScope;
+  /** Days with activity only, "yyyy-MM-dd" in the viewer's time zone. */
+  days: { date: string; count: number }[];
+  total: number;
+}
+
+/** One thing someone did: created, edited, submitted for review, approved, signed, commented… */
+export interface ActivityItem {
+  id: number;
+  action_type: string;
+  actor: ChangePerson;
+  target_type: string;
+  target_id: string;
+  contract_name: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+export interface ContractChangesPage {
+  items: ContractChange[];
+  /** Pass back as `before` for the next, older page; null at the end. */
+  next_before: number | null;
 }
 
 export interface VerifyResult {
@@ -44,6 +98,20 @@ function matches(entry: ActivityEntry, filters?: ActivityFilters): boolean {
 }
 
 export const activityActions = {
+  /** Actions per day over the last year: the viewer's own, or (owners) everyone's in the organisation. */
+  getContributions(scope: ActivityScope): Promise<Contributions> {
+    return api.get<Contributions>(`/activity/contributions${query({ scope, tz: timeZone() })}`);
+  },
+
+  /** What was done on one day ("yyyy-MM-dd"), newest first. */
+  getActivityOnDay(date: string, scope: ActivityScope): Promise<ActivityItem[]> {
+    return api.get<ActivityItem[]>(`/activity/day${query({ date, scope, tz: timeZone() })}`);
+  },
+
+  getContractChanges(before?: number, limit = 15): Promise<ContractChangesPage> {
+    return api.get<ContractChangesPage>(`/activity/changes${query({ before, limit })}`);
+  },
+
   getFeed(
     skip = 0,
     limit = 50,

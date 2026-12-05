@@ -1,27 +1,24 @@
 import pytest
 
 from app.core.llm import LLMError
-from app.modules.contracts import pipeline, service
-from helpers import add_member, create_contract, signup
-from test_pipeline import CLAUSES, COMPLIANCE, wait_for
+from app.modules.contracts import service
+from helpers import add_member, create_contract, share_with, signup
+from test_pipeline import install_fake_llm, wait_for
 
 SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 
 
 @pytest.fixture
 def fake_llm(monkeypatch):
-    async def fake_chat_json(messages, schema):
-        if schema is pipeline.ExtractionResult:
-            return schema.model_validate(CLAUSES)
-        if schema is pipeline.ComplianceResult:
-            return schema.model_validate(COMPLIANCE)
+    install_fake_llm(monkeypatch)  # extraction and the compliance check
+
+    async def regenerate(messages, schema):  # the clause redraft
         return schema.model_validate({
             "text": "Le client paie sous 60 jours.", "rationale": "Aligns with the 60-day cap.",
             "addressed_finding_ids": ["f1", "f404"],
         })
 
-    monkeypatch.setattr(pipeline, "chat_json", fake_chat_json)
-    monkeypatch.setattr(service, "chat_json", fake_chat_json)
+    monkeypatch.setattr(service, "chat_json", regenerate)
 
 
 def analysed_contract(client):
@@ -99,7 +96,7 @@ def test_regenerate_reports_llm_failure(client, fake_llm, monkeypatch):
     signup(client)
     c = analysed_contract(client)
 
-    async def broken(messages, schema):
+    async def broken(messages, schema, **kwargs):
         raise LLMError("The AI service is unreachable (ConnectError)")
 
     monkeypatch.setattr(service, "chat_json", broken)
@@ -127,6 +124,7 @@ def test_only_admins_approve(client):
     c = create_contract(client)
     client.patch(f"/contract/{c['_id']}/status", json={"status": "under_review"})
     add_member(client, "member@acme.dz", "member")
+    share_with(client, c["_id"], "member@acme.dz")  # they can open it; approving is still the owner's
     res = client.patch(f"/contract/{c['_id']}/status", json={"status": "approved"})
     assert res.status_code == 403
 

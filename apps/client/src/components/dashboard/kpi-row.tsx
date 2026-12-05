@@ -7,6 +7,7 @@ import {
 import { PlainStatCard, type Stat } from "@/components/application/dashboard/stat-cards";
 import type { DashboardInsights } from "@/actions/hooks/use-dashboard-insights";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 export type AttentionTab = "all" | "attention" | "review" | "processing";
 
@@ -34,52 +35,52 @@ export function KpiRow({
     {
       stat: {
         icon: ShieldWarningIcon,
-        label: "Needs attention",
+        label: t("dashboard.kpi.attention"),
         value: String(insights.needsAttention.length),
         ...(insights.criticalCount > 0 && {
-          delta: `${insights.criticalCount} critical`,
+          delta: t("dashboard.kpi.critical", { count: insights.criticalCount }),
           deltaColor: "rose" as const,
         }),
       },
       tab: "attention",
-      description: "Open contracts with at least one critical or high finding",
+      description: t("dashboard.kpi.attentionHelp"),
     },
     {
       stat: {
         icon: HourglassMediumIcon,
-        label: "Awaiting review",
+        label: t("dashboard.kpi.review"),
         value: String(insights.awaitingReview.length),
       },
       tab: "review",
-      description: "Contracts under review, waiting for a decision",
+      description: t("dashboard.kpi.reviewHelp"),
     },
     {
       stat: {
         icon: ArrowsClockwiseIcon,
-        label: "Processing issues",
+        label: t("dashboard.kpi.processing"),
         value: String(insights.processingIssues.length),
         ...(insights.processingIssues.length > 0 && {
-          delta: "Needs retry",
+          delta: t("dashboard.kpi.needsRetry"),
           deltaColor: "rose" as const,
         }),
       },
       tab: "processing",
-      description: "Analysis failed, or is out of date after an edit",
+      description: t("dashboard.kpi.processingHelp"),
     },
     {
       stat: {
         icon: GaugeIcon,
-        label: "Avg compliance score",
-        value: avg === null ? "–" : `${Math.round(avg)}/100`,
+        label: t("dashboard.kpi.score"),
+        value: avg === null ? t("dashboard.kpi.noScores") : `${Math.round(avg)}/100`,
         ...(scoreBands.low > 0 && {
-          delta: `${scoreBands.low} below 50`,
+          delta: t("dashboard.kpi.below50", { count: scoreBands.low }),
           deltaColor: "rose" as const,
         }),
       },
       description:
         avg === null
-          ? "No analysed contracts yet"
-          : `${scoreBands.high} above 80, ${scoreBands.medium} between 50 and 80, ${scoreBands.low} below 50`,
+          ? t("dashboard.kpi.noneAnalysed")
+          : t("dashboard.kpi.bands", { high: scoreBands.high, medium: scoreBands.medium, low: scoreBands.low }),
     },
   ];
 
@@ -91,9 +92,9 @@ export function KpiRow({
             key={stat.label}
             type="button"
             title={description}
-            aria-label={`${stat.label}: ${stat.value}. ${description}. Show in table.`}
+            aria-label={t("dashboard.kpi.aria", { label: stat.label, value: stat.value, description })}
             onClick={() => onSelect(tab)}
-            className="group rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="group rounded-2xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <PlainStatCard
               stat={stat}

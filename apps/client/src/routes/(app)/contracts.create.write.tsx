@@ -749,7 +749,7 @@ function RouteComponent() {
             onClick={handleContinue}
             disabled={!content.trim()}
           >
-            Continue <CaretRightIcon className="size-4" />
+            Continue <CaretRightIcon className="rtl:-scale-x-100 size-4" />
           </Button>
         </div>
       </motion.div>

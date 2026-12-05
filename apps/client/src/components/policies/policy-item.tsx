@@ -4,7 +4,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { PencilSimpleIcon, PowerIcon } from "@phosphor-icons/react";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 import { PolicyStatus, type Policy } from "@/actions/policies";
 
 interface PolicyItemProps {
@@ -25,7 +25,7 @@ export function PolicyItem({
       className="border-b last:border-0"
     >
       <AccordionTrigger className="py-3 hover:no-underline">
-        <div className="flex items-center justify-between w-full pr-4">
+        <div className="flex items-center justify-between w-full pe-4">
           <div className="flex-1">
             <div className="flex items-center gap-3">
               <span className="font-medium">{policy.name}</span>

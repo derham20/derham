@@ -1,46 +1,60 @@
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
-import { CircleNotchIcon, ClockCounterClockwiseIcon, CloudArrowUpIcon, PulseIcon } from "@phosphor-icons/react";
-import { activityActions, type ActivityEntry } from "@/actions/activity";
-import { Button } from "@/components/ui/button";
+import { format, formatDistanceToNowStrict } from "@/lib/dates";
+import {
+  ArrowCounterClockwiseIcon,
+  CircleNotchIcon,
+  CloudArrowUpIcon,
+  EyeIcon,
+  PulseIcon,
+} from "@phosphor-icons/react";
+import type { ContractVersionEntry } from "@/actions/contracts";
+import { organizationsActions } from "@/actions/organizations";
+import { useContractVersions } from "@/actions/hooks/use-contracts";
 import { useSyncContract } from "@/actions/hooks/use-integrations";
+import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/base/skeleton/presets";
+import { cursorColorFor } from "@/lib/collab-ws";
+import { cn } from "@/lib/utils";
 
-const ACTION_LABELS: Record<string, string> = {
-  "contract.created": "created this contract",
-  "contract.updated": "updated this contract",
-  "contract.status_changed": "changed the status",
-  "contract.deleted": "deleted this contract",
-  "comment.created": "added a comment",
-};
-
-function describeEntry(entry: { action_type: string; metadata: Record<string, unknown> }) {
-  const label = ACTION_LABELS[entry.action_type] || entry.action_type;
-  if (entry.action_type === "contract.status_changed" && entry.metadata.new_status) {
-    return `${label} to "${entry.metadata.new_status}"`;
-  }
-  return label;
+/** What a version was: the upload or first draft, a live edit, a clause edit, a status change… */
+function describe(entry: ContractVersionEntry): string {
+  if (entry.version === 1) return "created this contract";
+  const fields = entry.changed_fields;
+  if (fields.includes("status")) return fields.includes("signature") ? "signed it" : "changed its status";
+  if (fields.includes("clauses")) return "edited a clause";
+  if (fields.includes("content")) return entry.sections.length ? "edited it live" : "edited the text";
+  if (fields.includes("file_name") || fields.includes("category")) return "renamed or recategorised it";
+  return "saved it";
 }
 
-// #47 follow-up: contract.updated/contract.clause_updated entries carry the
-// resulting version number (see app/api/contract.py) so this entry can point
-// at its real ContractVersion snapshot instead of just naming which fields
-// changed.
-function entryVersion(entry: ActivityEntry): number | null {
-  const version = entry.metadata.version;
-  return typeof version === "number" ? version : null;
+function Initial({ name, id }: { name: string; id: string | null }) {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-card"
+      style={{ backgroundColor: id ? cursorColorFor(id) : "#78716c" }}
+    >
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  );
 }
 
 interface ContractActivityProps {
   contractId: string;
+  /** The version open in the document, if not the latest: its row is marked. */
+  viewedVersion?: number | null;
   onViewVersion?: (version: number) => void;
 }
 
-export function ContractActivity({ contractId, onViewVersion }: ContractActivityProps) {
-  const { data: entries, isLoading } = useQuery({
-    queryKey: ["activity", "contract", contractId],
-    queryFn: () => activityActions.getContractFeed(contractId),
-  });
+/**
+ * Who changed the contract, what and when: one entry per saved version, with its author and co-authors, where it
+ * changed and by how much. A version whose text is kept opens in the document.
+ */
+export function ContractActivity({ contractId, viewedVersion, onViewVersion }: ContractActivityProps) {
+  const { data: versions, isLoading, isError, refetch } = useContractVersions(contractId);
+  const { data: members } = useQuery({ queryKey: ["org", "members"], queryFn: organizationsActions.getMembers });
+  const names = new Map((members ?? []).map((m) => [m.user_id, m.full_name || m.email]));
+  const nameOf = (id: string | null) => (id && names.get(id)) || "A former member";
   const syncContract = useSyncContract();
 
   return (
@@ -57,48 +71,83 @@ export function ContractActivity({ contractId, onViewVersion }: ContractActivity
           onClick={() => syncContract.mutate(contractId)}
           title="Push this contract's latest status and compliance summary to connected integrations"
         >
-          {syncContract.isPending ? (
-            <CircleNotchIcon className="size-4 animate-spin" />
-          ) : (
-            <CloudArrowUpIcon className="size-4" />
-          )}
+          {syncContract.isPending ? <CircleNotchIcon className="size-4 animate-spin" /> : <CloudArrowUpIcon className="size-4" />}
           Sync now
         </Button>
       </div>
 
       {isLoading && <ListSkeleton label="Loading activity" rows={4} />}
 
-      {!isLoading && entries?.length === 0 && (
+      {isError && (
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="text-muted-foreground">Couldn't load the activity.</span>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <ArrowCounterClockwiseIcon className="size-4" />
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {!isLoading && !isError && versions?.length === 0 && (
         <p className="text-sm text-muted-foreground">No activity yet on this contract.</p>
       )}
 
-      <div className="space-y-3">
-        {entries?.map((entry) => {
-          const version = entryVersion(entry);
+      <ol className="space-y-2">
+        {versions?.map((entry) => {
+          const people = [entry.author_id, ...entry.co_author_ids];
+          const who = people.map(nameOf);
+          const label = who.length === 1 ? who[0] : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`;
+          const when = new Date(entry.created_at);
+          const latest = entry.version === versions[0]?.version;
+          const open = viewedVersion === entry.version || (viewedVersion == null && latest);
           return (
-            <div
+            <li
               key={entry.id}
-              className="flex items-start justify-between p-3 border rounded-lg text-sm"
+              id={`version-${entry.version}`}
+              className={cn("flex gap-3 rounded-lg border p-3 text-sm", open && "border-orange-300 bg-orange-50/60")}
             >
-              <span>{describeEntry(entry)}</span>
-              <div className="flex items-center gap-3 shrink-0 ml-3">
-                {version !== null && onViewVersion && (
-                  <button
-                    onClick={() => onViewVersion(version)}
-                    className="flex items-center gap-1 text-xs text-orange-700 hover:underline"
-                  >
-                    <ClockCounterClockwiseIcon className="size-3.5" />
-                    v{version}
-                  </button>
-                )}
-                <span className="text-xs text-muted-foreground">
-                  {format(new Date(entry.created_at), "MMM d, h:mm a")}
-                </span>
+              <span className="flex -space-x-2">
+                {people.slice(0, 3).map((id, i) => <Initial key={`${id}-${i}`} id={id} name={nameOf(id)} />)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p>
+                  <span className="font-semibold">{label}</span> {describe(entry)}
+                </p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground/70">v{entry.version}{latest && " · latest"}</span>
+                  {entry.diff_summary.changed && entry.version > 1 && (
+                    <span className="font-medium">
+                      <span className="text-green-700">+{entry.diff_summary.lines_added}</span>{" "}
+                      <span className="text-destructive">−{entry.diff_summary.lines_removed}</span>
+                    </span>
+                  )}
+                  {entry.sections.length > 0 && (
+                    <span className="truncate" dir="auto" title={entry.sections.join(", ")}>
+                      in {entry.sections.slice(0, 2).join(", ")}
+                    </span>
+                  )}
+                  <time dateTime={entry.created_at} title={format(when, "d MMM yyyy, HH:mm")}>
+                    {formatDistanceToNowStrict(when, { addSuffix: true })}
+                  </time>
+                </p>
               </div>
-            </div>
+              {onViewVersion && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 self-center"
+                  disabled={!entry.kept || open}
+                  title={entry.kept ? undefined : "Saved before versions kept their text: it can't be opened"}
+                  onClick={() => onViewVersion(entry.version)}
+                >
+                  <EyeIcon className="size-4" />
+                  {open ? "Open" : "View"}
+                </Button>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }

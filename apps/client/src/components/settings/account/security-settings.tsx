@@ -2,11 +2,11 @@ import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CircleNotchIcon, LockIcon } from "@phosphor-icons/react";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { changePassword } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
+import { SettingRow, SettingsCard } from "../settings-ui";
 
 type Field = "current" | "next" | "confirm";
 type Errors = Partial<Record<Field, string>>;
@@ -29,6 +29,7 @@ export function SecuritySettings() {
     next: useRef<HTMLInputElement>(null),
     confirm: useRef<HTMLInputElement>(null),
   };
+  const touched = !!(values.current || values.next || values.confirm);
 
   const mutation = useMutation({
     mutationFn: () => changePassword(values.current, values.next),
@@ -60,14 +61,11 @@ export function SecuritySettings() {
     mutation.mutate();
   };
 
-  const field = (name: Field, label: string, autoComplete: string, hint?: string) => {
+  const field = (name: Field, label: string, description: string, autoComplete: string, hint?: string) => {
     const id = `password-${name}`;
     const describedBy = errors[name] ? `${id}-error` : hint ? `${id}-hint` : undefined;
     return (
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id} className="text-foreground/80">
-          {label}
-        </Label>
+      <SettingRow label={label} htmlFor={id} description={description}>
         <Input
           ref={refs[name]}
           id={id}
@@ -92,27 +90,39 @@ export function SecuritySettings() {
             </p>
           )
         )}
-      </div>
+      </SettingRow>
     );
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="p-6 border rounded-xl shadow-island bg-card">
-      <div className="flex items-center gap-3 mb-6">
-        <LockIcon className="size-5" />
-        <h3 className="text-lg font-semibold">Password</h3>
-      </div>
-      <div className="flex flex-col gap-6 max-w-md">
-        {field("current", "Current password", "current-password")}
-        {field("next", "New password", "new-password", `At least ${MIN_LENGTH} characters.`)}
-        {field("confirm", "Confirm new password", "new-password")}
-      </div>
-      <div className="flex justify-end mt-6">
-        <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending && <CircleNotchIcon className="animate-spin" />}
-          Update password
-        </Button>
-      </div>
-    </form>
+    <SettingsCard
+      icon={LockIcon}
+      title="Password"
+      description="Change the password you sign in with."
+      onSubmit={onSubmit}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!touched || mutation.isPending}
+            onClick={() => {
+              setValues({ current: "", next: "", confirm: "" });
+              setErrors({});
+            }}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={mutation.isPending}>
+            {mutation.isPending && <CircleNotchIcon className="animate-spin" />}
+            Update password
+          </Button>
+        </>
+      }
+    >
+      {field("current", "Current password", "To confirm it's you.", "current-password")}
+      {field("next", "New password", "Pick one you don't use anywhere else.", "new-password", `At least ${MIN_LENGTH} characters.`)}
+      {field("confirm", "Confirm new password", "Type the new password again.", "new-password")}
+    </SettingsCard>
   );
 }

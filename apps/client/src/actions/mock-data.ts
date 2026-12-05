@@ -17,9 +17,7 @@ import type {
 import type { User } from "./auth";
 import type { Organization } from "./organizations";
 import type { Comment } from "./comments";
-import type { Approval } from "./approvals";
 import type { ActivityEntry } from "./activity";
-import type { NotificationEntry, NotificationPreferences } from "./notifications";
 import type { Integration, SyncLogEntry } from "./integrations";
 import type { OrgSettings, UserSettings } from "./settings";
 
@@ -166,27 +164,11 @@ export const mockComments: Comment[] = [
   { id: "cm-1", contract_id: "ct-1", author_id: "user-2", text: "Can we push payment terms to 60 days?", clause_id: "c-2", resolved: false, created_at: daysAgo(1) },
 ];
 
-export const mockApprovals: Record<string, Approval> = {
-  "ct-1": { id: "ap-1", contract_id: "ct-1", reviewer_id: "user-1", assigned_by: "user-2", status: "pending", comment: null, created_at: daysAgo(1), decided_at: null },
-};
-
 export const mockActivity: ActivityEntry[] = [
   { id: "a-1", actor_id: "user-1", action_type: "contract.uploaded", target_type: "contract", target_id: "ct-1", metadata: { name: "Maintenance Service Agreement" }, created_at: daysAgo(2) },
   { id: "a-2", actor_id: "user-2", action_type: "comment.created", target_type: "contract", target_id: "ct-1", metadata: {}, created_at: daysAgo(1) },
   { id: "a-3", actor_id: "user-1", action_type: "contract.status_changed", target_type: "contract", target_id: "ct-2", metadata: { new_status: "approved" }, created_at: daysAgo(12) },
 ];
-
-export const mockNotifications: NotificationEntry[] = [
-  { id: "n-1", type: "approval_request", body: "Sara asked you to review Maintenance Service Agreement.", link: "/contracts/ct-1", read: false, created_at: daysAgo(1) },
-  { id: "n-2", type: "comment", body: "New comment on Maintenance Service Agreement.", link: "/contracts/ct-1", read: true, created_at: daysAgo(1) },
-];
-
-export const mockNotificationPrefs: NotificationPreferences = {
-  contract_updates: true,
-  policy_changes: true,
-  approval_requests: true,
-  weekly_summary: false,
-};
 
 export const mockIntegrations: Integration[] = [
   { provider: "webhook", status: "disconnected", config: {}, last_synced_at: null, error: null },
@@ -196,7 +178,7 @@ export const mockIntegrations: Integration[] = [
 export const mockSyncLogs: SyncLogEntry[] = [];
 
 export const mockUserSettings: UserSettings = { language: "en", timezone: "UTC" };
-export const mockOrgSettings: OrgSettings = { default_policy_id: null, approval_workflow: "single", retention_days: 365 };
+export const mockOrgSettings: OrgSettings = { default_policy_id: null, approval_workflow: "standard", retention_days: 365 };
 
 export function findContract(id: string): ContractDocument {
   const c = mockContracts.find((x) => x._id === id);

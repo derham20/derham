@@ -3,6 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { setPendingUpload, type PendingUpload } from "@/stores/pending-upload";
 import { FileArrowUpIcon, NotePencilIcon, ScanIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { t } from "@/i18n";
 
 interface UploadAction {
   icon: PhosphorIcon;
@@ -74,11 +75,11 @@ function FilePickAction({
   );
 }
 
-const BUTTONS: { label: string; action: UploadAction; primary?: boolean }[] = [
-  { label: "Import", action: actions[0], primary: true },
-  { label: "Create", action: actions[2] },
-  { label: "Scan", action: actions[1] },
-];
+const BUTTONS = [
+  { label: "dashboard.actions.import", action: actions[0], primary: true },
+  { label: "dashboard.actions.create", action: actions[2] },
+  { label: "dashboard.actions.scan", action: actions[1] },
+] as const satisfies readonly { label: string; action: UploadAction; primary?: boolean }[];
 
 /** The three key actions as header buttons (BoardUI template style); Import leads.
  *  White on orange is the user's call (2026-12-04), though DESIGN.md's "orange
@@ -86,7 +87,9 @@ const BUTTONS: { label: string; action: UploadAction; primary?: boolean }[] = [
 export function QuickActions({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
-      {BUTTONS.map(({ label, action, primary }) => {
+      {BUTTONS.map((button) => {
+        const { label, action } = button;
+        const primary = "primary" in button && button.primary;
         const cls = cn(
           "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           primary
@@ -96,7 +99,7 @@ export function QuickActions({ className }: { className?: string }) {
         const content = (
           <>
             <action.icon aria-hidden className={cn("size-4", !primary && "text-orange-700")} weight="bold" />
-            {label}
+            {t(label)}
           </>
         );
         return action.pick ? (

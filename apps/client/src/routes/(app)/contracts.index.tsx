@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 import { ContractStatus } from "@/actions/contracts";
 import { getStatusLabel, isTreated, STATUS_CHIP } from "@/lib/contract-status";
 import { Chip } from "@/components/base/badges/chip";
@@ -20,6 +20,9 @@ import {
 } from "@/components/base/table/table";
 import { Button } from "@/components/ui/button";
 import { TableSkeleton } from "@/components/base/skeleton/presets";
+import { useQuery } from "@tanstack/react-query";
+import { organizationsActions } from "@/actions/organizations";
+import { AssigneeStack } from "@/components/contracts/contract-access";
 
 export const Route = createFileRoute("/(app)/contracts/" as any)({
   component: RouteComponent,
@@ -39,6 +42,9 @@ function RouteComponent() {
 
   // Every contract of the org, so filters and pages cover all of them, not just a loaded slice.
   const { data, isLoading, error, refetch } = useAllContracts();
+  // FR-ACC-01: owners see every contract and who it's shared with; members only what they uploaded or were given.
+  const { data: org } = useQuery({ queryKey: ["org", "me"], queryFn: organizationsActions.getMyOrg });
+  const isOwner = org?.role === "owner";
 
   const navigate = useNavigate();
 
@@ -56,7 +62,8 @@ function RouteComponent() {
       if (processingStep === "pending") {
         matchesStatus =
           contract.status === ContractStatus.DRAFT ||
-          contract.status === ContractStatus.UNDER_REVIEW;
+          contract.status === ContractStatus.UNDER_REVIEW ||
+          contract.status === ContractStatus.CHANGES_REQUESTED;
       } else if (processingStep === "completed") {
         matchesStatus =
           contract.status === ContractStatus.APPROVED ||
@@ -160,14 +167,17 @@ function RouteComponent() {
               <TableColumn>Category</TableColumn>
               <TableColumn>Status</TableColumn>
               <TableColumn>Treatment</TableColumn>
+              {isOwner && <TableColumn>Access</TableColumn>}
               <TableColumn>Created</TableColumn>
               <TableColumn>Version</TableColumn>
             </TableHeader>
             <TableBody
               items={pageRows.map((contract, index) => ({ contract, index: offset + index }))}
               renderEmptyState={() => (
-                <p className="py-12 text-center text-sm text-muted-foreground">
-                  No contracts found matching your filters.
+                <p className="py-12 text-center text-sm text-muted-foreground text-pretty">
+                  {contracts.length === 0 && !isOwner
+                    ? "No contracts yet. An owner can share contracts with you, or you can import your own."
+                    : "No contracts found matching your filters."}
                 </p>
               )}
             >
@@ -180,7 +190,9 @@ function RouteComponent() {
                   <TableCell className="font-medium">
                     <span className="block max-w-xs truncate">{contract.file_name}</span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{contract.category || "—"}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {contract.category || <span className="text-xs">Not categorized</span>}
+                  </TableCell>
                   <TableCell>
                     <Chip color={STATUS_CHIP[contract.status] ?? "gray"}>{getStatusLabel(contract.status)}</Chip>
                   </TableCell>
@@ -189,6 +201,15 @@ function RouteComponent() {
                       {isTreated(contract) ? "Treated" : "Untreated"}
                     </Chip>
                   </TableCell>
+                  {isOwner && (
+                    <TableCell>
+                      {contract.assignees?.length ? (
+                        <AssigneeStack people={contract.assignees} />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Owners only</span>
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {format(new Date(contract.created_at), "d MMM yyyy HH:mm")}
                   </TableCell>

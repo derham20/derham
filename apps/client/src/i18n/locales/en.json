@@ -1,0 +1,242 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "contracts": "Contracts",
+    "policies": "Policies",
+    "aiChat": "AI chat",
+    "settings": "Settings",
+    "profile": "Profile",
+    "home": "Derham home",
+    "newContract": "New contract",
+    "logout": "Log out"
+  },
+  "notifications": {
+    "type": {
+      "contract_extracted": "Contract read",
+      "contract_extraction_failed": "Reading stopped",
+      "contract_checked": "Compliance check done",
+      "contract_check_failed": "Compliance check stopped",
+      "contract_review_requested": "Review requested",
+      "contract_approved": "Contract approved",
+      "contract_rejected": "Contract rejected",
+      "contract_changes_requested": "Changes requested",
+      "contract_signed": "Contract signed",
+      "contract_assigned": "Contract shared with you",
+      "policy_published": "Policy published",
+      "policy_discovery_done": "Policies found",
+      "policy_discovery_failed": "Policy discovery stopped",
+      "member_added": "Added to a team",
+      "member_joined": "New teammate",
+      "member_role_changed": "Role changed",
+      "member_removed": "Removed from a team"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier",
+    "open": "Open",
+    "title": "Notifications",
+    "empty": "You're all caught up.",
+    "bellUnread_one": "Notifications, {{count}} unread",
+    "bellUnread_other": "Notifications, {{count}} unread",
+    "tabs": {
+      "all": "All",
+      "mentions": "Mentions",
+      "system": "System"
+    },
+    "noneUnread": "No unread notifications",
+    "unread_one": "{{count}} unread",
+    "unread_other": "{{count}} unread",
+    "markAllRead": "Mark all read",
+    "category": "Notification category",
+    "unreadDot": "Unread"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "auth": {
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your account to continue",
+      "noAccount": "Don't have an account?",
+      "createOne": "Create one",
+      "submit": "Sign in"
+    },
+    "email": "Email",
+    "emailPlaceholder": "you@company.com",
+    "password": "Password",
+    "register": {
+      "joined": "You've joined your team",
+      "inviteInactive": "That invite is no longer active. Create an organisation or ask for a new invite.",
+      "joinTitle": "Join your team on Derham",
+      "title": "Create your account",
+      "joinSubtitle": "Create your account with the email you were invited at to join your team",
+      "subtitle": "Start managing contracts with AI",
+      "haveAccount": "Already have an account?",
+      "submit": "Create account"
+    },
+    "fullName": "Full name",
+    "fullNamePlaceholder": "Jane Cooper",
+    "passwordHint": "At least 8 characters",
+    "layout": {
+      "headline": "Every clause read, every risk flagged, before you sign.",
+      "pitch": "Upload a contract and Derham splits it into clauses, checks each one against your policies and flags what needs a second look."
+    }
+  },
+  "onboarding": {
+    "notEmail": "Not an email: {{list}}",
+    "org": {
+      "title": "Create your organization",
+      "subtitle": "Step 1 of 2 — you can rename this later",
+      "name": "Organization name",
+      "namePlaceholder": "Acme Legal Team"
+    },
+    "continue": "Continue",
+    "invite": {
+      "title": "Invite your team",
+      "subtitle": "Step 2 of 2 — optional, you can invite people later from Settings",
+      "email": "Teammate's email",
+      "emailPlaceholder": "teammate@company.com, another@company.com",
+      "add": "Add",
+      "remove": "Remove {{email}}",
+      "skip": "Skip for now",
+      "send": "Send invites"
+    }
+  },
+  "settings": {
+    "preferences": {
+      "title": "Language and region",
+      "description": "The language of the interface, and how dates and times read for you.",
+      "save": "Save preferences",
+      "loading": "Loading preferences",
+      "languageHelp": "The language of the interface. Arabic reads right to left.",
+      "timezone": "Time zone",
+      "timezoneHelp": "Used for due dates, activity and timestamps.",
+      "tz": {
+        "algiers": "Algiers (UTC+1)",
+        "paris": "Paris (Central European Time)",
+        "newYork": "New York (Eastern Time)"
+      }
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "retrying": "Retrying…"
+  },
+  "severity": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "info": "Info"
+  },
+  "status": {
+    "draft": "Draft",
+    "underReview": "Under review",
+    "changesRequested": "Changes requested",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "processingFailed": "Processing stopped",
+    "signed": "Signed",
+    "lock": {
+      "signed": "A signed contract can't be edited",
+      "approved": "Approved, so complete: its text can't change any more"
+    }
+  },
+  "dashboard": {
+    "welcomeName": "Welcome back, {{name}}",
+    "welcome": "Welcome back",
+    "subtitle": "Here's where your contracts stand today.",
+    "loadError": "Couldn't load your contract overview",
+    "loading": "Loading contract overview",
+    "kpi": {
+      "attention": "Needs attention",
+      "critical_one": "{{count}} critical",
+      "critical_other": "{{count}} critical",
+      "attentionHelp": "Open contracts with at least one critical or high finding",
+      "review": "Awaiting review",
+      "reviewHelp": "Contracts under review, waiting for a decision",
+      "processing": "Processing issues",
+      "needsRetry": "Needs retry",
+      "processingHelp": "Analysis failed, or is out of date after an edit",
+      "score": "Avg compliance score",
+      "noScores": "No scores yet",
+      "below50_one": "{{count}} below 50",
+      "below50_other": "{{count}} below 50",
+      "noneAnalysed": "No analysed contracts yet",
+      "bands": "{{high}} above 80, {{medium}} between 50 and 80, {{low}} below 50",
+      "aria": "{{label}}: {{value}}. {{description}}. Show in table."
+    },
+    "actions": {
+      "import": "Import",
+      "create": "Create",
+      "scan": "Scan"
+    },
+    "tabs": {
+      "all": "All",
+      "allEmpty": "No contracts yet.",
+      "attentionEmpty": "Nothing needs attention. Open contracts with critical or high findings show up here.",
+      "reviewEmpty": "No contract is waiting for a review decision.",
+      "processingEmpty": "Every analysis finished. Failed or out-of-date analyses show up here."
+    },
+    "signal": {
+      "stale": "Out of date",
+      "failed": "Analysis failed",
+      "running": "Analysing…",
+      "notAnalysed": "Not analysed",
+      "noFindings": "No findings",
+      "stopped": "Analysis stopped",
+      "notScored": "Not scored yet"
+    },
+    "table": {
+      "contract": "Contract",
+      "signal": "Signal",
+      "score": "Score",
+      "status": "Status",
+      "updated": "Updated"
+    },
+    "last": {
+      "title": "Last contracts",
+      "total_one": "{{count}} total",
+      "total_other": "{{count}} total",
+      "all": "All contracts",
+      "filter": "Filter contracts",
+      "pages": "Contracts pages"
+    }
+  },
+  "review": {
+    "compare": {
+      "title": "Review: what changed",
+      "subtitle_one": "Original v{{base}} next to v{{final}}, under review: {{count}} line changed",
+      "subtitle_other": "Original v{{base}} next to v{{final}}, under review: {{count}} lines changed",
+      "close": "Back to the document",
+      "legend": "Who changed what",
+      "former": "A former member",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "loadError": "Couldn't load the changes.",
+      "noChanges": "No change since the original: the text under review is the one that was first added.",
+      "original": "Original (v{{version}})",
+      "underReview": "Under review (v{{version}})",
+      "removedBy": "Removed by {{who}} in v{{version}}",
+      "addedBy": "Written by {{who}} in v{{version}}",
+      "originalShort": "Original",
+      "noOriginal": "The original can't be opened.",
+      "noText": "This version has no text yet.",
+      "removed": "Removed"
+    },
+    "start": "Start review",
+    "startHelp": "See the original next to this version, with each person's changes, before deciding",
+    "end": "End review",
+    "startFirst": "Start the review first"
+  },
+  "theme": {
+    "label": "Theme",
+    "help": "Light, dark, or the same as your device. Contracts stay on white paper.",
+    "system": "Same as my device",
+    "light": "Light",
+    "dark": "Dark",
+    "toDark": "Switch to the dark theme",
+    "toLight": "Switch to the light theme"
+  }
+}
