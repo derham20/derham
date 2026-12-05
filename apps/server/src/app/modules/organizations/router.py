@@ -17,6 +17,7 @@ from app.modules.organizations.schemas import (
     RoleUpdate,
 )
 from app.modules.organizations.service import MAX_AVATAR_BYTES, OrganizationService
+from app.core.ratelimit import INVITE, limited
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
@@ -58,7 +59,7 @@ async def create_org(data: OrganizationCreate, user: CurrentUser, service: Servi
     return await service.create_org(user, data.name)
 
 
-@router.post("/invites")
+@router.post("/invites", dependencies=[Depends(limited(INVITE))])
 async def invite(data: InviteIn, user: Owner, service: Service, background: BackgroundTasks) -> InviteOut:
     """Records the invites, then emails each person invited or added (after the response: mail is slow and
     may be down, and never fails the invite)."""

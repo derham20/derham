@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.core.errors import AppError
+from app.core.ratelimit import RateLimited
 from app.core.redis import redis
 from app.core.security import DUMMY_HASH, hash_password, new_token, verify_password
 from app.generated.db import models
@@ -63,7 +64,7 @@ class AuthService:
         if attempts == 1:
             await redis.expire(key, LOGIN_WINDOW_SECONDS)
         if attempts > LOGIN_MAX_ATTEMPTS:
-            raise AppError(429, "Too many login attempts. Try again in a few minutes.")
+            raise RateLimited(max(1, await redis.ttl(key)))
 
         user = await self.repo.get_user_by_email(email)
         if not verify_password(data.password, user.password_hash if user else DUMMY_HASH) or user is None:

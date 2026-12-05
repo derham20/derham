@@ -9,6 +9,7 @@ from app.modules.auth.schemas import ChangePasswordIn, LoginIn, RegisterIn, Stat
 from app.modules.auth.service import AuthService, create_session, delete_session
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.service import join_pending_invite
+from app.core.ratelimit import LOGIN, PASSWORD, REGISTER, client_ip, limited
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -31,7 +32,7 @@ async def start_session(response: Response, user_id) -> None:
     )
 
 
-@router.post("/register", status_code=201)
+@router.post("/register", status_code=201, dependencies=[Depends(limited(REGISTER, by="ip"))])
 async def register(data: RegisterIn, response: Response, service: Service, conn: DbConn) -> UserOut:
     user = await service.register(data)
     joined_org = await join_pending_invite(OrganizationRepository(conn), user.id, user.email)
@@ -39,9 +40,9 @@ async def register(data: RegisterIn, response: Response, service: Service, conn:
     return await service.user_out(user, joined_org)
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(limited(LOGIN, by="ip"))])
 async def login(data: LoginIn, request: Request, response: Response, service: Service) -> UserOut:
-    user = await service.login(data, request.client.host if request.client else "unknown")
+    user = await service.login(data, client_ip(request))
     await start_session(response, user.id)
     return await service.user_out(user)
 
@@ -70,7 +71,7 @@ async def update_me(data: UpdateProfileIn, user: CurrentUser, service: Service) 
     return await service.user_out(await service.update_name(user.id, data.full_name))
 
 
-@router.post("/change-password")
+@router.post("/change-password", dependencies=[Depends(limited(PASSWORD))])
 async def change_password(data: ChangePasswordIn, user: CurrentUser, service: Service) -> StatusOut:
     await service.change_password(user.id, data)
     return StatusOut(status="ok")

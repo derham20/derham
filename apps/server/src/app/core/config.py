@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     session_cookie: str = "derham_session"
     session_ttl_seconds: int = 7 * 24 * 3600
     cookie_secure: bool = False  # set true behind HTTPS
+    # Rate limiting (core/ratelimit.py). TRUSTED_PROXY_HOPS: how many proxies in front append to X-Forwarded-For
+    # (production: ngrok then nginx = 2); 0 trusts no header and takes the connection's address.
+    rate_limit_enabled: bool = True
+    trusted_proxy_hops: int = 0
 
     s3_endpoint_url: str = "http://localhost:9000"
     s3_access_key: str = "derham"
