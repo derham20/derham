@@ -203,5 +203,14 @@
       "filter": "Filter contracts",
       "pages": "Contracts pages"
     }
+  },
+  "theme": {
+    "label": "Theme",
+    "help": "Light, dark, or the same as your device. Contracts stay on white paper.",
+    "system": "Same as my device",
+    "light": "Light",
+    "dark": "Dark",
+    "toDark": "Switch to the dark theme",
+    "toLight": "Switch to the light theme"
   }
 }

@@ -11,6 +11,7 @@ import { routeTree } from "./routeTree.gen";
 import "./styles.css";
 // Before anything renders: the language, and the page direction that comes with it.
 import "./i18n";
+import "./lib/theme";
 
 // Create a new router instance
 

@@ -208,5 +208,14 @@
       "pages": "Pages des contrats",
       "total_many": "{{count}} au total"
     }
+  },
+  "theme": {
+    "label": "Thème",
+    "help": "Clair, sombre, ou comme votre appareil. Les contrats restent sur papier blanc.",
+    "system": "Comme mon appareil",
+    "light": "Clair",
+    "dark": "Sombre",
+    "toDark": "Passer au thème sombre",
+    "toLight": "Passer au thème clair"
   }
 }

@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChatCircleDotsIcon, ClipboardTextIcon, GearIcon, PlusIcon, ScalesIcon, SignOutIcon, SquaresFourIcon, UserIcon } from "@phosphor-icons/react";
+import { ChatCircleDotsIcon, ClipboardTextIcon, GearIcon, MoonIcon, PlusIcon, ScalesIcon, SignOutIcon, SquaresFourIcon, SunIcon, UserIcon } from "@phosphor-icons/react";
+import { setThemeChoice, useTheme } from "@/lib/theme";
 import logo from "@/assets/logo-square.svg";
 import { NavItem } from "@/components/layout/nav-item";
 import { logout } from "@/actions/auth";
@@ -44,6 +45,24 @@ const bottomNavItems = [
     to: "/profile",
   },
 ] as const;
+
+/** Light or dark, one tap (Settings → Preferences also offers "System"). */
+function ThemeToggle() {
+  const { resolved } = useTheme();
+  const next = resolved === "dark" ? "light" : "dark";
+  const label = next === "dark" ? t("theme.toDark") : t("theme.toLight");
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={() => setThemeChoice(next)}
+      className="text-muted-foreground transition-colors duration-300 hover:text-foreground focus-visible:rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      {resolved === "dark" ? <SunIcon className="size-6" /> : <MoonIcon className="size-6" />}
+    </button>
+  );
+}
 
 export function Navigation() {
   const location = useLocation();
@@ -103,6 +122,9 @@ export function Navigation() {
               <hr />
             </Fragment>
           ))}
+          <li className="flex justify-center">
+            <ThemeToggle />
+          </li>
           <li className="flex justify-center">
             <button
               type="button"

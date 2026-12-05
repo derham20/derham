@@ -234,7 +234,7 @@ function LiveEditor({
       <div className="mb-2 rounded-lg border bg-muted/40 px-1.5 py-1">
         <RichToolbar editor={editor} contractId={contractId} />
       </div>
-      <div className="min-h-[250px] h-[calc(95vh-33rem)] overflow-y-auto rounded-md border border-border bg-white">
+      <div className="min-h-[250px] h-[calc(95vh-33rem)] overflow-y-auto rounded-md border border-border bg-white paper">
         <EditorContent editor={editor} className="h-full [&_.ProseMirror]:h-full" />
       </div>
     </>

@@ -186,7 +186,7 @@ export function ContractSheet({
           <OriginalFilePages contractId={contract._id} contract={contract} />
         ) : (
           /* A4 sheet */
-          <div className="mx-auto max-w-[820px] rounded-sm bg-white shadow-md ring-1 ring-slate-300/80">
+          <div className="paper mx-auto max-w-[820px] rounded-sm bg-white shadow-md ring-1 ring-slate-300/80">
             {/* Letterhead */}
             <div className="border-b border-slate-200 px-6 pt-8 pb-6 sm:px-12">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">

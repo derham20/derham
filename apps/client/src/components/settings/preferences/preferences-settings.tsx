@@ -6,10 +6,13 @@ import { FormSkeleton } from "@/components/base/skeleton/presets";
 import { Button } from "@/components/ui/button";
 import { SettingRow, SettingsCard } from "../settings-ui";
 import { currentLanguage, LANGUAGES, setLanguage, t, type Language } from "@/i18n";
+import { setThemeChoice, useTheme, type ThemeChoice } from "@/lib/theme";
 
 export function PreferencesSettings() {
   const { data: userSettings, isLoading } = useUserSettings();
   const updateUserSettings = useUpdateUserSettings();
+  // The theme is this device's, applied at once (no save needed).
+  const theme = useTheme();
   // Shown: the interface's language (kept on this device), whatever the saved preference says.
   const [language, setLanguageChoice] = useState<string>(currentLanguage());
   const [timezone, setTimezone] = useState("UTC");
@@ -57,6 +60,17 @@ export function PreferencesSettings() {
                   {LANGUAGES[lang].label}
                 </SelectItem>
               ))}
+            </Select>
+          </SettingRow>
+          <SettingRow label={t("theme.label")} description={t("theme.help")}>
+            <Select
+              aria-label={t("theme.label")}
+              selectedKey={theme.choice}
+              onSelectionChange={(key) => setThemeChoice(String(key) as ThemeChoice)}
+            >
+              <SelectItem id="system">{t("theme.system")}</SelectItem>
+              <SelectItem id="light">{t("theme.light")}</SelectItem>
+              <SelectItem id="dark">{t("theme.dark")}</SelectItem>
             </Select>
           </SettingRow>
           <SettingRow label={t("settings.preferences.timezone")} description={t("settings.preferences.timezoneHelp")}>
