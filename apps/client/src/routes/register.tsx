@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { redirectIfSignedIn } from "@/actions/hooks/use-signed-in";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CircleNotchIcon, EnvelopeIcon, LockIcon, UserIcon } from "@phosphor-icons/react";
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/register")({
     email: typeof search.email === "string" ? search.email : undefined,
     invite: search.invite === 1 || search.invite === "1" || search.invite === true ? true : undefined,
   }),
+  // An invite link still shows the form: the invite can be for another address than the one signed in.
+  beforeLoad: ({ context, search }) => (search.invite ? undefined : redirectIfSignedIn(context.queryClient)),
   component: RegisterPage,
 });
 

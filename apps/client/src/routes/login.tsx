@@ -7,6 +7,7 @@ import { AuthLayout, AuthField } from "@/components/auth/auth-layout";
 import { login } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { redirectIfSignedIn } from "@/actions/hooks/use-signed-in";
 import { t } from "@/i18n";
 
 export const Route = createFileRoute("/login")({
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/login")({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     email: typeof search.email === "string" ? search.email : undefined,
   }),
+  beforeLoad: ({ context, search }) => redirectIfSignedIn(context.queryClient, search.redirect),
   component: LoginPage,
 });
 
