@@ -52,6 +52,8 @@ TABLES: list[tuple[str, str, tuple[str, ...], tuple[str, ...], str]] = [
      "WHERE c.org_id = :org AND t.id > :after ORDER BY t.id LIMIT :n"),
     ("chat_sessions", "id", ("title",), (),
      "SELECT t.id, {cols} FROM chat_sessions t WHERE t.org_id = :org AND t.id > :after ORDER BY t.id LIMIT :n"),
+    ("edit_proposals", "id", ("target", "new_text", "rationale", "applied_text"), (),
+     "SELECT t.id, {cols} FROM edit_proposals t WHERE t.org_id = :org AND t.id > :after ORDER BY t.id LIMIT :n"),
     ("chat_messages", "id", ("content",), ("tool_calls",),
      "SELECT t.id, {cols} FROM chat_messages t JOIN chat_sessions s ON s.id = t.session_id "
      "WHERE s.org_id = :org AND t.id > :after ORDER BY t.id LIMIT :n"),

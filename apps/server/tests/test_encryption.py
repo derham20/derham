@@ -193,3 +193,27 @@ def test_the_keyring_refuses_bad_keys():
     line = rotation.new_master_key()
     assert line.startswith("v2:") and len(base64.b64decode(line[3:])) == 32
     assert json.loads(json.dumps(line))
+
+
+def test_an_edit_proposal_is_sealed_too(client):
+    from app.core.database import engine
+    from app.generated.db.edit_proposals import CreateEditProposalParams
+    from app.modules.copilot.repository import ProposalRepository
+
+    signup(client)
+    org = org_of(client)
+    c = create_contract(client, name="Sale.pdf", content=f"# Prix\n\n{SECRET}.")
+
+    async def propose():
+        async with engine.begin() as conn:
+            return await ProposalRepository(conn).create(CreateEditProposalParams(
+                contract_id=UUID(c["_id"]), org_id=org, session_id=None, requested_by=None, kind="replace",
+                target=SECRET, new_text="Le salaire est de 1 000 000 DZD", rationale="Aligné sur la grille.",
+                base_version=c["version"]))
+
+    proposal = run(client, propose)
+    assert proposal.target == SECRET  # the app reads it as written
+    stored = raw(client, "SELECT target, new_text, rationale FROM edit_proposals WHERE id = :i", i=proposal.id)[0]
+    assert all(v.startswith("enc1:") for v in stored) and "987 654" not in " ".join(stored)
+    out = run(client, rotation.rotate_org, org)
+    assert out["still_in_use"] == {}  # proposals re-sealed with the new key like the rest
