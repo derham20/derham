@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useSignedIn } from "@/actions/hooks/use-signed-in";
 
 const NEEDS_ROW_ONE = [
   "analyze a contract",
@@ -28,6 +29,7 @@ const NEEDS_ROW_TWO = [
  */
 export function CTA() {
   const navigate = useNavigate();
+  const signedIn = useSignedIn();
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedNeed, setSelectedNeed] = useState<string>(NEEDS_ROW_ONE[0]);
   const [fullName, setFullName] = useState("");
@@ -235,10 +237,10 @@ export function CTA() {
                   Takes you straight to account setup with your email pre-filled.
                 </span>
                 <Link
-                  to="/login"
+                  to={signedIn ? "/dashboard" : "/login"}
                   className="font-semibold text-foreground underline-offset-4 hover:underline"
                 >
-                  Already have an account? Sign in →
+                  {signedIn ? "You're signed in: open your workspace →" : "Already have an account? Sign in →"}
                 </Link>
               </div>
             </motion.form>

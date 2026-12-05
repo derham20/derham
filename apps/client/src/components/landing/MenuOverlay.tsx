@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRightIcon, XIcon } from "@phosphor-icons/react";
 import { DerhamEmblem } from "./DerhamEmblem";
 import { scrollToLandingTarget } from "./landing-utils";
+import { useSignedIn } from "@/actions/hooks/use-signed-in";
 
 const OVERLAY_LINKS = [
   { num: "00", label: "Home", target: "#hero" },
@@ -20,6 +21,7 @@ interface MenuOverlayProps {
 
 /** Full-screen rounded Awake-style navigation overlay adapted to DESIGN.md. */
 export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
+  const signedIn = useSignedIn();
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -108,11 +110,11 @@ export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
 
               <div className="flex items-center gap-2.5">
                 <Link
-                  to="/login"
+                  to={signedIn ? "/dashboard" : "/login"}
                   onClick={onClose}
                   className="hidden sm:inline-flex items-center h-10 px-5 rounded-full bg-card/40 hover:bg-card/70 text-sm font-semibold text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
                 >
-                  Sign in
+                  {signedIn ? "Open workspace" : "Sign in"}
                 </Link>
                 <button
                   ref={closeBtnRef}
@@ -192,11 +194,11 @@ export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
               </div>
 
               <Link
-                to="/register"
+                to={signedIn ? "/dashboard" : "/register"}
                 onClick={onClose}
                 className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-foreground text-card px-5 h-10 font-semibold hover:bg-foreground/90 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-card/70"
               >
-                <span>Create account</span>
+                <span>{signedIn ? "Open workspace" : "Create account"}</span>
                 <ArrowRightIcon className="size-4" weight="bold" />
               </Link>
             </div>

@@ -4,6 +4,7 @@ import { ArrowDownRightIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { HeroInlineNav } from "./Navbar";
 import { HeroEmblems } from "./HeroEmblems";
 import { scrollToLandingTarget, useLiveTime } from "./landing-utils";
+import { useSignedIn } from "@/actions/hooks/use-signed-in";
 import { fadeUp, stagger } from "./motion-variants";
 
 interface HeroProps {
@@ -17,6 +18,7 @@ interface HeroProps {
  */
 export function Hero({ onOpenMenu, reducedMotion }: HeroProps) {
   const localTime = useLiveTime();
+  const signedIn = useSignedIn();
 
   return (
     <section
@@ -69,10 +71,10 @@ export function Hero({ onOpenMenu, reducedMotion }: HeroProps) {
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                to="/register"
+                to={signedIn ? "/dashboard" : "/register"}
                 className="group inline-flex items-center gap-2 h-11 px-6 rounded-full bg-foreground text-card text-sm font-semibold shadow-island hover:bg-foreground/90 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-card/80"
               >
-                <span>Get started free</span>
+                <span>{signedIn ? "Open your workspace" : "Get started free"}</span>
                 <ArrowRightIcon
                   className="size-4 transition-transform group-hover:translate-x-1"
                   weight="bold"
@@ -109,15 +111,19 @@ export function Hero({ onOpenMenu, reducedMotion }: HeroProps) {
           >
             Open workspace
           </Link>
-          <span aria-hidden="true" className="opacity-45">
-            ·
-          </span>
-          <Link
-            to="/login"
-            className="hover:underline underline-offset-4 transition-colors"
-          >
-            Sign in
-          </Link>
+          {!signedIn && (
+            <>
+              <span aria-hidden="true" className="opacity-45">
+                ·
+              </span>
+              <Link
+                to="/login"
+                className="hover:underline underline-offset-4 transition-colors"
+              >
+                Sign in
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </section>
