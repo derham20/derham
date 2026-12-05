@@ -10,6 +10,8 @@ import { MessageList } from "./message-list";
 import { parseRichBlock } from "./parse-rich-block";
 import { SuggestedQuestions } from "./suggested-questions";
 import type { Message, ToolCallTrace } from "./types";
+import type { EditProposal } from "@/actions/copilot";
+import { useCopilot } from "@/stores/copilot";
 
 /**
  * One conversation. Mounted per chat, so switching chats starts from that
@@ -48,6 +50,24 @@ export function ChatPanel({
 
   useEffect(() => stop, []);
 
+  // FR-AI-13: what became of each proposal (accepted, rejected…), kept apart from the messages: an answer still
+  // streaming re-renders its message from its own copy, which must not undo a decision made meanwhile.
+  const [decided, setDecided] = useState<Record<string, EditProposal>>({});
+  const updateProposal = (next: EditProposal) => setDecided((prev) => ({ ...prev, [next.id]: next }));
+  const shown = messages.map((m) =>
+    m.proposals?.some((p) => decided[p.id]) ? { ...m, proposals: m.proposals.map((p) => decided[p.id] ?? p) } : m,
+  );
+
+  // The preview beside the chat marks this conversation's proposals; leaving the chat clears them.
+  const setProposals = useCopilot((st) => st.setProposals);
+  const allProposals = shown.flatMap((m) => m.proposals ?? []);
+  const proposalsKey = allProposals.map((p) => `${p.id}:${p.status}`).join(",");
+  useEffect(() => {
+    setProposals(allProposals);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proposalsKey, setProposals]);
+  useEffect(() => () => useCopilot.getState().reset(), []);
+
   const sendMessage = async (text: string, history: Message[]) => {
     if (!text || isSending) return;
     const now = Date.now();
@@ -82,6 +102,8 @@ export function ChatPanel({
             onSessionStarted(event.session_id);
           }
           void queryClient.invalidateQueries({ queryKey: chatKeys.threads() });
+        } else if (event.type === "edit_proposal" && event.proposal) {
+          show({ proposals: [...(assistant.proposals ?? []), event.proposal] });
         } else if (event.type === "tool_call" && event.name) {
           toolCalls.push({ name: event.name, arguments: event.arguments });
           show({ toolCalls: [...toolCalls] });
@@ -102,6 +124,7 @@ export function ChatPanel({
     } finally {
       show({ isStreaming: false });
       setIsSending(false);
+      useCopilot.getState().setSelection(null); // the proposals now mark what the selection asked about
       void queryClient.invalidateQueries({ queryKey: chatKeys.all });
     }
   };
@@ -119,6 +142,21 @@ export function ChatPanel({
     if (lastUserIndex === -1) return;
     void sendMessage(messages[lastUserIndex].content, messages.slice(0, lastUserIndex));
   };
+
+  // The preview's selection actions (FR-AI-13): sent at once, or put in the box for the user to finish the question.
+  const outbox = useCopilot((st) => st.outbox);
+  useEffect(() => {
+    const next = outbox ? useCopilot.getState().takeOutbox() : null;
+    if (!next) return;
+    if (next.send && !isSending) {
+      void sendMessage(next.text, messages);
+    } else {
+      setInput(next.text);
+      inputRef.current?.focus();
+    }
+    // Only a new request runs this: the message list and sending state are read as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outbox]);
 
   return (
     <section aria-label="Conversation" className="flex min-h-0 flex-col rounded-xl border bg-card shadow-island">
@@ -138,7 +176,7 @@ export function ChatPanel({
           </p>
         </div>
       ) : (
-        <MessageList messages={messages} onRetry={handleRetry} />
+        <MessageList messages={shown} onRetry={handleRetry} onProposalChange={updateProposal} />
       )}
 
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 pb-6">

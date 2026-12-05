@@ -38,7 +38,10 @@ const DENIED_CODES = new Set([4401, 4403, 4404]);
 const RETRY_MS = [1000, 2000, 5000, 10000];
 
 function collabUrl(contractId: string): string {
-  const url = new URL(`/contracts/${contractId}/collab`, BASE_URL);
+  // The API's address may be relative (production: "/api" on the app's own host) or absolute (dev: :8000), and
+  // may have a path: resolve it against the page, then add ours after its path.
+  const url = new URL(BASE_URL, window.location.origin);
+  url.pathname = `${url.pathname.replace(/\/$/, "")}/contracts/${contractId}/collab`;
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.toString();
 }

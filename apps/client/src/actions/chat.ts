@@ -1,6 +1,7 @@
 import { api, BASE_URL, query } from "./api";
+import type { EditProposal } from "./copilot";
 
-export type ChatEventType = "session" | "token" | "tool_call" | "error" | "done";
+export type ChatEventType = "session" | "token" | "tool_call" | "edit_proposal" | "error" | "done";
 
 export interface ChatEvent {
   type: ChatEventType;
@@ -12,6 +13,8 @@ export interface ChatEvent {
   // tool_call
   name?: string;
   arguments?: string;
+  // edit_proposal (FR-AI-13): an edit shown as a card to accept or reject
+  proposal?: EditProposal;
   // error
   message?: string;
   code?: number;
@@ -39,6 +42,8 @@ export interface StoredChatMessage {
 
 export interface ChatSessionDetail extends ChatSession {
   messages: StoredChatMessage[];
+  /** The edits proposed in this conversation, oldest first (FR-AI-13). */
+  proposals?: EditProposal[];
 }
 
 // One SSE frame -> its event; comments and keep-alives have no data line.
