@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpIcon } from "@phosphor-icons/react";
 import { DerhamEmblem } from "./DerhamEmblem";
 import { scrollToLandingTarget, useLiveTime } from "./landing-utils";
+import { useSignedIn } from "@/actions/hooks/use-signed-in";
 
 /**
  * Section 7 — Awake-inspired dark rounded Footer adapted to DESIGN.md
@@ -9,6 +10,7 @@ import { scrollToLandingTarget, useLiveTime } from "./landing-utils";
  */
 export function Footer() {
   const localTime = useLiveTime();
+  const signedIn = useSignedIn();
 
   return (
     <footer className="rounded-2xl bg-foreground text-card px-5 py-10 md:px-10 md:py-14 shadow-island">
@@ -100,18 +102,29 @@ export function Footer() {
               <span className="text-xs font-semibold uppercase tracking-wider text-card/55">
                 Access
               </span>
-              <Link
-                to="/register"
-                className="text-card/85 hover:text-secondary transition-colors"
-              >
-                Create account
-              </Link>
-              <Link
-                to="/login"
-                className="text-card/85 hover:text-secondary transition-colors"
-              >
-                Sign in
-              </Link>
+              {signedIn ? (
+                <Link
+                  to="/dashboard"
+                  className="text-card/85 hover:text-secondary transition-colors"
+                >
+                  Open workspace
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    to="/register"
+                    className="text-card/85 hover:text-secondary transition-colors"
+                  >
+                    Create account
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="text-card/85 hover:text-secondary transition-colors"
+                  >
+                    Sign in
+                  </Link>
+                </>
+              )}
               <div className="pt-2 flex flex-col gap-0.5 text-xs text-card/55 tabular-nums">
                 <span>Local time</span>
                 <span className="text-card/85 font-semibold">{localTime}</span>
