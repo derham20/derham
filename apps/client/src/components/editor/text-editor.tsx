@@ -222,7 +222,7 @@ export function TextEditor({
           </>
         )}
 
-        <span className="text-xs text-muted-foreground ml-auto">
+        <span className="text-xs text-muted-foreground ms-auto">
           {wordCount} words • {charCount} characters
         </span>
       </div>

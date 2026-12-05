@@ -1,6 +1,6 @@
 import { CalendarBlankIcon, EnvelopeIcon, UserIcon } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { format, parseISO } from "date-fns";
+import { format, parseISO } from "@/lib/dates";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 
 export function ProfileHeader() {

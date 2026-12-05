@@ -94,9 +94,9 @@ async def accept(conn: AsyncConnection, user: OrgUser, contract_id: UUID, propos
     if version is None:
         # Its own transaction: the 409 below rolls back the request's, and the card must stay "out of date".
         async with engine.begin() as own:
-            await ProposalRepository(own).decide(proposal.id, "stale", user.id)
+            await ProposalRepository(own).decide(proposal.id, "stale", user.id, org_id=user.org_id)
         raise AppError(409, "The contract changed since this edit was proposed. Ask the assistant again.")
-    decided = await repo.decide(proposal.id, "accepted", user.id, written, version)
+    decided = await repo.decide(proposal.id, "accepted", user.id, written, version, org_id=user.org_id)
     if decided is None:
         raise AppError(409, "This proposal was already decided")
     await log_activity(conn, org_id=user.org_id, actor_id=user.id, action_type="contract.ai_edit_accepted",
@@ -107,7 +107,7 @@ async def accept(conn: AsyncConnection, user: OrgUser, contract_id: UUID, propos
 
 async def reject(conn: AsyncConnection, user: OrgUser, contract_id: UUID, proposal_id: UUID) -> dict[str, Any]:
     row, proposal = await _decidable(conn, user, contract_id, proposal_id, allow_read_only=True)
-    decided = await ProposalRepository(conn).decide(proposal.id, "rejected", user.id)
+    decided = await ProposalRepository(conn).decide(proposal.id, "rejected", user.id, org_id=user.org_id)
     if decided is None:
         raise AppError(409, "This proposal was already decided")
     return to_out(decided, row.file_name)

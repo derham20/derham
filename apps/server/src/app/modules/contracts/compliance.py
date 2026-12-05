@@ -27,6 +27,7 @@ from pydantic import BaseModel, BeforeValidator, Field
 
 from app.core.config import settings
 from app.core.llm import LLMError, OverthoughtError, chat_json
+from app.core.untrusted import DATA_RULE, clean
 from app.modules.contracts.doctypes import Feature, LegalType, PartyKind
 
 log = logging.getLogger(__name__)
@@ -132,8 +133,14 @@ def clause_hash(clause: dict[str, Any]) -> str:
 def context_hash(document_type: str, profile: Profile, rules: list[Rule]) -> str:
     """What every verdict depends on besides its clause: the document's kind and profile, and the rules in play.
     When it changes, nothing earlier is reused."""
+    # Only what decides the verdicts, not how the AI happened to word the profile this time (party names, the
+    # phrasing of the governing law): a re-read after an edit must not throw every earlier verdict away.
+    law = profile.governing_law.lower()
     basis = {"type": document_type, "rules": sorted(r.ref for r in rules),
-             "profile": profile.model_dump(exclude={"key_fields", "summary"})}
+             "legal_types": sorted(profile.legal_types), "party_kinds": sorted(profile.party_kinds()),
+             "international": profile.international, "features": sorted(profile.features),
+             "currencies": sorted({c.strip().upper() for c in profile.currencies if c.strip()}),
+             "algerian_law": any(w in law for w in ("alg", "الجزائر")) or not law}
     return hashlib.sha256(json.dumps(basis, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
 
 
@@ -297,7 +304,8 @@ CONTEXT_PROMPT = """You check contracts governed by Algerian law (written in Fre
 policy rules. You are given the document's context (its type and profile: parties, whether it is international, \
 governing law, currencies…). Judge everything in that context: a rule may hold for a domestic contract and not for an \
 international one, for a consumer and not between businesses. Write in English. Don't invent facts that aren't in the \
-text; findings support a human decision and are not legal advice."""
+text; findings support a human decision and are not legal advice.
+""" + DATA_RULE
 
 ROUTING_PROMPT = CONTEXT_PROMPT + """
 Task: decide which rules each clause must be checked against, from what the clause says and the document as a whole, \
@@ -341,12 +349,15 @@ async def _ask[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], wh
     A model that reasoned itself out of an answer is asked again thinking little: an answer in seconds rather than
     another long silence (and a clause left unchecked)."""
     last: LLMError | None = None
+    # A verdict's budget is capped: past it, the light retry below answers in seconds instead of a minute of reasoning.
+    budget = settings.llm_check_max_tokens if schema is Verdicts else None
     for attempt in range(2):
         try:
             # Cached: the same clause, rules and context are answered from Redis (another contract, a re-run).
             if fast and settings.llm_fast_model:
-                return await chat_json(messages, schema, model=settings.llm_fast_model, cached=True, light=light)
-            return await chat_json(messages, schema, cached=True, light=light)
+                return await chat_json(messages, schema, model=settings.llm_fast_model, cached=True, light=light,
+                                       max_tokens=budget)
+            return await chat_json(messages, schema, cached=True, light=light, max_tokens=budget)
         except OverthoughtError as exc:
             log.warning("compliance: %s overthought (attempt %d): retrying with light reasoning", what, attempt + 1)
             light = True
@@ -431,7 +442,8 @@ def score_of(results: list[tuple[Rule, Verdict]]) -> float:
 
 
 async def check(document_type: str, profile: Profile, clauses: list[dict[str, Any]], policies: list[Any],
-                progress: Any = None, previous: dict[str, Any] | None = None) -> Outcome:
+                progress: Any = None, previous: dict[str, Any] | None = None,
+                distrust: set[str] | None = None) -> Outcome:
     """The whole check; `progress(percent, message)` is told how far it got. `previous`: the last check's cache:
     clauses whose text is unchanged keep their verdicts (in the same context), and only the others are checked.
     The rules about the whole document are checked every time (an edit anywhere may change them)."""
@@ -439,6 +451,9 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
         if progress:
             await progress(percent, message)
 
+    # The model reads the clauses cleaned (no invisible characters, no chat-role markers): untrusted.clean.
+    clauses = [{**c, "heading": clean(str(c.get("heading") or "")), "text": clean(str(c.get("text") or ""))}
+               for c in clauses]
     rules = [r for r in rules_from(policies) if can_apply(r, profile)]
     by_id = {r.id: r for r in rules}
     by_ref = {r.ref: r for r in rules}
@@ -525,6 +540,10 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
     checked = await asyncio.gather(
         *(check_clause(cid, rs) for cid, rs in clause_rules.items() if rs), check_document())
     results = reused + [r for batch in checked for r in batch]
+    # A clause carrying text aimed at an AI (or hidden text) can't come out "complies" on the model's word: the very
+    # text that may have swayed the model is in it. A person checks it (untrusted.inspect).
+    results = [(cid, rule, _distrusted(v) if cid in (distrust or set()) and v.status == "compliant" else v)
+               for cid, rule, v in results]
     if to_check and len(set(unrouted)) >= len(to_check) and not results:
         raise LLMError("The AI service didn't answer for any clause: try again in a moment")
 
@@ -577,6 +596,15 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
         cache=_cache(fingerprint, to_check, hashes, results, set(unrouted), known),
         rechecked=len(to_check), reused=len(clauses) - len(to_check),
     )
+
+
+DISTRUSTED = ("Not confirmed automatically: this clause contains text aimed at AI reviewers or hidden text, so the "
+              "automatic verdict can't be trusted. Check it by hand.")
+
+
+def _distrusted(verdict: Verdict) -> Verdict:
+    return verdict.model_copy(update={"status": "partial", "reason": f"{DISTRUSTED} (The model said: {verdict.reason})"
+                                      if verdict.reason else DISTRUSTED, "confidence": min(verdict.confidence, 0.3)})
 
 
 def _cache(fingerprint: str, checked: list[dict[str, Any]], hashes: dict[str, str],

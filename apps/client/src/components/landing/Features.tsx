@@ -58,8 +58,8 @@ function Features() {
 
   return (
     <div className="w-full flex flex-col items-center justify-center gap-16 relative pb-20 px-4">
-      <img src="hero-right-icon.svg" className="absolute right-0 top-0" />
-      <img src="hero-left-icon.svg" className="absolute left-0 top-0" />
+      <img src="hero-right-icon.svg" className="absolute end-0 top-0" />
+      <img src="hero-left-icon.svg" className="absolute start-0 top-0" />
       <BackgroundMotifs items={MOTIFS} />
 
       <div className="relative border border-solid border-gray-300 size-[480px] rounded-full flex items-center justify-center">

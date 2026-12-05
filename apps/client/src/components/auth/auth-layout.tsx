@@ -4,6 +4,8 @@ import { EyeIcon, EyeSlashIcon, type Icon as PhosphorIcon } from "@phosphor-icon
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 interface AuthFieldProps extends Omit<ComponentProps<typeof Input>, "id"> {
   id: string;
@@ -21,11 +23,11 @@ export function AuthField({ id, label, icon: Icon, type, className, ...props }: 
         {label}
       </Label>
       <div className="relative">
-        <Icon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <Icon className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
         <Input
           id={id}
           type={isPassword && revealed ? "text" : type}
-          className={cn("h-11 rounded-xl pl-10", isPassword && "pr-10", className)}
+          className={cn("h-11 rounded-xl ps-10", isPassword && "pe-10", className)}
           {...props}
         />
         {isPassword && (
@@ -33,7 +35,7 @@ export function AuthField({ id, label, icon: Icon, type, className, ...props }: 
             type="button"
             onClick={() => setRevealed((r) => !r)}
             aria-pressed={revealed}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-orange-700/60"
+            className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-orange-700/60"
           >
             {revealed ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             <span className="sr-only">{revealed ? "Hide password" : "Show password"}</span>
@@ -58,11 +60,11 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
       <div className="relative hidden md:flex flex-col justify-between overflow-hidden bg-primary p-12 text-foreground">
         <div
           aria-hidden
-          className="absolute -top-24 -right-24 size-96 rounded-full bg-white/10"
+          className="absolute -top-24 -end-24 size-96 rounded-full bg-white/10"
         />
         <div
           aria-hidden
-          className="absolute bottom-0 left-0 size-72 rounded-full bg-black/10 -translate-x-1/3 translate-y-1/3"
+          className="absolute bottom-0 start-0 size-72 rounded-full bg-black/10 -translate-x-1/3 translate-y-1/3"
         />
 
         <Link to="/" className="relative z-10 flex items-center gap-3">
@@ -74,11 +76,10 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
 
         <div className="relative z-10 max-w-md flex flex-col gap-4">
           <p className="font-title text-4xl font-bold leading-tight text-balance">
-            Every clause read, every risk flagged, before you sign.
+            {t("auth.layout.headline")}
           </p>
           <p className="text-foreground/80 text-lg text-pretty">
-            Upload a contract and Derham splits it into clauses, checks each one
-            against your policies and flags what needs a second look.
+            {t("auth.layout.pitch")}
           </p>
         </div>
 
@@ -90,12 +91,14 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
       <div className="relative flex flex-col justify-center px-6 py-8 sm:px-12 lg:px-16 md:overflow-hidden">
         <div
           aria-hidden
-          className="hidden md:block absolute -top-32 -left-32 size-96 rounded-full bg-primary/5 blur-2xl"
+          className="hidden md:block absolute -top-32 -start-32 size-96 rounded-full bg-primary/5 blur-2xl"
         />
         <div
           aria-hidden
-          className="hidden md:block absolute bottom-0 right-0 size-80 rounded-full bg-secondary/10 blur-2xl"
+          className="hidden md:block absolute bottom-0 end-0 size-80 rounded-full bg-secondary/10 blur-2xl"
         />
+
+        <LanguageSwitcher className="relative z-10 mx-auto mb-4 w-full max-w-md justify-end" />
 
         {/* The auth card (ported from BoardUI's auth-card): an island holding title, form and footer. */}
         <div className="relative mx-auto w-full max-w-md rounded-xl border bg-card p-6 shadow-island sm:p-8">

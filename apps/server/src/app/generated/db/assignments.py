@@ -22,11 +22,16 @@ ON CONFLICT DO NOTHING
 
 GET_CONTRACT_FOR = """-- name: get_contract_for \\:one
 
-SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts c
+SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated FROM contracts c
 WHERE c.id = :p1 AND c.org_id = :p2
   AND (:p3\\:\\:uuid IS NULL OR c.created_by = :p3\\:\\:uuid
        OR EXISTS (SELECT 1 FROM contract_assignments a
-                  WHERE a.contract_id = c.id AND a.user_id = :p3\\:\\:uuid))
+                  WHERE a.contract_id = c.id AND a.user_id = :p3\\:\\:uuid)
+       -- FR-WF-02\\: a legal reviewer also sees every contract under review, and the ones they decided.
+       OR c.review->>'reviewer_id' = :p3\\:\\:text
+       OR (c.status = 'under_review' AND EXISTS (
+             SELECT 1 FROM memberships m
+             WHERE m.user_id = :p3\\:\\:uuid AND m.org_id = c.org_id AND m.role = 'legal')))
 """
 
 
@@ -94,9 +99,10 @@ class AsyncQuerier:
             extraction=row[19],
             compliance=row[20],
             signature=row[21],
-            created_at=row[22],
-            uploaded_at=row[23],
-            last_updated=row[24],
+            review=row[22],
+            created_at=row[23],
+            uploaded_at=row[24],
+            last_updated=row[25],
         )
 
     async def list_assignees(self, *, contract_ids: List[uuid.UUID]) -> AsyncIterator[ListAssigneesRow]:

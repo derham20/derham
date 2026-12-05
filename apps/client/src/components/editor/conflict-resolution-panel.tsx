@@ -43,7 +43,7 @@ export function ConflictResolutionPanel({
       {hasContentDiff ? (
         <div className="border rounded-lg overflow-hidden">
           <div className="grid grid-cols-2 bg-muted/60 text-xs font-semibold">
-            <div className="p-2 border-r">Their version (saved)</div>
+            <div className="p-2 border-e">Their version (saved)</div>
             <div className="p-2">Your draft (unsaved)</div>
           </div>
           <div className="max-h-80 overflow-y-auto font-mono text-xs">
@@ -58,7 +58,7 @@ export function ConflictResolutionPanel({
                     : ""
                 }`}
               >
-                <div className="p-1 px-2 border-r whitespace-pre-wrap break-words">
+                <div className="p-1 px-2 border-e whitespace-pre-wrap break-words">
                   {line.type !== "added" ? line.text : ""}
                 </div>
                 <div className="p-1 px-2 whitespace-pre-wrap break-words">

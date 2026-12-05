@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.core.redis import redis
+from app.core.crypto import open_cache, seal_cache
 
 log = logging.getLogger(__name__)
 
@@ -42,12 +43,13 @@ async def create_job(org_id: uuid.UUID, job_type: str, contract_id: uuid.UUID | 
         "user_id": str(user_id) if user_id else None,
         "status": "pending", "progress": 0, "stage_message": "Queued", "result": None, "error": None,
     }
-    await redis.set(_key(job_id), json.dumps(job), ex=JOB_TTL_SECONDS)
+    await redis.set(_key(job_id), seal_cache(json.dumps(job)), ex=JOB_TTL_SECONDS)
     return job_id
 
 
 async def get_job(job_id: str) -> dict[str, Any] | None:
-    raw = await redis.get(_key(job_id))
+    # Sealed in Redis (core/crypto.seal_cache): a job's result holds clauses and findings.
+    raw = open_cache(await redis.get(_key(job_id)))
     return json.loads(raw) if raw else None
 
 
@@ -57,7 +59,7 @@ async def update_job(job_id: str, **fields: Any) -> None:
         return
     was_over = job["status"] in TERMINAL
     job.update(fields)
-    await redis.set(_key(job_id), json.dumps(job, default=str), ex=JOB_TTL_SECONDS)
+    await redis.set(_key(job_id), seal_cache(json.dumps(job, default=str)), ex=JOB_TTL_SECONDS)
     if job["status"] in TERMINAL and not was_over:
         from app.modules.notifications.service import job_finished  # avoids an import cycle
 

@@ -128,7 +128,7 @@ export function SignaturePad({ defaultName, onChange }: SignaturePadProps) {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className="w-full border rounded-lg bg-white touch-none"
+        className="paper w-full border rounded-lg bg-white touch-none"
       />
 
       {mode === "draw" && (

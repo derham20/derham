@@ -267,8 +267,11 @@ def test_upload_stores_original_in_rustfs_and_delete_removes_it(client):
     row = asyncio.run(_file_row(c["_id"]))
     assert row["needs_ocr"] is False and row["size_bytes"] == len(original)
     assert row["storage_key"].endswith(".txt") and c["_id"] in row["storage_key"]
-    assert asyncio.run(storage.get_file(row["storage_key"])) == original
+    # On the app's own loop (the key store shares its database connections).
+    assert client.portal.call(storage.get_file, row["storage_key"]) == original
+    stored = client.portal.call(storage.get_stored, row["storage_key"])
+    assert stored.startswith(b"DRHMENC1") and original not in stored  # encrypted at rest
 
     client.delete(f"/contract/{c['_id']}")
     with pytest.raises(AppError):
-        asyncio.run(storage.get_file(row["storage_key"]))
+        client.portal.call(storage.get_file, row["storage_key"])

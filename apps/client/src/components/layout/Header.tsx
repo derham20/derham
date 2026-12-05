@@ -8,14 +8,14 @@ export function Header() {
 
   if (!title) return null;
   return (
-    <header className="sticky top-0 left-0 right-0 pb-4 mb-2 z-10">
+    <header className="sticky top-0 start-0 end-0 pb-4 mb-2 z-10">
       <div className="flex items-center justify-between gap-4">
         {title.type === "back" ? (
           <Link
             to={title.backPath}
             className="flex items-center gap-1 mb-2 text-muted-foreground font-medium"
           >
-            <CaretLeftIcon className="size-4 translate-y-px" />
+            <CaretLeftIcon className="rtl:-scale-x-100 size-4 translate-y-px" />
             {title.back}
           </Link>
         ) : (

@@ -136,6 +136,12 @@ Approval of a contract (`under_review → approved`) requires **owner** for now 
 - **FR-AUD-02** Every save creates a version entry computed by the backend (content hash, author, lines added/removed, changed fields).
 - **FR-AUD-03** The log is hash-chained. `verify` returns `valid`, `broken_at`, `checked` and a plain statement of the guarantee. Admins export it as CSV and can purge entries before a date (per the retention setting).
 
+### Data protection
+- **FR-SEC-01** Contracts are encrypted at rest: their text, formatted document, clauses, findings, profile and analysis, every kept version, review notes, chat titles and messages, and uploaded files. A database dump, a backup or the object store shows only ciphertext (AES-256-GCM, each value bound to its organisation, table and column). File names, statuses and dates stay readable so lists can sort.
+- **FR-SEC-02** Each organisation has its own data key, stored only wrapped by a master key that lives in the server's environment (`MASTER_KEYS`), never in the database, git or backups. Each file has its own key, wrapped by its organisation's key.
+- **FR-SEC-03** Keys rotate without downtime: a new master key re-wraps the organisation keys; a new organisation key re-seals that organisation's data in batches, never overwriting an edit made meanwhile. Retired keys are kept until old backups expire, then destroyed. Every rotation is in the activity log. See [encryption.md](encryption.md).
+- **FR-SEC-04** Redis holds no contract and no usable session: AI answers and job state are sealed, sessions are stored by a hash of their token, and logs never quote a contract.
+
 ### Settings and integrations
 
 - **FR-SET-01** User settings: language (default `en`) and timezone (default should be `Africa/Algiers`). Org settings: default policy, approval workflow, retention days.

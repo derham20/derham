@@ -67,6 +67,7 @@ class Contract:
     extraction: Any
     compliance: Any
     signature: Optional[Any]
+    review: Optional[Any]
     created_at: datetime.datetime
     uploaded_at: datetime.datetime
     last_updated: datetime.datetime
@@ -206,6 +207,25 @@ class NotificationPreference:
     contract_updates: bool
     policy_changes: bool
     approval_requests: bool
+
+
+@dataclasses.dataclass()
+class ObjectKey:
+    storage_key: str
+    org_id: uuid.UUID
+    key_version: int
+    wrapped: memoryview
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class OrgKey:
+    org_id: uuid.UUID
+    version: int
+    kek_version: str
+    wrapped: memoryview
+    created_at: datetime.datetime
+    retired_at: Optional[datetime.datetime]
 
 
 @dataclasses.dataclass()

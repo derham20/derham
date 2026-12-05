@@ -3,11 +3,14 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-/** A key fact to mark in the document: its words, as found in the contract's text. */
+/** A key fact to mark in the document: its words, as found in the contract's text. With `color`, a change to show
+ *  in review instead (FR-WF-02): marked in its author's colour, struck through when it was removed. */
 export interface Highlight {
   key: string;
   label: string;
   text: string;
+  color?: string;
+  struck?: boolean;
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -40,8 +43,47 @@ export function blocks(doc: PMNode): { text: string; at: number[] }[] {
   return out;
 }
 
+/** A change's mark: its author's colour; removed text struck through in that colour. */
+function changeAttrs(h: Highlight): Record<string, string> {
+  const c = h.color ?? "#78716c";
+  return {
+    class: h.struck ? "review-change review-change-removed" : "review-change",
+    title: h.label,
+    "data-change": h.key,
+    style: `--change-color: ${c}`,
+  };
+}
+
+/** Changes are found in document order (the same words may occur twice): each search starts after the last hit. */
+function changeDecorations(all: { text: string; at: number[] }[], highlights: Highlight[]): Decoration[] {
+  const found: Decoration[] = [];
+  let block = 0;
+  let from = 0;
+  for (const h of highlights) {
+    const re = pattern(h.text);
+    if (!re) continue;
+    const search = (start: number, offset: number) => {
+      for (let b = start; b < all.length; b++) {
+        const text = b === start ? all[b].text.slice(offset) : all[b].text;
+        const m = re.exec(text);
+        if (m) return { b, index: m.index + (b === start ? offset : 0), length: m[0].length };
+      }
+      return null;
+    };
+    const hit = search(block, from) ?? search(0, 0);
+    if (!hit) continue;
+    const at = all[hit.b].at;
+    found.push(Decoration.inline(at[hit.index], at[hit.index + hit.length - 1] + 1, changeAttrs(h)));
+    block = hit.b;
+    from = hit.index + hit.length;
+  }
+  return found;
+}
+
 function decorations(doc: PMNode, highlights: Highlight[]): DecorationSet {
   const all = blocks(doc);
+  const changes = highlights.filter((h) => h.color);
+  if (changes.length) return DecorationSet.create(doc, changeDecorations(all, changes));
   const found: Decoration[] = [];
   highlights.forEach((h, i) => {
     // The whole excerpt in one block; else its first line (an excerpt may run over two paragraphs).

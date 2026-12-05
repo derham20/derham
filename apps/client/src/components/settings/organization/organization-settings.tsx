@@ -69,7 +69,7 @@ function OrganizationCard() {
               <Button asChild variant="ghost" size="sm" className="group">
                 <Link to="/settings" search={{ tab: "team" }}>
                   Manage team
-                  <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-1" />
+                  <ArrowRightIcon className="rtl:-scale-x-100 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
               </Button>
             </div>

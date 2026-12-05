@@ -12,7 +12,7 @@ class Answer(BaseModel):
 def test_the_same_question_is_answered_from_the_cache(client, monkeypatch):
     asked: list[str] = []
 
-    async def model(messages, schema, *, model=None, effort=None):
+    async def model(messages, schema, **kwargs):
         asked.append(messages[-1]["content"])
         return schema(status=f"answer {len(asked)}")
 
@@ -30,7 +30,7 @@ def test_the_same_question_is_answered_from_the_cache(client, monkeypatch):
 
 
 def test_a_cache_that_is_down_is_skipped(client, monkeypatch):
-    async def model(messages, schema, *, model=None, effort=None):
+    async def model(messages, schema, **kwargs):
         return schema(status="from the model")
 
     class Down:
@@ -53,7 +53,7 @@ def test_an_overthought_check_is_asked_again_with_light_reasoning(monkeypatch):
 
     calls: list[bool] = []
 
-    async def model(messages, schema, *, model=None, cached=False, light=False):
+    async def model(messages, schema, *, light=False, **kwargs):
         calls.append(light)
         if not light:
             raise llm.OverthoughtError("thought too long")

@@ -44,7 +44,7 @@ log = logging.getLogger(__name__)
 IDLE_SECONDS = 45.0  # a pause this long ends a batch of edits
 MAX_SECONDS = 600.0  # a batch never runs longer than this
 TICK_SECONDS = 2.0  # how often a room checks whether to save
-READ_ONLY = {"approved", "signed"}  # FR-WF-01: the text is settled once approved
+READ_ONLY = {"approved", "signed"}  # FR-WF-01: approval completes a contract: its text is settled
 # FR-AI-13: how the assistant types an accepted edit into the live document. At most this many steps each way,
 # STEP_SECONDS apart, so any edit takes a second or two to watch, however long it is.
 TYPE_STEPS, ERASE_STEPS, STEP_SECONDS = 40, 10, 0.035

@@ -5,7 +5,12 @@ SELECT * FROM contracts c
 WHERE c.id = sqlc.arg(id) AND c.org_id = sqlc.arg(org_id)
   AND (sqlc.narg(viewer_id)::uuid IS NULL OR c.created_by = sqlc.narg(viewer_id)::uuid
        OR EXISTS (SELECT 1 FROM contract_assignments a
-                  WHERE a.contract_id = c.id AND a.user_id = sqlc.narg(viewer_id)::uuid));
+                  WHERE a.contract_id = c.id AND a.user_id = sqlc.narg(viewer_id)::uuid)
+       -- FR-WF-02: a legal reviewer also sees every contract under review, and the ones they decided.
+       OR c.review->>'reviewer_id' = sqlc.narg(viewer_id)::text
+       OR (c.status = 'under_review' AND EXISTS (
+             SELECT 1 FROM memberships m
+             WHERE m.user_id = sqlc.narg(viewer_id)::uuid AND m.org_id = c.org_id AND m.role = 'legal')));
 
 -- name: ListAssignees :many
 SELECT a.contract_id, a.user_id, u.full_name, u.email, a.created_at

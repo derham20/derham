@@ -1,6 +1,7 @@
 import { CircleIcon, InfoIcon, WarningCircleIcon, WarningIcon, type Icon } from "@phosphor-icons/react";
 import { Severity, type ComplianceFinding } from "@/actions/contracts";
 import type { ChipColor } from "@/components/base/badges/chip";
+import { t } from "@/i18n";
 
 /** Worst first. */
 export const SEVERITY_ORDER: Severity[] = [
@@ -29,12 +30,13 @@ export const SEVERITY_ICON: Record<Severity, Icon> = {
   [Severity.INFO]: InfoIcon,
 };
 
+// Getters: each label is read in the current language.
 export const SEVERITY_LABEL: Record<Severity, string> = {
-  [Severity.CRITICAL]: "Critical",
-  [Severity.HIGH]: "High",
-  [Severity.MEDIUM]: "Medium",
-  [Severity.LOW]: "Low",
-  [Severity.INFO]: "Info",
+  get [Severity.CRITICAL]() { return t("severity.critical"); },
+  get [Severity.HIGH]() { return t("severity.high"); },
+  get [Severity.MEDIUM]() { return t("severity.medium"); },
+  get [Severity.LOW]() { return t("severity.low"); },
+  get [Severity.INFO]() { return t("severity.info"); },
 };
 
 const rank = (s: string) => {
