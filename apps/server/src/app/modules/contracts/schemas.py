@@ -6,7 +6,14 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.modules.contracts.doctypes import DocumentType
 
-ContractStatus = Literal["draft", "under_review", "approved", "rejected", "signed", "processing_failed"]
+ContractStatus = Literal["draft", "under_review", "changes_requested", "approved", "rejected", "signed",
+                         "processing_failed"]
+
+
+class ClauseRequestIn(BaseModel):
+    """FR-WF-02: a change a reviewer asks for in one clause."""
+    clause_id: Annotated[str, Field(min_length=1, max_length=64)]
+    note: Annotated[str, Field(min_length=1, max_length=2000)]
 StageStatus = Literal["pending", "running", "done", "failed", "stale"]
 SortBy = Literal["created_at", "last_updated", "file_name", "status"]
 
@@ -70,6 +77,8 @@ class ContractOut(BaseModel):
     extraction: StageState
     compliance: StageState
     signature: dict[str, Any] | None
+    # FR-WF-02: the last review decision: reviewer_id, reviewer_name, reviewer_role, decision, note, decided_at.
+    review: dict[str, Any] | None = None
     active_job: ActiveJob | None = None
     # Who else may open it besides the owners and its uploader (FR-ACC-01).
     assignees: list[AssigneeOut] = []
@@ -130,6 +139,10 @@ class StatusUpdateIn(BaseModel):
     status: ContractStatus
     expected_version: Annotated[int, Field(ge=1)] | None = None
     signature_image: SignatureImage | None = None
+    # FR-WF-02: the reviewer's note on a decision (required to reject: what to change).
+    note: Annotated[str, Field(max_length=2000)] | None = None
+    # FR-WF-02: on changes_requested, the clauses to change, each with what to change (at least one).
+    clause_requests: Annotated[list[ClauseRequestIn], Field(max_length=100)] = []
 
 
 TreatmentAction = Literal["extract_clauses", "compliance_check", "retry_extraction", "retry_compliance"]

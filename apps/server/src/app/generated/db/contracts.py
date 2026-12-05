@@ -17,14 +17,14 @@ CHOOSE_DOCUMENT_TYPE = """-- name: choose_document_type \\:one
 UPDATE contracts SET document_type = :p1, document_type_locked = true,
     last_updated = now()
 WHERE id = :p2 AND org_id = :p3
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated
 """
 
 
 CREATE_CONTRACT = """-- name: create_contract \\:one
 INSERT INTO contracts (org_id, created_by, file_name, category, content, content_doc, extraction, compliance)
 VALUES (:p1, :p2, :p3, :p4, :p5, :p8\\:\\:jsonb, :p6, :p7)
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated
 """
 
 
@@ -46,7 +46,7 @@ DELETE FROM contracts WHERE id = :p1 AND org_id = :p2
 
 
 GET_CONTRACT = """-- name: get_contract \\:one
-SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts WHERE id = :p1 AND org_id = :p2
+SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated FROM contracts WHERE id = :p1 AND org_id = :p2
 """
 
 
@@ -58,18 +58,23 @@ SELECT contract_id, file_name, content_type, storage_key, size_bytes, needs_ocr,
 GET_CONTRACT_STATS = """-- name: get_contract_stats \\:one
 SELECT
   count(*)\\:\\:int AS total,
-  count(*) FILTER (WHERE status IN ('draft', 'under_review'))\\:\\:int AS pending,
+  count(*) FILTER (WHERE status IN ('draft', 'under_review', 'changes_requested'))\\:\\:int AS pending,
   count(*) FILTER (WHERE status IN ('approved', 'signed'))\\:\\:int AS completed,
   count(*) FILTER (WHERE status = 'rejected')\\:\\:int AS discarded,
   -- FR-PIPE-08\\: treated means both stages are done, never inferred from empty fields.
   count(*) FILTER (WHERE NOT (extraction->>'status' = 'done' AND compliance->>'status' = 'done'))\\:\\:int AS untreated,
   count(*) FILTER (WHERE created_by = :p1)\\:\\:int AS mine
 FROM contracts
-WHERE org_id = :p2
+WHERE contracts.org_id = :p2
   -- FR-ACC-01\\: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
   AND (:p3\\:\\:uuid IS NULL OR contracts.created_by = :p3\\:\\:uuid
        OR EXISTS (SELECT 1 FROM contract_assignments ca
-                  WHERE ca.contract_id = contracts.id AND ca.user_id = :p3\\:\\:uuid))
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = :p3\\:\\:uuid)
+       -- FR-WF-02\\: a legal reviewer also sees every contract under review, and the ones they decided.
+       OR contracts.review->>'reviewer_id' = :p3\\:\\:text
+       OR (contracts.status = 'under_review' AND EXISTS (
+             SELECT 1 FROM memberships m
+             WHERE m.user_id = :p3\\:\\:uuid AND m.org_id = contracts.org_id AND m.role = 'legal')))
 """
 
 
@@ -151,13 +156,18 @@ class ListContractVersionsRow:
 
 
 LIST_CONTRACTS = """-- name: list_contracts \\:many
-SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated FROM contracts
-WHERE org_id = :p1
+SELECT id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated FROM contracts
+WHERE contracts.org_id = :p1
   AND (:p2\\:\\:text IS NULL OR status = :p2\\:\\:text)
   -- FR-ACC-01\\: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
   AND (:p3\\:\\:uuid IS NULL OR contracts.created_by = :p3\\:\\:uuid
        OR EXISTS (SELECT 1 FROM contract_assignments ca
-                  WHERE ca.contract_id = contracts.id AND ca.user_id = :p3\\:\\:uuid))
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = :p3\\:\\:uuid)
+       -- FR-WF-02\\: a legal reviewer also sees every contract under review, and the ones they decided.
+       OR contracts.review->>'reviewer_id' = :p3\\:\\:text
+       OR (contracts.status = 'under_review' AND EXISTS (
+             SELECT 1 FROM memberships m
+             WHERE m.user_id = :p3\\:\\:uuid AND m.org_id = contracts.org_id AND m.role = 'legal')))
 ORDER BY
   CASE WHEN :p4\\:\\:text = 'created_at_asc'    THEN created_at END ASC,
   CASE WHEN :p4\\:\\:text = 'created_at_desc'   THEN created_at END DESC,
@@ -245,7 +255,7 @@ SET clauses = :p1, content = :p2, content_doc = :p3\\:\\:jsonb,
     compliance = :p4,
     version = version + 1, last_updated = now()
 WHERE id = :p5 AND org_id = :p6 AND version = :p7
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated
 """
 
 
@@ -271,7 +281,7 @@ SET content      = COALESCE(:p1\\:\\:text, content),
     version      = version + 1,
     last_updated = now()
 WHERE id = :p7 AND org_id = :p8 AND version = :p9
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated
 """
 
 
@@ -291,9 +301,9 @@ class UpdateContractFieldsParams:
 UPDATE_CONTRACT_STATUS = """-- name: update_contract_status \\:one
 UPDATE contracts
 SET status = :p1, signature = COALESCE(:p2\\:\\:jsonb, signature),
-    version = version + 1, last_updated = now()
-WHERE id = :p3 AND org_id = :p4 AND version = :p5
-RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, created_at, uploaded_at, last_updated
+    review = COALESCE(:p3\\:\\:jsonb, review), version = version + 1, last_updated = now()
+WHERE id = :p4 AND org_id = :p5 AND version = :p6
+RETURNING id, org_id, created_by, file_name, category, document_type, document_type_locked, profile, analysis_cache, content, content_doc, status, version, clauses, findings, metrics, compliance_score, executive_summary, recommendation, extraction, compliance, signature, review, created_at, uploaded_at, last_updated
 """
 
 
@@ -301,6 +311,7 @@ RETURNING id, org_id, created_by, file_name, category, document_type, document_t
 class UpdateContractStatusParams:
     status: str
     signature: Optional[Any]
+    review: Optional[Any]
     id: uuid.UUID
     org_id: uuid.UUID
     expected_version: int
@@ -337,9 +348,10 @@ class AsyncQuerier:
             extraction=row[19],
             compliance=row[20],
             signature=row[21],
-            created_at=row[22],
-            uploaded_at=row[23],
-            last_updated=row[24],
+            review=row[22],
+            created_at=row[23],
+            uploaded_at=row[24],
+            last_updated=row[25],
         )
 
     async def create_contract(self, arg: CreateContractParams) -> Optional[models.Contract]:
@@ -378,9 +390,10 @@ class AsyncQuerier:
             extraction=row[19],
             compliance=row[20],
             signature=row[21],
-            created_at=row[22],
-            uploaded_at=row[23],
-            last_updated=row[24],
+            review=row[22],
+            created_at=row[23],
+            uploaded_at=row[24],
+            last_updated=row[25],
         )
 
     async def delete_contract(self, *, id: uuid.UUID, org_id: uuid.UUID) -> int:
@@ -414,9 +427,10 @@ class AsyncQuerier:
             extraction=row[19],
             compliance=row[20],
             signature=row[21],
-            created_at=row[22],
-            uploaded_at=row[23],
-            last_updated=row[24],
+            review=row[22],
+            created_at=row[23],
+            uploaded_at=row[24],
+            last_updated=row[25],
         )
 
     async def get_contract_file(self, *, contract_id: uuid.UUID) -> Optional[models.ContractFile]:
@@ -542,9 +556,10 @@ class AsyncQuerier:
                 extraction=row[19],
                 compliance=row[20],
                 signature=row[21],
-                created_at=row[22],
-                uploaded_at=row[23],
-                last_updated=row[24],
+                review=row[22],
+                created_at=row[23],
+                uploaded_at=row[24],
+                last_updated=row[25],
             )
 
     async def save_compliance(self, arg: SaveComplianceParams) -> None:
@@ -619,9 +634,10 @@ class AsyncQuerier:
             extraction=row[19],
             compliance=row[20],
             signature=row[21],
-            created_at=row[22],
-            uploaded_at=row[23],
-            last_updated=row[24],
+            review=row[22],
+            created_at=row[23],
+            uploaded_at=row[24],
+            last_updated=row[25],
         )
 
     async def update_contract_fields(self, arg: UpdateContractFieldsParams) -> Optional[models.Contract]:
@@ -661,18 +677,20 @@ class AsyncQuerier:
             extraction=row[19],
             compliance=row[20],
             signature=row[21],
-            created_at=row[22],
-            uploaded_at=row[23],
-            last_updated=row[24],
+            review=row[22],
+            created_at=row[23],
+            uploaded_at=row[24],
+            last_updated=row[25],
         )
 
     async def update_contract_status(self, arg: UpdateContractStatusParams) -> Optional[models.Contract]:
         row = (await self._conn.execute(sqlalchemy.text(UPDATE_CONTRACT_STATUS), {
             "p1": arg.status,
             "p2": arg.signature,
-            "p3": arg.id,
-            "p4": arg.org_id,
-            "p5": arg.expected_version,
+            "p3": arg.review,
+            "p4": arg.id,
+            "p5": arg.org_id,
+            "p6": arg.expected_version,
         })).first()
         if row is None:
             return None
@@ -699,7 +717,8 @@ class AsyncQuerier:
             extraction=row[19],
             compliance=row[20],
             signature=row[21],
-            created_at=row[22],
-            uploaded_at=row[23],
-            last_updated=row[24],
+            review=row[22],
+            created_at=row[23],
+            uploaded_at=row[24],
+            last_updated=row[25],
         )

@@ -19,7 +19,8 @@ CREATE TABLE contracts (
     -- NULL: none yet (written before it existed): built from `content`.
     content_doc       JSONB,
     status            TEXT NOT NULL DEFAULT 'draft'
-                      CHECK (status IN ('draft', 'under_review', 'approved', 'rejected', 'signed', 'processing_failed')),
+                      CHECK (status IN ('draft', 'under_review', 'changes_requested', 'approved', 'rejected', 'signed',
+                                        'processing_failed')),
     version           INT NOT NULL DEFAULT 1,
     -- Pipeline output (FR-PIPE-01, FR-AI-01/02). Only ever what the LLM returned.
     clauses           JSONB NOT NULL DEFAULT '[]',
@@ -32,6 +33,10 @@ CREATE TABLE contracts (
     extraction        JSONB NOT NULL,
     compliance        JSONB NOT NULL,
     signature         JSONB,
+    -- The last review decision: {reviewer_id, reviewer_name, reviewer_role, decision, note, decided_at,
+    -- clause_requests: [{clause_id, heading, note}]} (the clauses to change, on changes_requested). A legal reviewer
+    -- keeps access to the contracts they decided (FR-WF-02).
+    review            JSONB,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     uploaded_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_updated      TIMESTAMPTZ NOT NULL DEFAULT now()

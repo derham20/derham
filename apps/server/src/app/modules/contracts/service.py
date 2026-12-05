@@ -85,6 +85,7 @@ def to_out(row: models.Contract, active_job: ActiveJob | None = None) -> Contrac
         extraction=StageState(**from_json(row.extraction)),
         compliance=StageState(**from_json(row.compliance)),
         signature=from_json(row.signature),
+        review=from_json(row.review),
         active_job=active_job,
     )
 
@@ -106,13 +107,25 @@ def line_diff(old: str, new: str) -> tuple[int, int]:
 # FR-WF-01. processing_failed is only set (and cleared) by the pipeline.
 TRANSITIONS = {
     "draft": {"under_review"},
-    "under_review": {"approved", "rejected"},
+    "under_review": {"approved", "rejected", "changes_requested"},
+    "changes_requested": {"under_review"},  # the author changed the clauses and sends it back
     "rejected": {"under_review"},
     "approved": {"signed"},
 }
-OWNER_ONLY = {"approved", "rejected"}
+# FR-WF-02: the review decision, taken by an owner or a legal reviewer.
+DECISIONS = {"approved", "rejected", "changes_requested"}
+# Approval completes a contract: from then on its text is what was approved, and can only be signed.
+COMPLETED = {"approved", "signed"}
+
+
+def ensure_editable(row: models.Contract) -> None:
+    """A completed contract's text can't change (its name and category can)."""
+    if row.status in COMPLETED:
+        raise AppError(409, "This contract is complete: it was approved, so its text can't change any more")
+REVIEWER_ROLES = {"owner", "legal"}
 # How a decision reads in the uploader's notification: "Amina approved Contract.pdf."
-DECISION_WORDS = {"approved": "approved", "rejected": "rejected", "signed": "signed"}
+DECISION_WORDS = {"approved": "approved", "rejected": "rejected", "changes_requested": "requested changes to",
+                  "signed": "signed"}
 
 REGENERATE_PROMPT = """You redraft one clause of a contract governed by Algerian law so it resolves the listed compliance findings. Keep the clause's original language (French, Arabic or English), legal register and intent; change only what the findings require. Return JSON:
 {"text": str, "rationale": str, "addressed_finding_ids": [str]}
@@ -349,6 +362,8 @@ class ContractService:
             richdoc.from_markdown(data.content) if data.content is not None else None)
         old_doc = richdoc.doc_of(old.content_doc, old.content)
         content_changed = doc is not None and doc != old_doc
+        if content_changed:
+            ensure_editable(old)
         content = richdoc.to_text(doc) if doc is not None and content_changed else None
         pending = json.dumps(stage("pending")) if content_changed else None
         row = await self.repo.update_fields(
@@ -440,6 +455,7 @@ class ContractService:
 
     async def update_clause(self, user: OrgUser, contract_id: UUID, clause_id: str, data: ClauseUpdateIn) -> models.Contract:
         old = await self.get_row(user, contract_id)
+        ensure_editable(old)
         await self._ensure_idle(contract_id)
         clauses = from_json(old.clauses) or []
         clause = next((c for c in clauses if c.get("clause_id") == clause_id), None)
@@ -474,6 +490,7 @@ class ContractService:
     async def regenerate_clause(self, user: OrgUser, contract_id: UUID, clause_id: str) -> RegenerationOut:
         """FR-AI-07: a proposal only. Nothing is saved until the user confirms with update_clause."""
         row = await self.get_row(user, contract_id)
+        ensure_editable(row)
         clause = next((c for c in from_json(row.clauses) or [] if c.get("clause_id") == clause_id), None)
         if clause is None:
             raise AppError(404, "Clause not found")
@@ -502,8 +519,19 @@ class ContractService:
         old = await self.get_row(user, contract_id)
         if data.status not in TRANSITIONS.get(old.status, set()):
             raise AppError(409, f"A contract can't go from {old.status.replace('_', ' ')} to {data.status.replace('_', ' ')}")
-        if data.status in OWNER_ONLY and user.role != "owner":
-            raise AppError(403, "Only the owner can approve or reject a contract")
+        review = None
+        if data.status in DECISIONS:
+            if user.role not in REVIEWER_ROLES:
+                raise AppError(403, "Only an owner or a legal reviewer can approve, reject or request changes")
+            note = (data.note or "").strip()
+            if data.status == "rejected" and not note:
+                raise AppError(422, "Say why the contract is rejected, so its author knows what to change")
+            requests = self._clause_requests(old, data) if data.status == "changes_requested" else []
+            review = json.dumps({
+                "reviewer_id": str(user.id), "reviewer_name": user.full_name, "reviewer_role": user.role,
+                "decision": data.status, "note": note or None, "decided_at": datetime.now(UTC).isoformat(),
+                "clause_requests": requests,
+            }, ensure_ascii=False)
         signature = None
         if data.status == "signed":
             if not data.signature_image:
@@ -514,7 +542,7 @@ class ContractService:
             })
         row = await self.repo.update_status(
             UpdateContractStatusParams(
-                status=data.status, signature=signature, id=contract_id, org_id=user.org_id,
+                status=data.status, signature=signature, review=review, id=contract_id, org_id=user.org_id,
                 expected_version=data.expected_version or old.version,
             )
         )
@@ -526,17 +554,39 @@ class ContractService:
         await self._notify_decision(user, row)
         return row
 
+    @staticmethod
+    def _clause_requests(row: models.Contract, data: StatusUpdateIn) -> list[dict[str, Any]]:
+        """The clauses a reviewer asks to change: each one of this contract's clauses, once, with what to change."""
+        if not data.clause_requests:
+            raise AppError(422, "Pick at least one clause to change, and say what to change in it")
+        clauses = {c.get("clause_id"): c for c in (from_json(row.clauses) or [])}
+        requests: dict[str, dict[str, Any]] = {}
+        for r in data.clause_requests:
+            clause = clauses.get(r.clause_id)
+            if clause is None:
+                raise AppError(422, f"This contract has no clause {r.clause_id}")
+            note = r.note.strip()
+            if not note:
+                raise AppError(422, "Say what to change in each clause you pick")
+            requests[r.clause_id] = {"clause_id": r.clause_id, "heading": clause.get("heading") or "", "note": note}
+        return list(requests.values())
+
     async def _notify_decision(self, user: OrgUser, row: models.Contract) -> None:
-        """FR-NOT-01 approval requests: a contract sent for review tells the owners (they decide); a decision
-        tells whoever uploaded the contract. Nobody is told about their own action."""
+        """FR-NOT-01 approval requests: a contract sent for review tells those who decide (owners and legal
+        reviewers); a decision tells whoever uploaded the contract, with the reviewer's note. Nobody is told about
+        their own action."""
         link = f"/contracts/{row.id}"
         if row.status == "under_review":
-            owners = await members_except(self.repo.conn, user.org_id, user.id, owners_only=True)
-            notes = [Note(o, "contract.review_requested", f"{user.full_name} sent {row.file_name} for your review.",
-                          link, "approval_requests") for o in owners]
+            reviewers = await members_except(self.repo.conn, user.org_id, user.id, roles=REVIEWER_ROLES)
+            notes = [Note(r, "contract.review_requested", f"{user.full_name} sent {row.file_name} for your review.",
+                          link, "approval_requests") for r in reviewers]
         elif row.status in DECISION_WORDS and row.created_by and row.created_by != user.id:
+            review = (from_json(row.review) or {}) if row.status in DECISIONS else {}
+            note, asked = review.get("note"), len(review.get("clause_requests") or [])
+            where = f" in {asked} clause{'s' if asked != 1 else ''}" if asked else ""
             notes = [Note(row.created_by, f"contract.{row.status}",
-                          f"{user.full_name} {DECISION_WORDS[row.status]} {row.file_name}.", link, "approval_requests")]
+                          f"{user.full_name} {DECISION_WORDS[row.status]} {row.file_name}{where}."
+                          + (f" “{note[:200]}”" if note else ""), link, "approval_requests")]
         else:
             return
         await notify(self.repo.conn, notes)

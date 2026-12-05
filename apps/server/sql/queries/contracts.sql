@@ -8,12 +8,17 @@ SELECT * FROM contracts WHERE id = $1 AND org_id = $2;
 
 -- name: ListContracts :many
 SELECT * FROM contracts
-WHERE org_id = sqlc.arg(org_id)
+WHERE contracts.org_id = sqlc.arg(org_id)
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)
   -- FR-ACC-01: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
   AND (sqlc.narg(viewer_id)::uuid IS NULL OR contracts.created_by = sqlc.narg(viewer_id)::uuid
        OR EXISTS (SELECT 1 FROM contract_assignments ca
-                  WHERE ca.contract_id = contracts.id AND ca.user_id = sqlc.narg(viewer_id)::uuid))
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = sqlc.narg(viewer_id)::uuid)
+       -- FR-WF-02: a legal reviewer also sees every contract under review, and the ones they decided.
+       OR contracts.review->>'reviewer_id' = sqlc.narg(viewer_id)::text
+       OR (contracts.status = 'under_review' AND EXISTS (
+             SELECT 1 FROM memberships m
+             WHERE m.user_id = sqlc.narg(viewer_id)::uuid AND m.org_id = contracts.org_id AND m.role = 'legal')))
 ORDER BY
   CASE WHEN sqlc.arg(sort)::text = 'created_at_asc'    THEN created_at END ASC,
   CASE WHEN sqlc.arg(sort)::text = 'created_at_desc'   THEN created_at END DESC,
@@ -38,18 +43,23 @@ VALUES ($1, $2, $3, $4, sqlc.arg(co_author_ids)::uuid[], $5, $6, $7, sqlc.arg(se
 -- name: GetContractStats :one
 SELECT
   count(*)::int AS total,
-  count(*) FILTER (WHERE status IN ('draft', 'under_review'))::int AS pending,
+  count(*) FILTER (WHERE status IN ('draft', 'under_review', 'changes_requested'))::int AS pending,
   count(*) FILTER (WHERE status IN ('approved', 'signed'))::int AS completed,
   count(*) FILTER (WHERE status = 'rejected')::int AS discarded,
   -- FR-PIPE-08: treated means both stages are done, never inferred from empty fields.
   count(*) FILTER (WHERE NOT (extraction->>'status' = 'done' AND compliance->>'status' = 'done'))::int AS untreated,
   count(*) FILTER (WHERE created_by = sqlc.arg(user_id))::int AS mine
 FROM contracts
-WHERE org_id = sqlc.arg(org_id)
+WHERE contracts.org_id = sqlc.arg(org_id)
   -- FR-ACC-01: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
   AND (sqlc.narg(viewer_id)::uuid IS NULL OR contracts.created_by = sqlc.narg(viewer_id)::uuid
        OR EXISTS (SELECT 1 FROM contract_assignments ca
-                  WHERE ca.contract_id = contracts.id AND ca.user_id = sqlc.narg(viewer_id)::uuid));
+                  WHERE ca.contract_id = contracts.id AND ca.user_id = sqlc.narg(viewer_id)::uuid)
+       -- FR-WF-02: a legal reviewer also sees every contract under review, and the ones they decided.
+       OR contracts.review->>'reviewer_id' = sqlc.narg(viewer_id)::text
+       OR (contracts.status = 'under_review' AND EXISTS (
+             SELECT 1 FROM memberships m
+             WHERE m.user_id = sqlc.narg(viewer_id)::uuid AND m.org_id = contracts.org_id AND m.role = 'legal')));
 
 -- name: SetContractStages :exec
 UPDATE contracts
@@ -105,7 +115,7 @@ RETURNING *;
 -- name: UpdateContractStatus :one
 UPDATE contracts
 SET status = sqlc.arg(status), signature = COALESCE(sqlc.narg(signature)::jsonb, signature),
-    version = version + 1, last_updated = now()
+    review = COALESCE(sqlc.narg(review)::jsonb, review), version = version + 1, last_updated = now()
 WHERE id = sqlc.arg(id) AND org_id = sqlc.arg(org_id) AND version = sqlc.arg(expected_version)
 RETURNING *;
 

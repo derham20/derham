@@ -67,6 +67,7 @@ class Contract:
     extraction: Any
     compliance: Any
     signature: Optional[Any]
+    review: Optional[Any]
     created_at: datetime.datetime
     uploaded_at: datetime.datetime
     last_updated: datetime.datetime
