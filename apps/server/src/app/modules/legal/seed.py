@@ -15,6 +15,7 @@ import argparse
 import asyncio
 import gzip
 import json
+from urllib.parse import urlparse
 import sqlite3
 import struct
 import time
@@ -24,6 +25,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.embeddings import EmbeddingError, embed_counted, embeddings_configured, to_pgvector
 from app.modules.legal.repository import LegalRepository
+from app.core.untrusted import clean, scan
 
 SEED_DIR = Path(__file__).resolve().parents[4] / "seed" / "legal"
 SEED_POLICY_AUTHOR = "Derham legal library"
@@ -57,11 +59,28 @@ class VectorCache:
         self.db.commit()
 
 
+# RAG poisoning: only the official publishers' texts enter the corpus the assistant and the checks cite.
+OFFICIAL_HOSTS = {"droit.mjustice.gov.dz", "www.joradp.dz", "joradp.dz"}
+
+
+def admit(row: dict) -> str | None:
+    """Why an article from the export is refused, or None: it must come from an official publisher, over https, and
+    carry no instructions aimed at an AI. Its text is cleaned of invisible characters."""
+    url = urlparse(row.get("source_url") or "")
+    if url.scheme != "https" or url.hostname not in OFFICIAL_HOSTS:
+        return f"source {url.hostname or 'missing'} is not an official publisher"
+    if signals := [s for s in scan(row.get("body") or "") if s.kind != "invisible_characters"]:
+        return f"text aimed at an AI ({signals[0].kind})"
+    row["body"] = clean(row.get("body") or "")
+    return None
+
+
 async def load_articles() -> int:
     path = SEED_DIR / "legal_articles.jsonl.gz"
     refs: list[str] = []
     started = time.monotonic()
     batch: list[dict] = []
+    refused: list[str] = []
 
     async def flush() -> None:
         async with engine.begin() as conn:
@@ -73,6 +92,9 @@ async def load_articles() -> int:
     with gzip.open(path, "rt", encoding="utf-8") as f:
         for line in f:
             row = json.loads(line)
+            if reason := admit(row):
+                refused.append(f"{row.get('ref')}: {reason}")
+                continue
             refs.append(row["ref"])
             batch.append(row)
             if len(batch) == 1000:
@@ -83,6 +105,8 @@ async def load_articles() -> int:
         removed = await LegalRepository(conn).delete_articles_except(refs)
     print(f"articles: {len(refs)} loaded in {time.monotonic() - started:.0f}s"
           + (f", {removed} no longer in the export removed" if removed else ""), flush=True)
+    if refused:
+        print(f"articles: {len(refused)} refused (not loaded):", *refused[:20], sep="\n  ", flush=True)
     return len(refs)
 
 

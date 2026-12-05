@@ -27,6 +27,7 @@ from pydantic import BaseModel, BeforeValidator, Field
 
 from app.core.config import settings
 from app.core.llm import LLMError, OverthoughtError, chat_json
+from app.core.untrusted import DATA_RULE, clean
 from app.modules.contracts.doctypes import Feature, LegalType, PartyKind
 
 log = logging.getLogger(__name__)
@@ -297,7 +298,8 @@ CONTEXT_PROMPT = """You check contracts governed by Algerian law (written in Fre
 policy rules. You are given the document's context (its type and profile: parties, whether it is international, \
 governing law, currencies…). Judge everything in that context: a rule may hold for a domestic contract and not for an \
 international one, for a consumer and not between businesses. Write in English. Don't invent facts that aren't in the \
-text; findings support a human decision and are not legal advice."""
+text; findings support a human decision and are not legal advice.
+""" + DATA_RULE
 
 ROUTING_PROMPT = CONTEXT_PROMPT + """
 Task: decide which rules each clause must be checked against, from what the clause says and the document as a whole, \
@@ -431,7 +433,8 @@ def score_of(results: list[tuple[Rule, Verdict]]) -> float:
 
 
 async def check(document_type: str, profile: Profile, clauses: list[dict[str, Any]], policies: list[Any],
-                progress: Any = None, previous: dict[str, Any] | None = None) -> Outcome:
+                progress: Any = None, previous: dict[str, Any] | None = None,
+                distrust: set[str] | None = None) -> Outcome:
     """The whole check; `progress(percent, message)` is told how far it got. `previous`: the last check's cache:
     clauses whose text is unchanged keep their verdicts (in the same context), and only the others are checked.
     The rules about the whole document are checked every time (an edit anywhere may change them)."""
@@ -439,6 +442,9 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
         if progress:
             await progress(percent, message)
 
+    # The model reads the clauses cleaned (no invisible characters, no chat-role markers): untrusted.clean.
+    clauses = [{**c, "heading": clean(str(c.get("heading") or "")), "text": clean(str(c.get("text") or ""))}
+               for c in clauses]
     rules = [r for r in rules_from(policies) if can_apply(r, profile)]
     by_id = {r.id: r for r in rules}
     by_ref = {r.ref: r for r in rules}
@@ -525,6 +531,10 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
     checked = await asyncio.gather(
         *(check_clause(cid, rs) for cid, rs in clause_rules.items() if rs), check_document())
     results = reused + [r for batch in checked for r in batch]
+    # A clause carrying text aimed at an AI (or hidden text) can't come out "complies" on the model's word: the very
+    # text that may have swayed the model is in it. A person checks it (untrusted.inspect).
+    results = [(cid, rule, _distrusted(v) if cid in (distrust or set()) and v.status == "compliant" else v)
+               for cid, rule, v in results]
     if to_check and len(set(unrouted)) >= len(to_check) and not results:
         raise LLMError("The AI service didn't answer for any clause: try again in a moment")
 
@@ -577,6 +587,15 @@ async def check(document_type: str, profile: Profile, clauses: list[dict[str, An
         cache=_cache(fingerprint, to_check, hashes, results, set(unrouted), known),
         rechecked=len(to_check), reused=len(clauses) - len(to_check),
     )
+
+
+DISTRUSTED = ("Not confirmed automatically: this clause contains text aimed at AI reviewers or hidden text, so the "
+              "automatic verdict can't be trusted. Check it by hand.")
+
+
+def _distrusted(verdict: Verdict) -> Verdict:
+    return verdict.model_copy(update={"status": "partial", "reason": f"{DISTRUSTED} (The model said: {verdict.reason})"
+                                      if verdict.reason else DISTRUSTED, "confidence": min(verdict.confidence, 0.3)})
 
 
 def _cache(fingerprint: str, checked: list[dict[str, Any]], hashes: dict[str, str],

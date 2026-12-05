@@ -28,6 +28,7 @@ from app.modules.notifications.service import Note, members_except, notify
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.contracts.access import viewer_of
 from app.modules.contracts.repository import ContractRepository
+from app.core.untrusted import DATA_RULE, clean
 from app.modules.contracts.schemas import (
     ActiveJob,
     AssigneeOut,
@@ -129,7 +130,7 @@ DECISION_WORDS = {"approved": "approved", "rejected": "rejected", "changes_reque
 
 REGENERATE_PROMPT = """You redraft one clause of a contract governed by Algerian law so it resolves the listed compliance findings. Keep the clause's original language (French, Arabic or English), legal register and intent; change only what the findings require. Return JSON:
 {"text": str, "rationale": str, "addressed_finding_ids": [str]}
-"text" is the full new clause text. "rationale" explains the changes in English, in 1-3 sentences. "addressed_finding_ids" only lists ids from the findings given."""
+"text" is the full new clause text. "rationale" explains the changes in English, in 1-3 sentences. "addressed_finding_ids" only lists ids from the findings given.""" + "\n" + DATA_RULE
 
 
 IMAGE_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
@@ -499,7 +500,7 @@ class ContractService:
             if any(a.get("clause_id") == clause_id for a in f.get("affected_clauses", []))
         ]
         payload = {
-            "clause": {"heading": clause.get("heading"), "text": clause.get("text")},
+            "clause": {"heading": clean(str(clause.get("heading") or "")), "text": clean(str(clause.get("text") or ""))},
             "findings": [{k: f.get(k) for k in ("finding_id", "title", "description", "severity", "remediation_actions")}
                          for f in findings],
         }

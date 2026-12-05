@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -41,6 +42,21 @@ def fake_model(monkeypatch):
     return seen
 
 
+
+FENCE = re.compile(r"<<<(?:UNTRUSTED [^>\n]*|END [0-9a-f]+)>>>\n?")
+
+
+def unfence(text: str) -> str:
+    """A tool reply without its untrusted-data markers (app.core.untrusted.fence)."""
+    return FENCE.sub("", text).strip()
+
+
+def assert_contract_is_fenced_data(messages: list[dict], text: str) -> None:
+    """The contract reaches the model as fenced data in a user turn, never with the system's authority."""
+    assert not any(text in m["content"] for m in messages if m["role"] == "system")
+    assert any(text in m["content"] and "<<<UNTRUSTED contract" in m["content"]
+               for m in messages if m["role"] == "user")
+
 def test_chat_answers_from_the_corpus_and_attaches_cited_sources(client, fake_model):
     signup(client)
     add_article("18", "Le travailleur nouvellement recruté peut être soumis à une période d'essai.")
@@ -68,7 +84,7 @@ def test_chat_reads_the_contract_it_is_asked_about(client, fake_model):
     c = create_contract(client, "Supply", "# Supply\n\nThe buyer pays in 120 days.")
     out = events(client, {"message": "Is the payment term legal?", "contract_id": c["_id"]})
     assert out[-1]["type"] == "done"
-    assert any("The buyer pays in 120 days." in m["content"] for m in fake_model[0] if m["role"] == "system")
+    assert_contract_is_fenced_data(fake_model[0], "The buyer pays in 120 days.")
 
 
 def test_chat_errors_are_events(client, monkeypatch):
@@ -126,7 +142,7 @@ def test_chat_saves_the_conversation_and_remembers_earlier_turns(client, fake_mo
     assert sessions[0]["contract_id"] == c["_id"] and sessions[0]["contract_name"] == "Supply"
     fake_model.clear()
     events(client, {"message": "And the penalty?", "session_id": about[0]["session_id"]})
-    assert any("The buyer pays in 120 days." in m["content"] for m in fake_model[0] if m["role"] == "system")
+    assert_contract_is_fenced_data(fake_model[0], "The buyer pays in 120 days.")
 
     # Renaming keeps its place in the history
     renamed = client.patch(f"/chat/sessions/{sid}", json={"title": "  Probation\n rules "})
@@ -196,12 +212,12 @@ def test_chat_reads_the_orgs_contracts_and_policy_library(client, monkeypatch):
         "search_clauses"]
     assert out[-1] == {"type": "done"}
     replies = {m["tool_call_id"]: m["content"] for m in seen[1] if m["role"] == "tool"}
-    assert replies["a"].startswith("1 contract(s):\n- Supply agreement (supply): draft")
-    assert replies["b"].startswith('- Policy "Payment terms" (your library, draft), clause "Payment delay" (mandatory)')
+    assert unfence(replies["a"]).startswith("1 contract(s):\n- Supply agreement (supply): draft")
+    assert unfence(replies["b"]).startswith('- Policy "Payment terms" (your library, draft), clause "Payment delay" (mandatory)')
     assert 'Limits: {"max_days": 60}' in replies["b"]
     assert "The buyer pays in 120 days." in replies["c"]
-    assert replies["d"] == "No contract matching 'lease'. The contracts are: Supply agreement."
-    assert replies["e"] == '- Supply agreement, clause "Supply": The buyer pays in 120 days.'
+    assert unfence(replies["d"]) == "No contract matching 'lease'. The contracts are: Supply agreement"
+    assert unfence(replies["e"]) == '- Supply agreement, clause "Supply": The buyer pays in 120 days.'
 
 
 def test_chat_caps_tool_calls_and_makes_the_last_round_answer(client, monkeypatch):
