@@ -12,12 +12,12 @@ import { SuggestedQuestions } from "./suggested-questions";
 import type { Message, ToolCallTrace } from "./types";
 import type { EditProposal } from "@/actions/copilot";
 import { useCopilot } from "@/stores/copilot";
+import { useChatStreams } from "@/stores/chat-streams";
 
 /**
- * One conversation. Mounted per chat, so switching chats starts from that
- * chat's saved messages. The server saves every turn; a new chat gets its id
- * from the first answer's `session` event. Leaving mid-answer stops the
- * stream, and the server keeps what had been written.
+ * One conversation. Its messages live in the chat-streams store, not here: switching to another chat while an
+ * answer is coming doesn't stop it (it keeps streaming there), and coming back shows it where it got to. The
+ * server saves every turn; a new chat gets its id from the first answer's `session` event. Stop ends an answer.
  */
 export function ChatPanel({
   sessionId,
@@ -35,20 +35,25 @@ export function ChatPanel({
 }) {
   const queryClient = useQueryClient();
   const { disabled: chatDisabled, reason: chatDisabledReason } = useAiChatDisabled();
-  const [messages, setMessages] = useState<Message[]>(initialMessages ?? []);
-  const session = useRef(sessionId);
+  // A new chat has no id until its first answer: until then it lives under a key of its own.
+  const [draftKey] = useState(() => `draft-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+  const [liveKey, setLiveKey] = useState(sessionId ?? draftKey);
+  const live = useChatStreams((st) => st.chats[liveKey]);
+  const messages = live?.messages ?? initialMessages ?? [];
+  const isSending = live?.sending ?? false;
   const [input, setInput] = useState("");
-  const [isSending, setIsSending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const stopped = useRef(false);
-  // Cuts the stream at once (not at its next event), so the server stops answering too.
-  const abort = useRef<AbortController | null>(null);
-  const stop = () => {
-    stopped.current = true;
-    abort.current?.abort();
-  };
+  // Stops this chat's answer at once (not at its next event), so the server stops answering too.
+  const stop = () => useChatStreams.getState().chats[liveKey]?.abort?.abort();
 
-  useEffect(() => stop, []);
+  // Leaving the chat doesn't stop its answer; it only means not taking the user back to it when it gets its id.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // FR-AI-13: what became of each proposal (accepted, rejected…), kept apart from the messages: an answer still
   // streaming re-renders its message from its own copy, which must not undo a decision made meanwhile.
@@ -70,20 +75,21 @@ export function ChatPanel({
 
   const sendMessage = async (text: string, history: Message[]) => {
     if (!text || isSending) return;
+    const streams = useChatStreams.getState();
     const now = Date.now();
     const userMessage: Message = { id: `u-${now}`, role: "user", content: text, createdAt: now };
     let assistant: Message = { id: `a-${now}`, role: "assistant", content: "", createdAt: now, isStreaming: true };
 
+    // Everything this answer writes goes to the store under the chat's key, so it carries on whether or not
+    // this panel is still on screen.
+    let key = liveKey;
+    const controller = new AbortController();
     const base = [...history, userMessage];
     const show = (patch: Partial<Message>) => {
       assistant = { ...assistant, ...patch };
-      setMessages([...base, assistant]);
+      useChatStreams.getState().patch(key, { messages: [...base, assistant] });
     };
-
-    stopped.current = false;
-    abort.current = new AbortController();
-    setMessages([...base, assistant]);
-    setIsSending(true);
+    streams.patch(key, { messages: [...base, assistant], sending: true, contractId, abort: controller });
 
     let rawContent = "";
     const toolCalls: ToolCallTrace[] = [];
@@ -91,15 +97,19 @@ export function ChatPanel({
     try {
       for await (const event of chatActions.streamChat(text, {
         contractId,
-        sessionId: session.current,
-        signal: abort.current.signal,
+        sessionId: key.startsWith("draft-") ? undefined : key,
+        signal: controller.signal,
       })) {
-        if (stopped.current) break;
+        if (controller.signal.aborted) break; // Stop: the stream's "interrupted" error isn't an error here
         if (event.type === "session" && event.session_id) {
           // Saved on the server from here on: a new chat shows up in the history rail now.
-          if (event.session_id !== session.current) {
-            session.current = event.session_id;
-            onSessionStarted(event.session_id);
+          if (event.session_id !== key) {
+            useChatStreams.getState().move(key, event.session_id);
+            key = event.session_id;
+            if (mounted.current) {
+              setLiveKey(key);
+              onSessionStarted(key); // only while it's on screen: never pull the user back to it
+            }
           }
           void queryClient.invalidateQueries({ queryKey: chatKeys.threads() });
         } else if (event.type === "edit_proposal" && event.proposal) {
@@ -118,13 +128,14 @@ export function ChatPanel({
           show({ content: displayText || "I couldn't find anything to answer that.", richBlock: richBlock ?? undefined });
         }
       }
-      if (stopped.current) show({ content: assistant.content || "Stopped before answering." });
     } catch (err) {
-      show({ error: err instanceof Error ? err.message : "The assistant couldn't answer that." });
+      if (controller.signal.aborted) show({ content: assistant.content || "Stopped before answering." });
+      else show({ error: err instanceof Error ? err.message : "The assistant couldn't answer that." });
     } finally {
+      if (controller.signal.aborted && !assistant.content) show({ content: "Stopped before answering." });
       show({ isStreaming: false });
-      setIsSending(false);
-      useCopilot.getState().setSelection(null); // the proposals now mark what the selection asked about
+      useChatStreams.getState().patch(key, { sending: false, abort: null });
+      if (mounted.current) useCopilot.getState().setSelection(null); // the proposals now mark what it asked about
       void queryClient.invalidateQueries({ queryKey: chatKeys.all });
     }
   };
