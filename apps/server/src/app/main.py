@@ -8,6 +8,7 @@ from app.api.router import api_router
 from app.core.config import settings
 from app.core.database import engine
 from app.core.errors import install_error_handlers
+from app.core.ratelimit import RateLimitMiddleware
 from app.core.redis import redis
 from app.modules.collab.rooms import rooms
 from app.modules.notifications.hub import hub
@@ -27,6 +28,10 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Derham API", lifespan=lifespan)
+
+# Every request counts against the general rate limit (core/ratelimit.py). Added before CORS so CORS stays the
+# outer layer: a 429 still carries the CORS headers the browser needs to read it.
+app.add_middleware(RateLimitMiddleware)
 
 # Client sends cookies (credentials: "include"), so origins must be explicit, never "*".
 app.add_middleware(

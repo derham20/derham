@@ -22,6 +22,7 @@ from app.modules.policies.schemas import (
     PolicyUpdate,
 )
 from app.modules.policies.service import PolicyService
+from app.core.ratelimit import AI_ANALYSIS, limited
 
 router = APIRouter(tags=["policies"])
 
@@ -80,7 +81,7 @@ async def delete_policy(policy_id: UUID, user: Member, service: Service) -> Dele
     return DeletedOut(detail="deleted")
 
 
-@router.post("/templates/discover", status_code=202)
+@router.post("/templates/discover", status_code=202, dependencies=[Depends(limited(AI_ANALYSIS))])
 async def discover_policies(data: DiscoverIn, user: Member) -> JobStarted:
     """FR-POL-05: a job; its result is {candidates, sources}, streamed at /jobs/{job_id}/stream."""
     if not is_algeria(data.country):

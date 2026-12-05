@@ -141,6 +141,7 @@ Approval of a contract (`under_review → approved`) requires **owner** for now 
 - **FR-SEC-02** Each organisation has its own data key, stored only wrapped by a master key that lives in the server's environment (`MASTER_KEYS`), never in the database, git or backups. Each file has its own key, wrapped by its organisation's key.
 - **FR-SEC-03** Keys rotate without downtime: a new master key re-wraps the organisation keys; a new organisation key re-seals that organisation's data in batches, never overwriting an edit made meanwhile. Retired keys are kept until old backups expire, then destroyed. Every rotation is in the activity log. See [encryption.md](encryption.md).
 - **FR-SEC-04** Redis holds no contract and no usable session: AI answers and job state are sealed, sessions are stored by a hash of their token, and logs never quote a contract.
+- **FR-SEC-05** Requests are rate limited per caller (its session, or its address when signed out): a general limit on every request, and tighter ones on sign-in (per address, whatever the email), sign-up, password changes, invitations, the AI chat, AI analyses and uploads. Over a limit the API answers 429 with Retry-After; if Redis is down, requests go through.
 
 ### Settings and integrations
 

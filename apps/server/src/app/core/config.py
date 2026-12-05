@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     session_cookie: str = "derham_session"
     session_ttl_seconds: int = 7 * 24 * 3600
     cookie_secure: bool = False  # set true behind HTTPS
+    # Rate limiting (core/ratelimit.py). TRUSTED_PROXY_HOPS: how many proxies in front append to X-Forwarded-For
+    # (production: ngrok then nginx = 2); 0 trusts no header and takes the connection's address.
+    rate_limit_enabled: bool = True
+    trusted_proxy_hops: int = 0
 
     s3_endpoint_url: str = "http://localhost:9000"
     s3_access_key: str = "derham"
@@ -38,6 +42,10 @@ class Settings(BaseSettings):
     # A legal verdict's answer budget (reasoning included): one that runs past it is asked again with light reasoning,
     # in seconds, rather than reasoning for a minute (LLM_MAX_TOKENS is the default for the rest).
     llm_check_max_tokens: int = 4096
+    # The AI provider limits request rates: at most this many calls at once across the whole process (several
+    # analyses share it), and a 429 or a temporary 5xx is retried this many times, waiting as the provider asks.
+    llm_max_concurrency: int = 10
+    llm_retries: int = 3
 
     # Embeddings for the Algerian law corpus (OpenAI-compatible /embeddings). The vector size must match
     # legal_articles.embedding in sql/schema/60_legal.sql.

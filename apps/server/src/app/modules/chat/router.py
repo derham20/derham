@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,7 @@ from app.modules.chat.repository import ChatRepository
 from app.modules.chat.service import answer
 from app.modules.contracts.service import from_json
 from app.modules.copilot.service import session_proposals
+from app.core.ratelimit import AI_CHAT, limited
 
 router = APIRouter(tags=["chat"])
 
@@ -63,7 +64,7 @@ class DeletedOut(BaseModel):
     detail: str
 
 
-@router.post("/chat/stream", response_class=EventSourceResponse)
+@router.post("/chat/stream", response_class=EventSourceResponse, dependencies=[Depends(limited(AI_CHAT))])
 async def chat_stream(data: ChatIn, user: StreamMember) -> AsyncIterable[dict[str, Any]]:
     """FR-AI-10: SSE of ChatEvent ({type: session|token|tool_call|error|done, ...}), one answer per request."""
     async for event in answer(user, data.message, data.contract_id, data.session_id):

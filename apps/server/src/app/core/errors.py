@@ -26,7 +26,10 @@ def error_response(status: int, message: str, extra_details: dict[str, Any] | No
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error(_: Request, exc: AppError) -> JSONResponse:
-        return error_response(exc.status, exc.message, exc.extra_details)
+        response = error_response(exc.status, exc.message, exc.extra_details)
+        if (wait := getattr(exc, "retry_after", None)) is not None:  # rate limits (core/ratelimit.py)
+            response.headers["Retry-After"] = str(wait)
+        return response
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
