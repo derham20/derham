@@ -86,7 +86,9 @@ export function NotificationBell() {
         {unreadCount > 0 && (
           <span
             aria-hidden
-            className="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium text-white"
+            // Inside the button (the header sits at the very top of the scrolling column, which cuts off anything above
+            // it), on the end side so it follows right-to-left layouts.
+            className="absolute top-1 end-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium text-white ring-2 ring-background"
           >
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>

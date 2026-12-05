@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { extractErrorMessage } from "@/actions/api";
 import { chatActions, type ChatSession, type StoredChatMessage } from "@/actions/chat";
 import type { EditProposal } from "@/actions/copilot";
+import { useChatStreams } from "@/stores/chat-streams";
 import { parseRichBlock } from "@/components/ai-chat/parse-rich-block";
 import type { Message } from "@/components/ai-chat/types";
 
@@ -70,6 +71,7 @@ function withProposals(messages: Message[], proposals: EditProposal[]): Message[
 /** Forgets the signed-in user's chats on logout, so the next user never sees them. */
 export function clearChatThreads(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: chatKeys.all });
+  useChatStreams.getState().clear(); // answers still coming stop, and nothing stays for the next person
   try {
     Object.keys(localStorage)
       .filter((key) => key.startsWith(LEGACY_PREFIX))

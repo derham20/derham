@@ -6,6 +6,8 @@ import { ChatHistory } from "@/components/ai-chat/chat-history";
 import { ChatPanel } from "@/components/ai-chat/chat-panel";
 import { DocumentPane } from "@/components/ai-chat/document-pane";
 import { useCopilot } from "@/stores/copilot";
+import { useChatStreams } from "@/stores/chat-streams";
+import { useShallow } from "zustand/react/shallow";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,11 @@ function RouteComponent() {
   const [bornId, setBornId] = useState<string>();
   const bornHere = !!threadId && threadId === bornId;
   const saved = useChatThread(threadId && !bornHere ? threadId : undefined);
+  // A chat still answering (or answered) in this tab opens from what's live, without waiting for the server copy.
+  const live = useChatStreams((st) => (threadId ? st.chats[threadId] : undefined));
+  const answering = useChatStreams(
+    useShallow((st) => Object.entries(st.chats).filter(([, c]) => c.sending).map(([id]) => id)),
+  );
 
   // Leaving the chat that started here (another chat, Back): the next new chat gets a fresh panel.
   useEffect(() => {
@@ -66,13 +73,13 @@ function RouteComponent() {
         }}
       />
     );
-  } else if (saved.data) {
+  } else if (saved.data || live) {
     panel = (
       <ChatPanel
         key={threadId}
         sessionId={threadId}
-        initialMessages={saved.data.messages}
-        contractId={saved.data.thread.contractId}
+        initialMessages={saved.data?.messages}
+        contractId={saved.data?.thread.contractId ?? live?.contractId}
         // A chat keeps the contract it is about: another one starts a new chat.
         onContractChange={startNewChat}
         onSessionStarted={() => {}}
@@ -107,7 +114,7 @@ function RouteComponent() {
 
   // FR-AI-13: a chat about a contract shows it live beside the conversation (so does one the assistant proposes an
   // edit to). The history rail narrows to make room.
-  const scoped = threadId && !bornHere ? saved.data?.thread.contractId : search.contract;
+  const scoped = threadId && !bornHere ? (saved.data?.thread.contractId ?? live?.contractId) : search.contract;
   const proposed = useCopilot((st) => st.proposals.at(-1)?.contract_id);
   const preview = scoped ?? proposed;
   const reduceMotion = useReducedMotion();
@@ -125,6 +132,7 @@ function RouteComponent() {
         isLoading={isLoading}
         isError={isError}
         activeId={threadId ?? ""}
+        answeringIds={answering}
         onSelect={(t) => navigate({ search: { thread: t.id, contract: t.contractId } })}
         onNewChat={() => startNewChat(search.contract)}
         onRename={renameThread}

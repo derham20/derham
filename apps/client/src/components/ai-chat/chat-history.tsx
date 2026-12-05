@@ -1,4 +1,4 @@
-import { ChatCircleDotsIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { ChatCircleDotsIcon, CircleNotchIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useState, type KeyboardEvent } from "react";
 import type { ChatThread } from "@/actions/hooks/use-chat-threads";
@@ -30,8 +30,11 @@ export function ChatHistory({
   onRename,
   onDelete,
   className,
+  answeringIds = [],
 }: {
   className?: string;
+  /** Chats whose answer is still coming in (in the background, if you're elsewhere). */
+  answeringIds?: string[];
   threads: ChatThread[];
   isLoading: boolean;
   isError: boolean;
@@ -69,6 +72,7 @@ export function ChatHistory({
               key={thread.id}
               thread={thread}
               active={thread.id === activeId}
+              answering={answeringIds.includes(thread.id)}
               onSelect={() => onSelect(thread)}
               onRename={(title) => onRename(thread.id, title)}
               onDelete={() => onDelete(thread.id)}
@@ -83,12 +87,14 @@ export function ChatHistory({
 function ThreadRow({
   thread,
   active,
+  answering,
   onSelect,
   onRename,
   onDelete,
 }: {
   thread: ChatThread;
   active: boolean;
+  answering: boolean;
   onSelect: () => void;
   onRename: (title: string) => void;
   onDelete: () => void;
@@ -162,9 +168,16 @@ function ThreadRow({
         <span dir="auto" className={cn("min-w-0 flex-1 truncate text-sm", active ? "font-medium text-foreground" : "text-foreground/80")}>
           {thread.title}
         </span>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums group-focus-within:opacity-0 group-hover:opacity-0">
-          {shortAge(thread.updatedAt)}
-        </span>
+        {answering ? (
+          <span className="flex shrink-0 items-center group-focus-within:opacity-0 group-hover:opacity-0" title="Still answering">
+            <CircleNotchIcon className="size-3.5 animate-spin text-orange-700" />
+            <span className="sr-only">Still answering</span>
+          </span>
+        ) : (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums group-focus-within:opacity-0 group-hover:opacity-0">
+            {shortAge(thread.updatedAt)}
+          </span>
+        )}
       </button>
 
       {/* Takes the age's place on hover or keyboard focus. */}
