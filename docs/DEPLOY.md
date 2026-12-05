@@ -23,7 +23,8 @@ allows one tunnel per account: don't run `make share` while the server's tunnel 
   including streams and WebSockets, with nothing buffered and 20 MB uploads allowed.
 - The server's `.env` (mode 600, never in git) holds the API keys and these production values:
   `VITE_API_BASE_URL=/api`, `COOKIE_SECURE=true`, `APP_URL` and `CORS_ORIGINS` set to the ngrok address (live
-  editing refuses other origins), `NGROK_AUTHTOKEN`, `NGROK_DOMAIN`.
+  editing refuses other origins), `NGROK_AUTHTOKEN`, `NGROK_DOMAIN`, and `TRUSTED_PROXY_HOPS=2` (ngrok and nginx
+  both append to X-Forwarded-For: without it, every visitor would share one rate-limit budget, that of the proxy).
 
 ## CI/CD
 

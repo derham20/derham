@@ -91,7 +91,7 @@ export function ScanPageCard({
                 type="button"
                 onClick={() => onSplitOutImage(group.id, img.id)}
                 title="Split back into its own page"
-                className="absolute top-1 right-1 size-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute top-1 end-1 size-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <XIcon className="size-3" />
               </button>
@@ -107,12 +107,12 @@ export function ScanPageCard({
         />
       )}
 
-      <div className="absolute top-2 left-2 size-6 rounded-full bg-black/60 text-white text-xs font-medium flex items-center justify-center">
+      <div className="absolute top-2 start-2 size-6 rounded-full bg-black/60 text-white text-xs font-medium flex items-center justify-center">
         {index + 1}
       </div>
 
       {isMulti && (
-        <div className="absolute top-2 left-9 h-6 px-2 rounded-full bg-black/60 text-white text-[11px] font-medium flex items-center pointer-events-none">
+        <div className="absolute top-2 start-9 h-6 px-2 rounded-full bg-black/60 text-white text-[11px] font-medium flex items-center pointer-events-none">
           {group.images.length} photos → 1 page
         </div>
       )}
@@ -120,7 +120,7 @@ export function ScanPageCard({
       <button
         type="button"
         onClick={() => onRemoveGroup(group.id)}
-        className="absolute top-2 right-2 size-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+        className="absolute top-2 end-2 size-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
       >
         <XIcon className="size-3.5" />
       </button>

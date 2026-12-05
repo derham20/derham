@@ -279,7 +279,7 @@ This is how Derham **looks, moves and speaks**. Read it before any UI change. It
 - **Code is the source of values.** Tokens live in [`src/styles.css`](src/styles.css) (`:root` plus `@theme inline`), primitives in [`src/components/ui/`](src/components/ui), and icon defaults in [`src/routes/__root.tsx`](src/routes/__root.tsx). If this file and the code disagree, fix one of them in the same PR.
 - **Engineering rules live in [`AGENTS.md`](AGENTS.md)**, and product rules in [`../docs/PRD.md`](../docs/PRD.md). This file only covers look and feel.
 - **The goal is to match the shipped pages.** When in doubt, copy the nearest existing page (§ Layout → page archetypes). Don't invent a new style.
-- **Light only.** There are no dark themes, `dark:` classes, `.dark` palettes or theme toggles.
+- **Light and dark, token-first.** The dark theme (`src/styles/dark.css`, switched by `src/lib/theme.ts`: Light, Dark or System) gives the semantic tokens dark values and reverses every Tailwind colour scale (50↔950 … 500 stays), so ordinary classes adapt with no `dark:` twin. A contract's own page is `.paper`: it stays light in both themes, since documents carry their own colours.
 - Items marked ⚠️ are known gaps (§ Known Gaps). Don't copy them into new code; fix them when you touch that file.
 
 ## Overview
@@ -599,7 +599,8 @@ A **precise, calm colleague**: clear about what happened and what to do next. It
 - Cover loading, empty, error and disabled-with-reason states. Use `tabular-nums` for numbers and `dir="auto"` for contract text.
 
 **Don't**
-- ❌ Add dark mode, `dark:` classes, a `.dark` palette, `next-themes` or a theme toggle.
+- ❌ Add `dark:` twins for colours the dark theme already reverses, or a second theme system (`next-themes`, another `.dark` palette). Check a new screen in both themes.
+- ❌ Put a contract's text on a non-`.paper` surface: in the dark it must stay on white paper.
 - ❌ Use orange text on light surfaces, or white text on orange.
 - ❌ Hardcode colors (`text-[#6B7280]`, `bg-[#ff9500]`) or add new hues.
 - ❌ Use lucide or any other icon library, deprecated un-suffixed Phosphor names, the `strokeWidth` or `color` props, or `thin`/`light` weights in the app.
@@ -635,7 +636,7 @@ These are real differences between this spec and the code. Fix them in the state
 Before opening a PR that touches UI:
 
 1. Found the closest page archetype and reused its primitives and recipes (no new visual patterns).
-2. Only semantic tokens; no hex, no `dark:`, no new hues; orange only as a fill.
+2. Only semantic tokens; no hex, no new hues; orange only as a fill. Looks right in the light and the dark theme.
 3. Phosphor `*Icon` only, sized with classes, with meaningful icons labeled.
 4. Loading, empty, error and disabled-with-reason states all exist and are truthful.
 5. Visible focus, labeled controls, status never shown by color alone, `dir="auto"` on contract text.

@@ -1,6 +1,7 @@
 """The home page's activity grid: owners see everything everyone in their organisation did, members their own."""
 
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from helpers import add_member, create_contract, signup
 
@@ -21,7 +22,7 @@ def test_owners_see_the_team_and_members_only_themselves(client):
     mine = counts(client)
     assert mine["scope"] == "mine" and mine["total"] == 3  # joined, wrote a contract, submitted it for review
     assert client.get("/activity/contributions?scope=team").status_code == 403  # members: their own only
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()  # the day asked for is an Algiers day
     member_day = client.get(f"/activity/day?date={today}&tz=Africa/Algiers").json()
     assert {e["actor"]["email"] for e in member_day} == {"member@acme.dz"}
     assert [e["action_type"] for e in member_day] == ["contract.under_review", "contract.written", "member.joined"]

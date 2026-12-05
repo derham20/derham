@@ -1,4 +1,4 @@
-.PHONY: up down reset migrate logs test check-frontend seed-law data-export data-import mail-test share deploy
+.PHONY: up down reset migrate logs test check-frontend dev-addin check-addin addin-certs seed-law data-export data-import mail-test share deploy
 
 FILE ?= derham-data.tar
 DEPLOY ?= deploy@169.58.210.89
@@ -47,6 +47,15 @@ test: ## Backend tests (needs postgres, redis and rustfs)
 
 check-frontend: ## Install, type-check and build the client
 	cd apps/client && pnpm install --frozen-lockfile && pnpm exec tsc --noEmit && pnpm exec vite build
+
+dev-addin: ## Start the Word Add-in HTTPS dev server (https://localhost:3002)
+	cd apps/word-addin && pnpm dev
+
+check-addin: ## Install, type-check and build the Word Add-in
+	cd apps/word-addin && pnpm install --frozen-lockfile && pnpm build
+
+addin-certs: ## Install trusted local HTTPS certificates for Microsoft Word (macOS/Windows)
+	cd apps/word-addin && pnpm certs
 
 deploy: ## Ship what's pushed to the server (docs/DEPLOY.md): pull, migrate, rebuild. Lends it your GitHub CLI login for the pull, never stored there
 	@command -v gh >/dev/null || (echo "Install the GitHub CLI and run: gh auth login" && exit 1)

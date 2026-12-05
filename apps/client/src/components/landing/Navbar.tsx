@@ -23,7 +23,7 @@ function Navbar() {
 
         {/* Mobile Toggle */}
         <button
-          className="md:hidden p-2 -mr-2"
+          className="md:hidden p-2 -me-2"
           onClick={() => setIsMenuOpen(!isMenuOpen)}
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={isMenuOpen}

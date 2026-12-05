@@ -124,7 +124,7 @@ export function PillTabList({ children, className, ref, ...props }: PillTabListP
         <span
           aria-hidden
           className={cx(
-            "pointer-events-none absolute left-0 top-0",
+            "pointer-events-none absolute start-0 top-0",
             "transition-[transform,width,height] duration-300",
             "[transition-timing-function:cubic-bezier(0.34,1.2,0.64,1)]",
             styles.radius[thumb.variant],

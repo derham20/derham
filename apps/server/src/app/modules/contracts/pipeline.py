@@ -15,6 +15,8 @@ from pydantic import BaseModel, BeforeValidator, Field
 
 from app.core.database import engine
 from app.core.llm import LLMError, chat_json
+from app.core.untrusted import DATA_RULE, clean, inspect
+from app.modules.contracts.resplit import carry_over
 from app.core.storage import get_file
 from app.modules.activity.service import log_activity
 from app.modules.contracts import compliance
@@ -67,7 +69,7 @@ its substance (the parties, what is exchanged), not its title; "other" only when
 - "level": 1 for an article, 2 for a sub-clause.
 - "type" is one of: """ + ", ".join(ClauseType.__args__) + """.
 - "confidence" (0-1) is how sure you are of the boundaries and type.""" + PROFILE_PROMPT_PART + """
-"""
+""" + DATA_RULE
 
 
 def numbered(content: str) -> str:
@@ -139,11 +141,13 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
         chosen = f"The document type is {row.document_type} (chosen by a person): use it.\n\n" \
             if row.document_type_locked and row.document_type else ""
         result = await chat_json(
-            [{"role": "system", "content": EXTRACTION_PROMPT}, {"role": "user", "content": chosen + numbered(content)}],
+            [{"role": "system", "content": EXTRACTION_PROMPT}, {"role": "user", "content": chosen + numbered(clean(content))}],
             ExtractionResult,
             cached=True, light=True,  # mechanical; the same text (a re-run, an edit undone) is split the same way, from Redis
         )
-        clauses = split_by_starts(content, result.clauses)
+        # After an edit: the earlier clauses carried over (unchanged ones keep their exact text, and so their
+        # verdicts); a fresh split only when too much changed (resplit.carry_over).
+        clauses = carry_over(content, from_json(row.clauses) or []) or split_by_starts(content, result.clauses)
         if not clauses:
             raise LLMError("The AI found no clauses in this document")
     except LLMError as exc:
@@ -157,13 +161,13 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
     previous_facts = Profile.model_validate(from_json(row.profile) or {}).key_fields \
         if row.profile and row.document_type == document_type else None
     known_clauses = set((from_json(row.analysis_cache) or {}).get("clauses", {}))
-    facts = await key_facts.read(content, numbered(content), document_type, clauses, previous_facts, known_clauses)
+    facts = await key_facts.read(content, numbered(clean(content)), document_type, clauses, previous_facts, known_clauses)
     profile = profile.model_copy(update={"key_fields": facts})
     async with engine.begin() as conn:
         repo = ContractRepository(conn)
-        await repo.save_extraction(contract_id, content, clauses, stage("done"), ocr_doc)
+        await repo.save_extraction(org_id, contract_id, content, clauses, stage("done"), ocr_doc)
         # The kind of document decides which rules apply; it names the category if none was chosen.
-        await repo.set_document_type(contract_id, document_type,
+        await repo.set_document_type(org_id, contract_id, document_type,
                                      LABELS[document_type] if document_type != "other" else None,
                                      profile.model_dump())
         # Fresh clauses make any previous compliance result out of date.
@@ -178,6 +182,62 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
         await update_job(job_id, progress=100, stage_message="Clauses extracted")
         return await run_compliance(job_id, contract_id, org_id, then_compliance, job_type_switch=True)
     await update_job(job_id, status="completed", progress=100, stage_message="Done", result={"clauses": clauses})
+
+
+POISONED_SCORE_CAP = 50.0
+SIGNAL_WORDS = {
+    "ignore_instructions": "tells an AI to ignore its instructions",
+    "system_prompt": "refers to an AI's system prompt",
+    "role_play": "tries to change what an AI is",
+    "addressed_to_ai": "is addressed to an AI",
+    "verdict_override": "tells an AI what verdict to give",
+    "exfiltration": "asks an AI to reveal its instructions or secrets",
+    "role_marker": "contains chat-model control markers",
+}
+
+
+def security_findings(report: Any, clauses: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The document's attempts at the AI, and its hidden text, as findings a reviewer sees first."""
+    out = []
+
+    def affected(signals: list[Any]) -> list[dict[str, Any]]:
+        seen, rows = set(), []
+        for s in signals:
+            key = (s.clause_id, s.excerpt)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({"clause_id": s.clause_id or "", "heading": (clauses.get(s.clause_id) or {}).get("heading"),
+                         "excerpt": s.excerpt})
+        return rows[:10]
+
+    if report.instructions:
+        kinds = sorted({SIGNAL_WORDS.get(s.kind, s.kind) for s in report.instructions})
+        out.append({
+            "finding_type": "security_risk", "domain": "security", "severity": "critical", "impact": "severe",
+            "confidence_score": 0.9, "source": "security_scan", "rule_key": "security.instructions_to_ai",
+            "title": "Text aimed at AI reviewers",
+            "description": "This document contains text that " + "; ".join(kinds) + ". It is a sign the document was "
+                           "written to sway an automated review. The automatic verdicts on these clauses were not "
+                           "trusted, and the score is capped: review them by hand, and ask the other party why it "
+                           "is there.",
+            "affected_clauses": affected(report.instructions), "policy_violations": [], "legal_basis": [],
+            "remediation_actions": [{"action_type": "remove", "priority": 1,
+                                     "description": "Remove the text addressed to AI reviewers before signing."}],
+        })
+    if report.hidden:
+        out.append({
+            "finding_type": "security_risk", "domain": "security", "severity": "high", "impact": "major",
+            "confidence_score": 0.8, "source": "security_scan", "rule_key": "security.hidden_text",
+            "title": "Hidden text in the document",
+            "description": "Part of this document can't be seen by a reader (white or tiny text, or invisible "
+                           "characters) but is read by software. Hidden text in a contract can carry terms or "
+                           "instructions nobody agreed to: show it and check it.",
+            "affected_clauses": affected(report.hidden), "policy_violations": [], "legal_basis": [],
+            "remediation_actions": [{"action_type": "amend", "priority": 1,
+                                     "description": "Make the hidden text visible, or remove it, before signing."}],
+        })
+    return out
 
 
 async def run_compliance(
@@ -204,16 +264,22 @@ async def run_compliance(
     async def progress(percent: int, message: str) -> None:
         await update_job(job_id, progress=percent, stage_message=message)
 
+    # RAG poisoning: instructions aimed at an AI, or hidden text, in the document (untrusted.inspect).
+    report = inspect(row.content or "", from_json(row.content_doc), clauses)
     try:
         outcome = await compliance.check(document_type, profile, clauses, policies, progress,
-                                         previous=from_json(row.analysis_cache))
+                                         previous=from_json(row.analysis_cache), distrust=report.suspicious_clauses)
     except LLMError as exc:
         return await _fail(job_id, contract_id, "compliance", str(exc), policy_ids)
 
-    findings = outcome.findings
+    findings = security_findings(report, {c.get("clause_id"): c for c in clauses}) + outcome.findings
+    for i, f in enumerate(findings):
+        f["finding_id"] = f"f{i + 1}"
+    # A document that talks to the AI can't come out clean on the AI's word: the score says "look at this".
+    score = min(outcome.score, POISONED_SCORE_CAP) if report.instructions else outcome.score
     count = lambda sev: sum(1 for f in findings if f["severity"] == sev)  # noqa: E731
     metrics = {
-        "overall_score": outcome.score,
+        "overall_score": score,
         "completeness_score": outcome.completeness,
         "total_findings": len(findings),
         "critical_count": count("critical"), "high_count": count("high"),
@@ -226,19 +292,23 @@ async def run_compliance(
         "unchecked_clauses": outcome.unchecked,
         "clauses_rechecked": outcome.rechecked,  # new or edited since the last check
         "clauses_reused": outcome.reused,  # unchanged: their verdicts kept
+        # What untrusted.inspect found: {kind, excerpt, clause_id}; the clauses whose verdicts weren't trusted.
+        "security_signals": [{"kind": s.kind, "excerpt": s.excerpt, "clause_id": s.clause_id} for s in report.signals],
+        "distrusted_clauses": sorted(report.suspicious_clauses),
     }
     saved = {
-        "findings": findings, "metrics": metrics, "compliance_score": outcome.score,
+        "findings": findings, "metrics": metrics, "compliance_score": score,
         "executive_summary": outcome.summary.executive_summary, "recommendation": outcome.summary.recommendation,
     }
     await update_job(job_id, progress=95, stage_message="Saving the findings")
     async with engine.begin() as conn:
-        await ContractRepository(conn).save_compliance(contract_id, saved, stage("done", policy_ids=policy_ids),
+        await ContractRepository(conn).save_compliance(org_id, contract_id, saved, stage("done", policy_ids=policy_ids),
                                                        outcome.cache)
         await log_activity(
             conn, org_id=org_id, actor_id=None, action_type="contract.compliance_checked",
             target_type="contract", target_id=str(contract_id),
-            metadata={"score": outcome.score, "findings": len(findings), "rules_checked": outcome.rules_checked},
+            metadata={"score": score, "findings": len(findings), "rules_checked": outcome.rules_checked,
+                      "security_signals": len(report.signals)},
         )
     await update_job(
         job_id, status="completed", progress=100, stage_message="Done",

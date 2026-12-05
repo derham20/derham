@@ -19,12 +19,12 @@ function CTA() {
           <motion.div
             animate={{ scale: [1, 1.08, 1] }}
             transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-0 right-0 size-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2"
+            className="absolute top-0 end-0 size-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2"
           />
           <motion.div
             animate={{ scale: [1, 1.12, 1] }}
             transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-            className="absolute bottom-0 left-0 size-48 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2"
+            className="absolute bottom-0 start-0 size-48 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2"
           />
 
           <div className="relative z-10 space-y-6 max-w-3xl">
@@ -45,7 +45,7 @@ function CTA() {
             >
               <Link to="/dashboard">
                 Start Free Trial
-                <ArrowRightIcon className="ml-2" size={20} />
+                <ArrowRightIcon className="rtl:-scale-x-100 ms-2" size={20} />
               </Link>
             </Button>
             <Button

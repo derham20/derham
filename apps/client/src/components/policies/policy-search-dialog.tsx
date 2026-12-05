@@ -20,7 +20,7 @@ import { PolicyStatus, type DiscoveredPolicy, type Policy } from "@/actions/poli
 import { extractErrorMessage } from "@/actions/api";
 import { jobsActions, type JobUpdate } from "@/actions/jobs";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 
 const ANY_VALUE = "__any__";
 type DiscoverResult = { candidates: DiscoveredPolicy[]; sources: unknown[] };

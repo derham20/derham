@@ -41,7 +41,7 @@ export default function ClauseDisplay({ clauses }: ClauseDisplayProps) {
     clauses.map((clause, index) => (
       <div
         key={`${keyPrefix}-${clause.clause_id ?? index}`}
-        className="text-left line-clamp-3 text-balance"
+        className="text-start line-clamp-3 text-balance"
       >
         {clause.heading}: {clause.text}
       </div>

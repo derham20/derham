@@ -148,7 +148,7 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
       <div className="p-3 border rounded-xl shadow-island bg-card">
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {peers.length > 0 && <PresenceBar peers={peers} />}
-          <span className="ml-auto flex items-center gap-3">
+          <span className="ms-auto flex items-center gap-3">
             <span
               className={cn(
                 "inline-flex items-center gap-1",
@@ -234,7 +234,7 @@ function LiveEditor({
       <div className="mb-2 rounded-lg border bg-muted/40 px-1.5 py-1">
         <RichToolbar editor={editor} contractId={contractId} />
       </div>
-      <div className="min-h-[250px] h-[calc(95vh-33rem)] overflow-y-auto rounded-md border border-border bg-white">
+      <div className="min-h-[250px] h-[calc(95vh-33rem)] overflow-y-auto rounded-md border border-border bg-white paper">
         <EditorContent editor={editor} className="h-full [&_.ProseMirror]:h-full" />
       </div>
     </>

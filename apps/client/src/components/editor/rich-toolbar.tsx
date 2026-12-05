@@ -72,7 +72,7 @@ function ColorButton({
       className="relative inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-foreground/80 hover:bg-accent focus-within:ring-2 focus-within:ring-orange-700/60"
     >
       {icon}
-      <span className="absolute bottom-1 left-1.5 right-1.5 h-1 rounded-full" style={{ background: value ?? "transparent" }} />
+      <span className="absolute bottom-1 start-1.5 end-1.5 h-1 rounded-full" style={{ background: value ?? "transparent" }} />
       <input
         type="color"
         aria-label={label}
@@ -149,10 +149,10 @@ export function RichToolbar({ editor, contractId }: { editor: Editor; contractId
   return (
     <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5">
       <ToolButton label="Undo" disabled={!s.canUndo} onClick={() => chain().undo().run()}>
-        <ArrowUUpLeftIcon className="size-4" />
+        <ArrowUUpLeftIcon className="rtl:-scale-x-100 size-4" />
       </ToolButton>
       <ToolButton label="Redo" disabled={!s.canRedo} onClick={() => chain().redo().run()}>
-        <ArrowUUpRightIcon className="size-4" />
+        <ArrowUUpRightIcon className="rtl:-scale-x-100 size-4" />
       </ToolButton>
       <Divider />
       <Select

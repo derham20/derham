@@ -198,12 +198,12 @@ export function CopilotAssistant({
             >
               {regenerateMutation.isPending ? (
                 <>
-                  <CircleNotchIcon className="size-4 mr-2 animate-spin" />
+                  <CircleNotchIcon className="size-4 me-2 animate-spin" />
                   Regenerating…
                 </>
               ) : (
                 <>
-                  <ArrowsClockwiseIcon className="size-4 mr-2" />
+                  <ArrowsClockwiseIcon className="size-4 me-2" />
                   Regenerate with AI
                 </>
               )}
@@ -216,12 +216,12 @@ export function CopilotAssistant({
               <Button onClick={handleConfirmSave} disabled={updateClauseMutation.isPending || !!conflict}>
                 {updateClauseMutation.isPending ? (
                   <>
-                    <CircleNotchIcon className="size-4 mr-2 animate-spin" />
+                    <CircleNotchIcon className="size-4 me-2 animate-spin" />
                     Saving…
                   </>
                 ) : (
                   <>
-                    <CheckCircleIcon className="size-4 mr-2" />
+                    <CheckCircleIcon className="size-4 me-2" />
                     Confirm & save
                   </>
                 )}

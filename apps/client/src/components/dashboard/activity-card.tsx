@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { format, parseISO } from "date-fns";
+import { format, parseISO } from "@/lib/dates";
 import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react";
 import { activityActions, type ActivityItem, type ActivityScope } from "@/actions/activity";
 import { organizationsActions } from "@/actions/organizations";
@@ -29,6 +29,7 @@ const DID: Record<string, string> = {
   "contract.under_review": "submitted for review",
   "contract.approved": "approved",
   "contract.rejected": "rejected",
+  "contract.changes_requested": "requested changes to",
   "contract.signed": "signed",
   "contract.draft": "moved back to draft",
   "contract.deleted": "deleted",

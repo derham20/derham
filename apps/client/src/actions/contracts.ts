@@ -5,6 +5,8 @@ import { jobsActions, type JobUpdate } from "./jobs";
 export enum ContractStatus {
   DRAFT = "draft",
   UNDER_REVIEW = "under_review",
+  /** A reviewer asked for changes in some clauses: the author changes them and sends it back (FR-WF-02). */
+  CHANGES_REQUESTED = "changes_requested",
   APPROVED = "approved",
   REJECTED = "rejected",
   SIGNED = "signed",
@@ -202,6 +204,43 @@ export interface Assignee {
   assigned_at: string;
 }
 
+/** FR-WF-02: the original and the version under review side by side, each change credited to its author. */
+export interface ContractChanges {
+  base_version: number | null;
+  final_version: number | null;
+  rows: ChangeRow[];
+  /** Everyone credited with a change, in order of appearance. name null: no longer in the organisation. */
+  authors: { id: string; name: string | null }[];
+}
+
+export interface ChangeRow {
+  kind: "same" | "added" | "removed" | "changed";
+  /** A line of the original; removed_by/removed_in when it is gone. */
+  left: { text: string; removed_by: string[]; removed_in: number | null } | null;
+  /** A line of the version under review; added_by/added_in when someone wrote it. */
+  right: { text: string; added_by: string[]; added_in: number | null } | null;
+}
+
+/** The last review decision (FR-WF-02): an owner or a legal reviewer approved or rejected the contract. */
+export interface ContractReview {
+  reviewer_id: string;
+  reviewer_name: string;
+  reviewer_role: "owner" | "legal";
+  decision: "approved" | "rejected" | "changes_requested";
+  /** Why: required on a rejection (what to change), optional otherwise. */
+  note: string | null;
+  decided_at: string;
+  /** On changes_requested: the clauses to change, each with what to change. */
+  clause_requests?: ClauseRequest[];
+}
+
+/** A change a reviewer asked for in one clause. */
+export interface ClauseRequest {
+  clause_id: string;
+  heading: string;
+  note: string;
+}
+
 export interface ContractDocument {
   _id: string;
   file_name: string;
@@ -217,6 +256,7 @@ export interface ContractDocument {
   /** What the analysis read about the document as a whole, with its key facts. */
   profile?: DocumentProfile | null;
   signature?: ContractSignature | null;
+  review?: ContractReview | null;
   content?: string;
   /** The formatted document (fonts, colours, layout): what the editor shows and edits. `content` is its text. */
   content_doc?: RichDoc;
@@ -356,6 +396,10 @@ export const contractActions = {
     return api.put<ContractDocument>(`/contract/${id}/document-type`, { document_type: documentType });
   },
 
+  async getChanges(id: string): Promise<ContractChanges> {
+    return api.get<ContractChanges>(`/contract/${id}/changes`);
+  },
+
   async getVersion(id: string, version: number): Promise<ContractVersionDetail> {
     return api.get<ContractVersionDetail>(`/contract/${id}/versions/${version}`);
   },
@@ -411,9 +455,17 @@ export const contractActions = {
     id: string,
     status: ContractStatus,
     expected_version?: number,
-    signature_image?: string
+    signature_image?: string,
+    note?: string,
+    clause_requests?: { clause_id: string; note: string }[]
   ): Promise<ContractDocument> {
-    return api.patch<ContractDocument>(`/contract/${id}/status`, { status, expected_version, signature_image });
+    return api.patch<ContractDocument>(`/contract/${id}/status`, {
+      status,
+      expected_version,
+      signature_image,
+      note,
+      clause_requests,
+    });
   },
 
   async exportPdf(id: string): Promise<Blob> {

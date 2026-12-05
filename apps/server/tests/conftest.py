@@ -22,6 +22,8 @@ TEST_DB = "derham_test"
 os.environ["DATABASE_URL"] = f"postgresql+asyncpg://derham:derham@localhost:{PG_PORT}/{TEST_DB}"
 os.environ["REDIS_URL"] = "redis://localhost:6379/15"
 os.environ["S3_BUCKET"] = "derham-test"
+os.environ["MASTER_KEYS"] = "v1:" + __import__("base64").b64encode(b"t" * 32).decode()  # tests only: a fixed test key
+os.environ["RATE_LIMIT_ENABLED"] = "false"  # tests make many requests fast; test_rate_limit.py turns it on
 os.environ["SMTP_HOST"] = ""  # mail off: tests never send real email, whatever .env says
 
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "sql" / "schema"

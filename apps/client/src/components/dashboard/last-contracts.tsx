@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRightIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { format, formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "@/lib/dates";
 import { Tabs, TabList, Tab, TabPanel } from "@/components/base/tabs/tabs";
 import {
   Table,
@@ -21,34 +21,25 @@ import {
 } from "@/actions/hooks/use-dashboard-insights";
 import { getStatusLabel, STATUS_CHIP } from "@/lib/contract-status";
 import type { AttentionTab } from "./kpi-row";
+import { t } from "@/i18n";
+import { SEVERITY_LABEL } from "@/lib/severity";
 
 const PAGE_SIZE = 8;
 
-const TABS: { id: AttentionTab; label: string; empty: string }[] = [
-  { id: "all", label: "All", empty: "No contracts yet." },
-  {
-    id: "attention",
-    label: "Needs attention",
-    empty: "Nothing needs attention. Open contracts with critical or high findings show up here.",
-  },
-  {
-    id: "review",
-    label: "Awaiting review",
-    empty: "No contract is waiting for a review decision.",
-  },
-  {
-    id: "processing",
-    label: "Processing issues",
-    empty: "Every analysis finished. Failed or out-of-date analyses show up here.",
-  },
-];
+// Labels and empty states are translation keys, read at render.
+const TABS = [
+  { id: "all", label: "dashboard.tabs.all", empty: "dashboard.tabs.allEmpty" },
+  { id: "attention", label: "dashboard.kpi.attention", empty: "dashboard.tabs.attentionEmpty" },
+  { id: "review", label: "dashboard.kpi.review", empty: "dashboard.tabs.reviewEmpty" },
+  { id: "processing", label: "dashboard.kpi.processing", empty: "dashboard.tabs.processingEmpty" },
+] as const satisfies readonly { id: AttentionTab; label: string; empty: string }[];
 
 const SEVERITY_CHIP: Record<Severity, { color: ChipColor; label: string }> = {
-  [Severity.CRITICAL]: { color: "rose", label: "Critical" },
-  [Severity.HIGH]: { color: "orange", label: "High" },
-  [Severity.MEDIUM]: { color: "yellow", label: "Medium" },
-  [Severity.LOW]: { color: "gray", label: "Low" },
-  [Severity.INFO]: { color: "gray", label: "Info" },
+  [Severity.CRITICAL]: { color: "rose", get label() { return SEVERITY_LABEL[Severity.CRITICAL]; } },
+  [Severity.HIGH]: { color: "orange", get label() { return SEVERITY_LABEL[Severity.HIGH]; } },
+  [Severity.MEDIUM]: { color: "yellow", get label() { return SEVERITY_LABEL[Severity.MEDIUM]; } },
+  [Severity.LOW]: { color: "gray", get label() { return SEVERITY_LABEL[Severity.LOW]; } },
+  [Severity.INFO]: { color: "gray", get label() { return SEVERITY_LABEL[Severity.INFO]; } },
 };
 
 
@@ -58,19 +49,19 @@ function Signal({ contract }: { contract: ContractDocument }) {
     const stale = [contract.extraction?.status, contract.compliance?.status].includes("stale");
     return (
       <Chip variant="caption" color="orange">
-        {stale ? "Out of date" : "Analysis failed"}
+        {stale ? t("dashboard.signal.stale") : t("dashboard.signal.failed")}
       </Chip>
     );
   }
   if (contract.compliance?.status !== "done") {
     const running = [contract.extraction?.status, contract.compliance?.status].includes("running");
-    return <span className="text-sm text-muted-foreground">{running ? "Analysing…" : "Not analysed"}</span>;
+    return <span className="text-sm text-muted-foreground">{running ? t("dashboard.signal.running") : t("dashboard.signal.notAnalysed")}</span>;
   }
   const worst = worstSeverity(contract);
   if (!worst) {
     return (
       <Chip variant="caption" color="lime">
-        No findings
+        {t("dashboard.signal.noFindings")}
       </Chip>
     );
   }
@@ -87,13 +78,13 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
   return (
     <Table aria-label={label} size="sm">
       <TableHeader>
-        <TableColumn isRowHeader>Contract</TableColumn>
-        <TableColumn>Signal</TableColumn>
-        <TableColumn className="hidden sm:table-cell">Score</TableColumn>
-        <TableColumn className="hidden md:table-cell">Status</TableColumn>
-        <TableColumn className="hidden lg:table-cell">Updated</TableColumn>
+        <TableColumn isRowHeader>{t("dashboard.table.contract")}</TableColumn>
+        <TableColumn>{t("dashboard.table.signal")}</TableColumn>
+        <TableColumn className="hidden sm:table-cell">{t("dashboard.table.score")}</TableColumn>
+        <TableColumn className="hidden md:table-cell">{t("dashboard.table.status")}</TableColumn>
+        <TableColumn className="hidden lg:table-cell">{t("dashboard.table.updated")}</TableColumn>
         <TableColumn className="w-8">
-          <span className="sr-only">Open</span>
+          <span className="sr-only">{t("notifications.open")}</span>
         </TableColumn>
       </TableHeader>
       <TableBody
@@ -124,7 +115,7 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
               ) : (
                 // Say why there's no score, so it doesn't read as lost data.
                 <span className="text-xs text-muted-foreground">
-                  {c.status === ContractStatus.PROCESSING_FAILED ? "Analysis stopped" : "Not scored yet"}
+                  {c.status === ContractStatus.PROCESSING_FAILED ? t("dashboard.signal.stopped") : t("dashboard.signal.notScored")}
                 </span>
               )}
             </TableCell>
@@ -137,7 +128,7 @@ function ContractsTable({ rows, label, empty }: { rows: ContractDocument[]; labe
               {formatDistanceToNow(new Date(c.last_updated), { addSuffix: true })}
             </TableCell>
             <TableCell>
-              <CaretRightIcon aria-hidden className="size-4 text-muted-foreground" />
+              <CaretRightIcon aria-hidden className="rtl:-scale-x-100 size-4 text-muted-foreground" />
             </TableCell>
           </TableRow>
         )}
@@ -180,15 +171,15 @@ export function LastContracts({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="last-contracts-title" className="font-title text-base font-semibold">
-          Last contracts
-          <span className="ml-2 text-sm font-normal text-muted-foreground">{insights.total} total</span>
+          {t("dashboard.last.title")}
+          <span className="ms-2 text-sm font-normal text-muted-foreground">{t("dashboard.last.total", { count: insights.total })}</span>
         </h2>
         <Link
           to="/contracts"
           className="flex items-center gap-1 text-sm font-medium text-orange-700 hover:underline"
         >
-          All contracts
-          <ArrowRightIcon aria-hidden className="size-3.5" />
+          {t("dashboard.last.all")}
+          <ArrowRightIcon aria-hidden className="rtl:-scale-x-100 size-3.5" />
         </Link>
       </div>
       <Tabs
@@ -196,25 +187,25 @@ export function LastContracts({
         onSelectionChange={(key) => onTabChange(key as AttentionTab)}
       >
         <div className="overflow-x-auto">
-          <TabList aria-label="Filter contracts">
-            {TABS.map((t) => (
-              <Tab key={t.id} id={t.id} count={rowsFor[t.id].length}>
-                {t.label}
+          <TabList aria-label={t("dashboard.last.filter")}>
+            {TABS.map((tab) => (
+              <Tab key={tab.id} id={tab.id} count={rowsFor[tab.id].length}>
+                {t(tab.label)}
               </Tab>
             ))}
           </TabList>
         </div>
-        {TABS.map((t) => (
-          <TabPanel key={t.id} id={t.id} className="mt-3">
+        {TABS.map((tab) => (
+          <TabPanel key={tab.id} id={tab.id} className="mt-3">
             <ContractsTable
-              rows={rowsFor[t.id].slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)}
-              label={t.label}
-              empty={t.empty}
+              rows={rowsFor[tab.id].slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)}
+              label={t(tab.label)}
+              empty={t(tab.empty)}
             />
           </TabPanel>
         ))}
       </Tabs>
-      <Pagination page={current} totalPages={totalPages} onChange={setPage} aria-label="Contracts pages" />
+      <Pagination page={current} totalPages={totalPages} onChange={setPage} aria-label={t("dashboard.last.pages")} />
     </section>
   );
 }

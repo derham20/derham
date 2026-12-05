@@ -1,7 +1,9 @@
+import hashlib
 from uuid import UUID
 
 from app.core.config import settings
 from app.core.errors import AppError
+from app.core.ratelimit import RateLimited
 from app.core.redis import redis
 from app.core.security import DUMMY_HASH, hash_password, new_token, verify_password
 from app.generated.db import models
@@ -17,19 +19,24 @@ def to_user_out(user: models.User, joined_org: bool = False, org_id: UUID | None
                    joined_org=joined_org, org_id=str(org_id) if org_id else None)
 
 
+def _session_key(token: str) -> str:
+    """Redis keeps a hash of the token, never the token: reading Redis gives nothing to log in with."""
+    return "session:" + hashlib.sha256(token.encode()).hexdigest()
+
+
 async def create_session(user_id: UUID) -> str:
     token = new_token()
-    await redis.set(f"session:{token}", str(user_id), ex=settings.session_ttl_seconds)
+    await redis.set(_session_key(token), str(user_id), ex=settings.session_ttl_seconds)
     return token
 
 
 async def session_user_id(token: str) -> UUID | None:
-    value = await redis.get(f"session:{token}")
+    value = await redis.get(_session_key(token))
     return UUID(value) if value else None
 
 
 async def delete_session(token: str) -> None:
-    await redis.delete(f"session:{token}")
+    await redis.delete(_session_key(token))
 
 
 class AuthService:
@@ -57,7 +64,7 @@ class AuthService:
         if attempts == 1:
             await redis.expire(key, LOGIN_WINDOW_SECONDS)
         if attempts > LOGIN_MAX_ATTEMPTS:
-            raise AppError(429, "Too many login attempts. Try again in a few minutes.")
+            raise RateLimited(max(1, await redis.ttl(key)))
 
         user = await self.repo.get_user_by_email(email)
         if not verify_password(data.password, user.password_hash if user else DUMMY_HASH) or user is None:

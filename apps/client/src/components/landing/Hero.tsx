@@ -13,7 +13,7 @@ function Hero() {
     <section className="relative isolate overflow-x-clip px-4 pt-12 pb-16 md:pt-20 md:pb-20">
       {/* Soft brand blobs — the only decoration DESIGN.md allows on marketing pages. */}
       <div aria-hidden className="absolute -top-48 left-1/2 -z-10 size-[40rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-      <div aria-hidden className="absolute top-1/2 -right-40 -z-10 size-96 rounded-full bg-secondary/15 blur-3xl" />
+      <div aria-hidden className="absolute top-1/2 -end-40 -z-10 size-96 rounded-full bg-secondary/15 blur-3xl" />
 
       <motion.div
         initial="hidden"
@@ -50,7 +50,7 @@ function Hero() {
           <Button asChild size="lg" className="font-bold text-foreground group">
             <Link to="/dashboard">
               Get started free
-              <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-1" />
+              <ArrowRightIcon className="rtl:-scale-x-100 size-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
           <Button variant="outline" asChild size="lg" className="font-bold">
@@ -144,7 +144,7 @@ function HeroTeaser() {
           size="icon"
           onClick={toggle}
           aria-label={playing ? "Pause teaser video" : "Play teaser video"}
-          className="absolute right-4 bottom-4 bg-card/90 shadow-island backdrop-blur"
+          className="absolute end-4 bottom-4 bg-card/90 shadow-island backdrop-blur"
         >
           {playing ? <PauseIcon className="size-4" weight="fill" /> : <PlayIcon className="size-4" weight="fill" />}
         </Button>

@@ -108,7 +108,7 @@ export function VerdictPanel({ contract, onSeverity, compact = false }: VerdictP
       )}
       {completeness != null && (
         <Chip color="soft">
-          Completeness <span className="ml-1 tabular-nums">{Math.round(completeness)}%</span>
+          Completeness <span className="ms-1 tabular-nums">{Math.round(completeness)}%</span>
         </Chip>
       )}
     </div>
@@ -123,7 +123,7 @@ export function VerdictPanel({ contract, onSeverity, compact = false }: VerdictP
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+            className="text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
           >
             <span className="text-[11px] font-medium text-muted-foreground">AI recommendation</span>
             <span className={cx("block text-sm font-semibold text-pretty", !expanded && "line-clamp-3")} dir="auto">

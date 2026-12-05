@@ -44,7 +44,7 @@ export function ClauseSuggestions({
       </div> */}
 
       <div className="h-full overflow-y-auto lg:pe-1 rounded-xl">
-        <div className="space-y-3 pr-2">
+        <div className="space-y-3 pe-2">
           {/* Paragraph Response */}
           {paragraph && (
             <div className="p-4 border rounded-xl shadow-island bg-card border-primary/20">
@@ -102,22 +102,22 @@ export function ClauseSuggestions({
                 >
                   {alreadyInserted ? (
                     <>
-                      <CheckIcon className="size-3 mr-1" />
+                      <CheckIcon className="size-3 me-1" />
                       Added
                     </>
                   ) : suggestion.type === "remove" ? (
                     <>
-                      <TrashIcon className="size-3 mr-1" />
+                      <TrashIcon className="size-3 me-1" />
                       Remove Clause
                     </>
                   ) : suggestion.type === "add" ? (
                     <>
-                      <PlusIcon className="size-3 mr-1" />
+                      <PlusIcon className="size-3 me-1" />
                       Add Clause
                     </>
                   ) : (
                     <>
-                      <PencilSimpleIcon className="size-3 mr-1" />
+                      <PencilSimpleIcon className="size-3 me-1" />
                       {suggestion.type === "modify"
                         ? "Modify Clause"
                         : suggestion.type === "clarify"

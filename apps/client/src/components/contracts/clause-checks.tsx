@@ -26,7 +26,7 @@ export function ClauseChecks({ checks }: { checks: RuleCheck[] }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700/60"
+        className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700/60"
       >
         <ScalesIcon aria-hidden className="size-4 text-slate-500" />
         <span>
@@ -39,7 +39,7 @@ export function ClauseChecks({ checks }: { checks: RuleCheck[] }) {
             </span>
           )}
         </span>
-        <CaretDownIcon aria-hidden className={cn("ml-auto size-3.5 transition-transform", open && "rotate-180")} />
+        <CaretDownIcon aria-hidden className={cn("ms-auto size-3.5 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <ul className="divide-y divide-slate-100 border-t border-slate-100">

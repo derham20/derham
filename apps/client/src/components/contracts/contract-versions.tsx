@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowCounterClockwiseIcon,
