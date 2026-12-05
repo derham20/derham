@@ -27,12 +27,12 @@ export function KeyFacts({ fields, onShowFact }: { fields: KeyField[]; onShowFac
               </span>
               <span className="text-sm font-semibold text-pretty text-slate-900" dir="auto">{field.value}</span>
               {clickable && (
-                <ArrowDownRightIcon aria-hidden className="absolute top-2.5 right-2.5 size-3.5 text-orange-700 opacity-0 transition group-hover:opacity-100" />
+                <ArrowDownRightIcon aria-hidden className="rtl:-scale-x-100 absolute top-2.5 end-2.5 size-3.5 text-orange-700 opacity-0 transition group-hover:opacity-100" />
               )}
             </>
           );
           const card = cn(
-            "group relative flex w-full flex-col gap-0.5 rounded-xl border border-orange-200 bg-card px-3.5 py-2.5 pe-8 text-left shadow-island",
+            "group relative flex w-full flex-col gap-0.5 rounded-xl border border-orange-200 bg-card px-3.5 py-2.5 pe-8 text-start shadow-island",
             // One after the other: each fades and rises in after the one before (not when motion is reduced).
             "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both",
           );

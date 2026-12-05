@@ -17,7 +17,6 @@ import type {
 import type { User } from "./auth";
 import type { Organization } from "./organizations";
 import type { Comment } from "./comments";
-import type { Approval } from "./approvals";
 import type { ActivityEntry } from "./activity";
 import type { Integration, SyncLogEntry } from "./integrations";
 import type { OrgSettings, UserSettings } from "./settings";
@@ -164,10 +163,6 @@ export const mockContracts: ContractDocument[] = [
 export const mockComments: Comment[] = [
   { id: "cm-1", contract_id: "ct-1", author_id: "user-2", text: "Can we push payment terms to 60 days?", clause_id: "c-2", resolved: false, created_at: daysAgo(1) },
 ];
-
-export const mockApprovals: Record<string, Approval> = {
-  "ct-1": { id: "ap-1", contract_id: "ct-1", reviewer_id: "user-1", assigned_by: "user-2", status: "pending", comment: null, created_at: daysAgo(1), decided_at: null },
-};
 
 export const mockActivity: ActivityEntry[] = [
   { id: "a-1", actor_id: "user-1", action_type: "contract.uploaded", target_type: "contract", target_id: "ct-1", metadata: { name: "Maintenance Service Agreement" }, created_at: daysAgo(2) },

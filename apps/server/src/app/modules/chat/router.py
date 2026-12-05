@@ -86,7 +86,7 @@ async def get_chat_session(session_id: UUID, user: Member, conn: DbConn) -> Chat
         raise AppError(404, "Conversation not found")
     messages = [ChatMessageOut(id=m.id, role=m.role, content=m.content, error=m.error, created_at=m.created_at,
                                tool_calls=from_json(m.tool_calls) or [])
-                for m in await repo.messages(session.id, MAX_MESSAGES)]
+                for m in await repo.messages(user.org_id, session.id, MAX_MESSAGES)]
     return ChatSessionDetail(**vars(session), messages=messages,
                              proposals=await session_proposals(conn, session.id))
 

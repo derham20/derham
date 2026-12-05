@@ -38,7 +38,7 @@ GET_POLICIES_FOR_COMPLIANCE = """-- name: get_policies_for_compliance \\:many
 SELECT id, org_id, created_by, name, country, policy_type, description, version, status, clauses, source_policy_id, created_at, updated_at FROM policies
 WHERE id = ANY(:p1\\:\\:uuid[])
   AND status <> 'deleted'
-  AND (org_id = :p2 OR org_id IS NULL OR status = 'active')
+  AND (org_id = :p2 OR (org_id IS NULL AND status = 'active'))
 """
 
 

@@ -1,0 +1,270 @@
+{
+  "nav": {
+    "dashboard": "لوحة القيادة",
+    "contracts": "العقود",
+    "policies": "السياسات",
+    "aiChat": "المساعد الذكي",
+    "settings": "الإعدادات",
+    "profile": "الملف الشخصي",
+    "home": "الصفحة الرئيسية لدرهم",
+    "newContract": "عقد جديد",
+    "logout": "تسجيل الخروج"
+  },
+  "notifications": {
+    "type": {
+      "contract_extracted": "تمت قراءة العقد",
+      "contract_extraction_failed": "توقفت القراءة",
+      "contract_checked": "اكتمل فحص المطابقة",
+      "contract_check_failed": "توقف فحص المطابقة",
+      "contract_review_requested": "طُلبت مراجعة",
+      "contract_approved": "تمت الموافقة على العقد",
+      "contract_rejected": "تم رفض العقد",
+      "contract_changes_requested": "طُلبت تعديلات",
+      "contract_signed": "تم توقيع العقد",
+      "contract_assigned": "تمت مشاركة عقد معك",
+      "policy_published": "تم نشر سياسة",
+      "policy_discovery_done": "تم العثور على سياسات",
+      "policy_discovery_failed": "توقف البحث عن السياسات",
+      "member_added": "تمت إضافتك إلى فريق",
+      "member_joined": "عضو جديد في الفريق",
+      "member_role_changed": "تم تغيير الدور",
+      "member_removed": "تمت إزالتك من فريق"
+    },
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "earlier": "سابقًا",
+    "open": "فتح",
+    "title": "الإشعارات",
+    "empty": "لا جديد لديك.",
+    "bellUnread_one": "الإشعارات، {{count}} غير مقروء",
+    "bellUnread_other": "الإشعارات، {{count}} غير مقروءة",
+    "bellUnread_zero": "الإشعارات، لا شيء غير مقروء",
+    "bellUnread_two": "الإشعارات، إشعاران غير مقروءين",
+    "bellUnread_few": "الإشعارات، {{count}} غير مقروءة",
+    "bellUnread_many": "الإشعارات، {{count}} غير مقروءًا",
+    "tabs": {
+      "all": "الكل",
+      "mentions": "الإشارات",
+      "system": "النظام"
+    },
+    "noneUnread": "لا توجد إشعارات غير مقروءة",
+    "unread_one": "إشعار واحد غير مقروء",
+    "unread_other": "{{count}} إشعارات غير مقروءة",
+    "unread_two": "إشعاران غير مقروءين",
+    "unread_many": "{{count}} إشعارًا غير مقروء",
+    "unread_zero": "لا إشعارات غير مقروءة",
+    "markAllRead": "تعليم الكل كمقروء",
+    "category": "فئة الإشعارات",
+    "unreadDot": "غير مقروء",
+    "unread_few": "{{count}} إشعارات غير مقروءة"
+  },
+  "language": {
+    "label": "اللغة"
+  },
+  "auth": {
+    "login": {
+      "title": "مرحبًا بعودتك",
+      "subtitle": "سجّل الدخول إلى حسابك للمتابعة",
+      "noAccount": "ليس لديك حساب؟",
+      "createOne": "أنشئ حسابًا",
+      "submit": "تسجيل الدخول"
+    },
+    "email": "البريد الإلكتروني",
+    "emailPlaceholder": "you@company.dz",
+    "password": "كلمة المرور",
+    "register": {
+      "joined": "انضممت إلى فريقك",
+      "inviteInactive": "لم تعد هذه الدعوة صالحة. أنشئ مؤسسة أو اطلب دعوة جديدة.",
+      "joinTitle": "انضم إلى فريقك على درهم",
+      "title": "أنشئ حسابك",
+      "joinSubtitle": "أنشئ حسابك بالبريد الإلكتروني الذي وصلتك عليه الدعوة للانضمام إلى فريقك",
+      "subtitle": "ابدأ إدارة عقودك بالذكاء الاصطناعي",
+      "haveAccount": "لديك حساب بالفعل؟",
+      "submit": "إنشاء الحساب"
+    },
+    "fullName": "الاسم الكامل",
+    "fullNamePlaceholder": "أمينة بن علي",
+    "passwordHint": "8 أحرف على الأقل",
+    "layout": {
+      "headline": "كل بند مقروء وكل خطر مُشار إليه، قبل أن توقّع.",
+      "pitch": "ارفع عقدًا فيقسّمه درهم إلى بنود، ويفحص كل بند وفق سياساتك، ويُبرز ما يستحق نظرة ثانية."
+    }
+  },
+  "onboarding": {
+    "notEmail": "ليس بريدًا إلكترونيًا: {{list}}",
+    "org": {
+      "title": "أنشئ مؤسستك",
+      "subtitle": "الخطوة 1 من 2 — يمكنك تغيير الاسم لاحقًا",
+      "name": "اسم المؤسسة",
+      "namePlaceholder": "الفريق القانوني لشركة أكمي"
+    },
+    "continue": "متابعة",
+    "invite": {
+      "title": "ادعُ فريقك",
+      "subtitle": "الخطوة 2 من 2 — اختيارية، يمكنك دعوة الآخرين لاحقًا من الإعدادات",
+      "email": "البريد الإلكتروني للزميل",
+      "emailPlaceholder": "colleague@company.dz, another@company.dz",
+      "add": "إضافة",
+      "remove": "إزالة {{email}}",
+      "skip": "تخطَّ الآن",
+      "send": "إرسال الدعوات"
+    }
+  },
+  "settings": {
+    "preferences": {
+      "title": "اللغة والمنطقة",
+      "description": "لغة الواجهة، وطريقة عرض التواريخ والأوقات.",
+      "save": "حفظ التفضيلات",
+      "loading": "جارٍ تحميل التفضيلات",
+      "languageHelp": "لغة الواجهة. تُقرأ العربية من اليمين إلى اليسار.",
+      "timezone": "المنطقة الزمنية",
+      "timezoneHelp": "يُستخدم للمواعيد والنشاط والطوابع الزمنية.",
+      "tz": {
+        "algiers": "الجزائر (UTC+1)",
+        "paris": "باريس (توقيت وسط أوروبا)",
+        "newYork": "نيويورك (التوقيت الشرقي)"
+      }
+    }
+  },
+  "common": {
+    "cancel": "إلغاء",
+    "retry": "إعادة المحاولة",
+    "retrying": "جارٍ إعادة المحاولة…"
+  },
+  "severity": {
+    "critical": "حرج",
+    "high": "مرتفع",
+    "medium": "متوسط",
+    "low": "منخفض",
+    "info": "معلومة"
+  },
+  "status": {
+    "draft": "مسودة",
+    "underReview": "قيد المراجعة",
+    "changesRequested": "مطلوب تعديلات",
+    "approved": "معتمد",
+    "rejected": "مرفوض",
+    "processingFailed": "توقفت المعالجة",
+    "signed": "موقّع",
+    "lock": {
+      "signed": "لا يمكن تعديل عقد موقّع",
+      "approved": "معتمد، أي مكتمل: لم يعد من الممكن تغيير نصه"
+    }
+  },
+  "dashboard": {
+    "welcomeName": "مرحبًا بعودتك، {{name}}",
+    "welcome": "مرحبًا بعودتك",
+    "subtitle": "إليك وضع عقودك اليوم.",
+    "loadError": "تعذّر تحميل نظرة عامة على عقودك",
+    "loading": "جارٍ تحميل نظرة عامة على العقود",
+    "kpi": {
+      "attention": "يحتاج إلى اهتمام",
+      "critical_one": "عقد حرج واحد",
+      "critical_other": "{{count}} حرجة",
+      "attentionHelp": "عقود مفتوحة فيها ملاحظة حرجة أو مرتفعة واحدة على الأقل",
+      "review": "بانتظار المراجعة",
+      "reviewHelp": "عقود قيد المراجعة بانتظار قرار",
+      "processing": "مشاكل المعالجة",
+      "needsRetry": "يحتاج إلى إعادة",
+      "processingHelp": "فشل التحليل، أو أصبح قديمًا بعد تعديل",
+      "score": "متوسط درجة المطابقة",
+      "noScores": "لا توجد درجات بعد",
+      "below50_one": "عقد واحد دون 50",
+      "below50_other": "{{count}} دون 50",
+      "noneAnalysed": "لا توجد عقود محلَّلة بعد",
+      "bands": "{{high}} فوق 80، و{{medium}} بين 50 و80، و{{low}} دون 50",
+      "aria": "{{label}}: {{value}}. {{description}}. عرض في الجدول.",
+      "critical_zero": "{{count}} حرجة",
+      "critical_two": "{{count}} حرجة",
+      "critical_few": "{{count}} حرجة",
+      "critical_many": "{{count}} حرجة",
+      "below50_zero": "{{count}} دون 50",
+      "below50_two": "{{count}} دون 50",
+      "below50_few": "{{count}} دون 50",
+      "below50_many": "{{count}} دون 50"
+    },
+    "actions": {
+      "import": "استيراد",
+      "create": "إنشاء",
+      "scan": "مسح ضوئي"
+    },
+    "tabs": {
+      "all": "الكل",
+      "allEmpty": "لا توجد عقود بعد.",
+      "attentionEmpty": "لا شيء يحتاج إلى اهتمام. تظهر هنا العقود المفتوحة ذات الملاحظات الحرجة أو المرتفعة.",
+      "reviewEmpty": "لا يوجد عقد بانتظار قرار مراجعة.",
+      "processingEmpty": "اكتملت جميع التحليلات. تظهر هنا التحليلات الفاشلة أو القديمة."
+    },
+    "signal": {
+      "stale": "قديم",
+      "failed": "فشل التحليل",
+      "running": "جارٍ التحليل…",
+      "notAnalysed": "غير محلَّل",
+      "noFindings": "لا ملاحظات",
+      "stopped": "توقف التحليل",
+      "notScored": "لم يُقيَّم بعد"
+    },
+    "table": {
+      "contract": "العقد",
+      "signal": "المؤشر",
+      "score": "الدرجة",
+      "status": "الحالة",
+      "updated": "آخر تحديث"
+    },
+    "last": {
+      "title": "آخر العقود",
+      "total_one": "عقد واحد",
+      "total_other": "{{count}} عقود",
+      "total_many": "{{count}} عقدًا",
+      "total_two": "عقدان",
+      "total_zero": "لا عقود",
+      "all": "كل العقود",
+      "filter": "تصفية العقود",
+      "pages": "صفحات العقود",
+      "total_few": "{{count}} عقود"
+    }
+  },
+  "review": {
+    "compare": {
+      "title": "المراجعة: ما الذي تغيّر",
+      "subtitle_one": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: سطر واحد تغيّر",
+      "subtitle_other": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: {{count}} أسطر تغيّرت",
+      "subtitle_many": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: {{count}} سطرًا تغيّر",
+      "subtitle_two": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: سطران تغيّرا",
+      "subtitle_zero": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: لا تغييرات",
+      "close": "العودة إلى المستند",
+      "legend": "من غيّر ماذا",
+      "former": "عضو سابق",
+      "changes_one": "تغيير واحد",
+      "changes_other": "{{count}} تغييرات",
+      "changes_many": "{{count}} تغييرًا",
+      "changes_two": "تغييران",
+      "changes_zero": "لا تغييرات",
+      "loadError": "تعذّر تحميل التغييرات.",
+      "noChanges": "لا تغيير منذ الأصل: النص قيد المراجعة هو النص الذي أُضيف أول مرة.",
+      "original": "الأصل (v{{version}})",
+      "underReview": "قيد المراجعة (v{{version}})",
+      "removedBy": "حذفه {{who}} في v{{version}}",
+      "addedBy": "كتبه {{who}} في v{{version}}",
+      "subtitle_few": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: {{count}} أسطر تغيّرت",
+      "changes_few": "{{count}} تغييرات",
+      "originalShort": "الأصل",
+      "noOriginal": "تعذّر فتح الأصل.",
+      "noText": "لا نص في هذه النسخة بعد.",
+      "removed": "محذوف"
+    },
+    "start": "بدء المراجعة",
+    "startHelp": "اعرض الأصل بجانب هذه النسخة مع تغييرات كل شخص قبل اتخاذ القرار",
+    "end": "إنهاء المراجعة",
+    "startFirst": "ابدأ المراجعة أولًا"
+  },
+  "theme": {
+    "label": "المظهر",
+    "help": "فاتح أو داكن أو مثل جهازك. تبقى العقود على ورق أبيض.",
+    "system": "مثل جهازي",
+    "light": "فاتح",
+    "dark": "داكن",
+    "toDark": "التبديل إلى المظهر الداكن",
+    "toLight": "التبديل إلى المظهر الفاتح"
+  }
+}

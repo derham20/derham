@@ -100,7 +100,12 @@ WHERE a.org_id = :p1
   -- FR-ACC-01\\: an owner (viewer_id NULL) sees everything; anyone else, what they uploaded or were assigned.
   AND (:p3\\:\\:uuid IS NULL OR c.created_by = :p3\\:\\:uuid
        OR EXISTS (SELECT 1 FROM contract_assignments ca
-                  WHERE ca.contract_id = c.id AND ca.user_id = :p3\\:\\:uuid))
+                  WHERE ca.contract_id = c.id AND ca.user_id = :p3\\:\\:uuid)
+       -- FR-WF-02\\: a legal reviewer also sees every contract under review, and the ones they decided.
+       OR c.review->>'reviewer_id' = :p3\\:\\:text
+       OR (c.status = 'under_review' AND EXISTS (
+             SELECT 1 FROM memberships m
+             WHERE m.user_id = :p3\\:\\:uuid AND m.org_id = c.org_id AND m.role = 'legal')))
 ORDER BY a.id DESC
 LIMIT :p4
 """

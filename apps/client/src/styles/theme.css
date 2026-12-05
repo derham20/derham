@@ -149,7 +149,9 @@
  * blue/red primitives that each Button/{type}/{state} style references in
  * Figma. Direction inferred — confirm visually against Figma.
  * --------------------------------------------------------------------------- */
-:root {
+/* Also recomputed on paper in the dark theme (styles/dark.css): the page stays light there. */
+:root,
+.dark .paper {
   /* Foreground (icons + on-fill content) */
   --color-foreground-full:               var(--color-white);
   --color-foreground-icon-primary:       var(--color-neutral-950);
@@ -415,7 +417,9 @@
   --gradient-button-danger-disabled:  linear-gradient(180deg, var(--color-red-100) 0%, var(--color-red-200) 100%);
 }
 
-.dark {
+/* Inert: Derham's dark theme (styles/dark.css) reverses the Tailwind palette instead, so these light tokens
+   turn dark by themselves; this block assumes the normal palette and would flip them back. */
+.boardui-dark-unused {
   /* Foreground */
   --color-foreground-full:            var(--color-neutral-700);
   --color-foreground-icon-primary:    var(--color-neutral-50);
@@ -630,7 +634,7 @@
 /* Non-default accents (data-accent set by the accent engine) can land on a
  * /950 that glows too loudly against the dark sidebar; halve the NEW badge
  * fill there. Light mode keeps the solid /100 surface. */
-.dark[data-accent] {
+.boardui-dark-unused[data-accent] {
   --color-badge-new-background: color-mix(in srgb, var(--color-accent-950) 50%, transparent);
 }
 

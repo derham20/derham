@@ -36,9 +36,9 @@ export default function UploadProgressSteps({
         {/* Continuous track spanning the full row, sitting behind the icons.
             A single element (not per-gap segments) so the fill reads as one
             connected pipeline rather than isolated floating dots. */}
-        <div className="absolute left-6 right-6 top-6 h-0.5 bg-border" />
+        <div className="absolute start-6 end-6 top-6 h-0.5 bg-border" />
         <motion.div
-          className="absolute left-6 top-6 h-0.5 bg-linear-to-r from-primary to-secondary"
+          className="absolute start-6 top-6 h-0.5 bg-linear-to-r from-primary to-secondary"
           initial={false}
           animate={{
             width: `calc((100% - 3rem) * ${Math.min(Math.max(trackPercent, 0), 100) / 100})`,

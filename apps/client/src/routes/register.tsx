@@ -8,6 +8,7 @@ import { register } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { toast } from "sonner";
+import { t } from "@/i18n";
 
 // The invite email links here with ?email=…&invite=1: the account must use the invited address to join.
 export const Route = createFileRoute("/register")({
@@ -36,8 +37,8 @@ function RegisterPage() {
       queryClient.removeQueries({ queryKey: currentUserQueryOptions.queryKey });
       // Invited teammates auto-join an existing org on registration — skip
       // straight to the dashboard instead of asking them to create one.
-      if (user.joined_org) toast.success("You've joined your team");
-      else if (invite) toast.info("That invite is no longer active. Create an organisation or ask for a new invite.");
+      if (user.joined_org) toast.success(t("auth.register.joined"));
+      else if (invite) toast.info(t("auth.register.inviteInactive"));
       navigate({ to: user.joined_org ? "/dashboard" : "/onboarding" });
     },
     onError: (err) => setError(extractErrorMessage(err)),
@@ -45,17 +46,17 @@ function RegisterPage() {
 
   return (
     <AuthLayout
-      title={invite ? "Join your team on Derham" : "Create your account"}
+      title={invite ? t("auth.register.joinTitle") : t("auth.register.title")}
       subtitle={
         invite
-          ? "Create your account with the email you were invited at to join your team"
-          : "Start managing contracts with AI"
+          ? t("auth.register.joinSubtitle")
+          : t("auth.register.subtitle")
       }
       footer={
         <>
-          Already have an account?{" "}
+          {t("auth.register.haveAccount")}{" "}
           <Link to="/login" search={{ email: email || undefined }} className="font-semibold text-orange-700 hover:underline">
-            Sign in
+            {t("auth.login.submit")}
           </Link>
         </>
       }
@@ -70,9 +71,9 @@ function RegisterPage() {
       >
         <AuthField
           id="full_name"
-          label="Full name"
+          label={t("auth.fullName")}
           icon={UserIcon}
-          placeholder="Jane Cooper"
+          placeholder={t("auth.fullNamePlaceholder")}
           required
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
@@ -82,10 +83,10 @@ function RegisterPage() {
 
         <AuthField
           id="email"
-          label="Email"
+          label={t("auth.email")}
           icon={EnvelopeIcon}
           type="email"
-          placeholder="you@company.com"
+          placeholder={t("auth.emailPlaceholder")}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -94,10 +95,10 @@ function RegisterPage() {
 
         <AuthField
           id="password"
-          label="Password"
+          label={t("auth.password")}
           icon={LockIcon}
           type="password"
-          placeholder="At least 8 characters"
+          placeholder={t("auth.passwordHint")}
           required
           minLength={8}
           value={password}
@@ -118,7 +119,7 @@ function RegisterPage() {
           disabled={registerMutation.isPending}
         >
           {registerMutation.isPending && <CircleNotchIcon className="animate-spin" />}
-          Create account
+          {t("auth.register.submit")}
         </Button>
       </form>
     </AuthLayout>

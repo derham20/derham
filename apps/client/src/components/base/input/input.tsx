@@ -238,7 +238,7 @@ export function InputBase({
             ref={ref}
             {...inputProps}
             // Align to the field's start even when email/URL values use LTR.
-            className={cx(inputStyles.input, direction === "rtl" ? "pr-1 text-right" : "pl-1 text-left", ctx.inputClassName, className)}
+            className={cx(inputStyles.input, direction === "rtl" ? "pe-1 text-end" : "ps-1 text-start", ctx.inputClassName, className)}
           />
         </div>
         {trailingAddon ?? (Trailing ? (

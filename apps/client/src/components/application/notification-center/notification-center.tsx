@@ -20,6 +20,7 @@ import {
   SegmentedControlItem,
 } from "@/components/base/segmented-control/segmented-control";
 import { cx, sortCx } from "@/utils/cx";
+import { t } from "@/i18n";
 
 export type NotificationCenterTab = "all" | "mentions" | "system";
 export type NotificationCenterCategory = Exclude<NotificationCenterTab, "all"> | "activity";
@@ -84,11 +85,11 @@ const styles = sortCx({
   },
 });
 
-const TABS: { id: NotificationCenterTab; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "mentions", label: "Mentions" },
-  { id: "system", label: "System" },
-];
+const TABS = [
+  { id: "all", label: "notifications.tabs.all" },
+  { id: "mentions", label: "notifications.tabs.mentions" },
+  { id: "system", label: "notifications.tabs.system" },
+] as const satisfies readonly { id: NotificationCenterTab; label: string }[];
 
 function NotificationVisual({ item }: { item: NotificationCenterItem }) {
   const localize = useTemplateCopy();
@@ -136,8 +137,8 @@ export function NotificationCenter({
   onTabChange,
   onAction,
   onMarkAllRead,
-  title = "Notifications",
-  emptyMessage = "You’re all caught up.",
+  title = t("notifications.title"),
+  emptyMessage = t("notifications.empty"),
   className,
   ref,
   ...props
@@ -192,7 +193,7 @@ export function NotificationCenter({
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="text-title-3-medium text-text-primary">{title}</h2>
             <p className="text-body-regular text-text-secondary">
-              {unreadCount === 0 ? "No unread notifications" : `${unreadCount} unread`}
+              {unreadCount === 0 ? t("notifications.noneUnread") : t("notifications.unread", { count: unreadCount })}
             </p>
           </div>
           <Button
@@ -201,12 +202,12 @@ export function NotificationCenter({
             onClick={markAllRead}
             disabled={unreadCount === 0}
           >
-            Mark all read
+            {t("notifications.markAllRead")}
           </Button>
         </div>
 
         <SegmentedControl
-          aria-label="Notification category"
+          aria-label={t("notifications.category")}
           selectedKeys={[activeTab]}
           onSelectionChange={(keys) => {
             const next = [...(keys as Set<string>)][0] as NotificationCenterTab | undefined;
@@ -220,7 +221,7 @@ export function NotificationCenter({
               id={id}
               className="flex-1"
             >
-              <TabLabel label={label} count={tabCounts[id]} />
+              <TabLabel label={t(label)} count={tabCounts[id]} />
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
@@ -259,7 +260,7 @@ export function NotificationCenter({
                             {unread ? (
                               <span
                                 className="size-2 rounded-full bg-accent-500"
-                                aria-label="Unread"
+                                aria-label={t("notifications.unreadDot")}
                               />
                             ) : null}
                           </div>

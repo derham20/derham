@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 import {
   CircleNotchIcon,
   DownloadSimpleIcon,
@@ -144,7 +144,7 @@ export function ActivityTab() {
             disabled={exportMutation.isPending}
             title={!isAdmin ? "Requires the Owner role" : undefined}
           >
-            <DownloadSimpleIcon className="size-3.5 mr-1.5" />
+            <DownloadSimpleIcon className="size-3.5 me-1.5" />
             {exportMutation.isPending ? "Exporting…" : "Export CSV"}
           </Button>
 
@@ -156,7 +156,7 @@ export function ActivityTab() {
               disabled={purgeMutation.isPending}
               className="text-destructive hover:text-destructive"
             >
-              <TrashIcon className="size-3.5 mr-1.5" />
+              <TrashIcon className="size-3.5 me-1.5" />
               Purge old entries
             </Button>
           )}
@@ -260,7 +260,7 @@ export function ActivityTab() {
             className="flex items-start justify-between p-3 border rounded-lg text-sm"
           >
             <span>{describeEntry(entry)}</span>
-            <span className="text-xs text-muted-foreground shrink-0 ml-3">
+            <span className="text-xs text-muted-foreground shrink-0 ms-3">
               {format(new Date(entry.created_at), "MMM d, h:mm a")}
             </span>
           </div>

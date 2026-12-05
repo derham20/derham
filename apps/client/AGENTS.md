@@ -2,7 +2,7 @@
 
 This adds to the root [`AGENTS.md`](../AGENTS.md). Product rules live in [`docs/PRD.md`](../docs/PRD.md).
 
-**Design system: read [`DESIGN.md`](DESIGN.md) before any UI change.** It covers tokens and their roles, the island/pill visual language, component recipes, states, motion, accessibility (measured contrast), voice and known design debt. Light theme only.
+**Design system: read [`DESIGN.md`](DESIGN.md) before any UI change.** It covers tokens and their roles, the island/pill visual language, component recipes, states, motion, accessibility (measured contrast), voice and known design debt. Light and dark themes (token-first; contracts stay on white `.paper`).
 
 ## Stack
 React 19 · Vite 7 · TypeScript strict · TanStack Router (file-based) and TanStack Query v5 · Tailwind v4 · shadcn/ui (`src/components/ui`) · zustand (small UI stores) · sonner (toasts) · motion · **Phosphor icons only** (`@phosphor-icons/react`, `*Icon` exports).

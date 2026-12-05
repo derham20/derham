@@ -11,6 +11,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
+from app.core.crypto import open_cache, seal_cache
 from app.core.redis import redis
 
 log = logging.getLogger(__name__)
@@ -28,12 +29,12 @@ class OverthoughtError(LLMError):
 
 
 async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeout: float = 240,
-               model: str | None = None, effort: str | None = None) -> str:
+               model: str | None = None, effort: str | None = None, max_tokens: int | None = None) -> str:
     """One completion. `effort`: how hard a reasoning model thinks ("low" for mechanical work), when supported."""
     if not (settings.llm_base_url and settings.llm_api_key and settings.llm_model):
         raise LLMError("No LLM is configured (set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env)")
     body: dict[str, Any] = {"model": model or settings.llm_model, "messages": messages, "temperature": 0.1,
-                            "max_tokens": settings.llm_max_tokens}
+                            "max_tokens": max_tokens or settings.llm_max_tokens}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
     if effort:
@@ -79,7 +80,7 @@ def cache_key(messages: list[dict[str, Any]], schema: type[BaseModel], model: st
 
 
 async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None,
-                                  cached: bool = False, light: bool = False) -> T:
+                                  cached: bool = False, light: bool = False, max_tokens: int | None = None) -> T:
     """Ask for JSON and validate it. One retry with the validation error fed back.
 
     `cached`: an identical question asked before (same model, shape and messages) is answered from Redis, for a
@@ -91,37 +92,38 @@ async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T
     key = cache_key(messages, schema, model, effort) if cached else None
     if key:
         try:
-            hit = await redis.get(key)
+            hit = open_cache(await redis.get(key))  # sealed: Redis holds no contract text in the clear
             if hit:
                 return schema.model_validate_json(hit)
         except Exception as exc:  # Redis down, or an answer from an older shape: ask the model
             log.info("llm cache: skipped (%s)", type(exc).__name__)
-    result = await _chat_json(messages, schema, model=model, effort=effort)
+    result = await _chat_json(messages, schema, model=model, effort=effort, max_tokens=max_tokens)
     if key:
         try:
-            await redis.set(key, result.model_dump_json(), ex=CACHE_TTL)
+            await redis.set(key, seal_cache(result.model_dump_json()), ex=CACHE_TTL)
         except Exception as exc:
             log.info("llm cache: not stored (%s)", type(exc).__name__)
     return result
 
 
 async def _chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], *, model: str | None = None,
-                                   effort: str | None = None) -> T:
+                                   effort: str | None = None, max_tokens: int | None = None) -> T:
     # JSON mode needs the word "JSON" in the prompt on some providers (Qwen answers 400 otherwise).
     messages = [*messages, {"role": "system", "content": "Reply with JSON only."}]
-    reply = await chat(messages, json_mode=True, model=model, effort=effort)
+    reply = await chat(messages, json_mode=True, model=model, effort=effort, max_tokens=max_tokens)
     for attempt in range(2):
         try:
             return schema.model_validate(json.loads(reply))
         except (ValueError, ValidationError) as exc:
             if attempt == 1:
-                log.warning("llm: %s didn't fit (%s); reply began: %r", schema.__name__,
-                            str(exc).splitlines()[0][:200], reply[:300])
+                # Never the reply itself in the logs: it quotes the contract.
+                log.warning("llm: %s didn't fit (%s); reply was %d characters", schema.__name__,
+                            type(exc).__name__, len(reply))
                 raise LLMError("The AI returned data in an unexpected format") from exc
             reply = await chat(
                 [*messages, {"role": "assistant", "content": reply},
                  {"role": "user", "content": f"That JSON was invalid: {str(exc)[:500]}. Reply with corrected JSON only."}],
-                json_mode=True, model=model, effort=effort,
+                json_mode=True, model=model, effort=effort, max_tokens=max_tokens,
             )
     raise AssertionError("unreachable")
 

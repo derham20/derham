@@ -46,7 +46,7 @@ export function ScanningDocument({ badgeIcon: Badge }: ScanningDocumentProps) {
 
       {/* Badge icon pinned to the corner, pulsing gently */}
       <motion.div
-        className="absolute -bottom-2 -right-2 flex size-10 items-center justify-center rounded-full bg-linear-to-br from-primary to-secondary shadow-lg ring-4 ring-background"
+        className="absolute -bottom-2 -end-2 flex size-10 items-center justify-center rounded-full bg-linear-to-br from-primary to-secondary shadow-lg ring-4 ring-background"
         animate={{ scale: [1, 1.08, 1] }}
         transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
       >

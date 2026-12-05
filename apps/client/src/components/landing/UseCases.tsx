@@ -103,7 +103,7 @@ function UseCaseTabs({ useCases }: { useCases: UseCase[] }) {
             {activeId === u.id && (
               <motion.div
                 layoutId="use-case-underline"
-                className="absolute left-0 right-0 -bottom-px h-0.5 bg-primary"
+                className="absolute start-0 end-0 -bottom-px h-0.5 bg-primary"
                 transition={{ type: "spring", stiffness: 420, damping: 38 }}
               />
             )}

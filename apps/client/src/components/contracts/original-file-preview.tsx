@@ -138,7 +138,7 @@ export function TextPage({ content, note }: { content?: string; note?: string })
           {note}
         </p>
       )}
-      <article className="min-h-[600px] rounded-sm bg-white px-[8%] py-[9%] shadow-md" dir="auto">
+      <article className="paper min-h-[600px] rounded-sm bg-white px-[8%] py-[9%] shadow-md" dir="auto">
         {content?.trim() ? (
           <MarkdownPreview content={content} />
         ) : (
@@ -158,7 +158,7 @@ function ImagePage({ file, alt }: { file: Blob; alt: string }) {
     return () => URL.revokeObjectURL(next);
   }, [file]);
   if (!url) return null;
-  return <img src={url} alt={alt} className="mx-auto w-full max-w-[816px] rounded-sm bg-white shadow-md" />;
+  return <img src={url} alt={alt} className="paper mx-auto w-full max-w-[816px] rounded-sm bg-white shadow-md" />;
 }
 
 function PdfPages({ file }: { file: Blob }) {
@@ -239,7 +239,7 @@ function PdfPage({ doc, pageNumber, total }: { doc: PDFDocumentProxy; pageNumber
 
   return (
     <figure ref={holderRef} className="flex flex-col gap-1.5">
-      <div className="relative w-full overflow-hidden rounded-sm bg-white shadow-md">
+      <div className="paper relative w-full overflow-hidden rounded-sm bg-white shadow-md">
         {!rendered && <div aria-hidden className="aspect-[1/1.414] w-full" />}
         <canvas
           ref={canvasRef}

@@ -8,7 +8,7 @@ import {
   startOfMonth,
   startOfWeek,
   startOfYear,
-} from "date-fns";
+} from "@/lib/dates";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Chip } from "@/components/base/badges/chip";
 

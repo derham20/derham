@@ -24,6 +24,7 @@ from app.modules.contracts.schemas import (
     ComplianceCheckIn,
     ContractContentIn,
     ContractOut,
+    ChangesOut,
     ContractStatus,
     DashboardStatsOut,
     DocumentTypeIn,
@@ -178,6 +179,12 @@ async def original_file(contract_id: UUID, user: Member, service: Service) -> Re
         data, media_type=content_type,
         headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(file_name)}"},
     )
+
+
+@router.get("/contract/{contract_id}/changes")
+async def get_changes(contract_id: UUID, user: Member, service: Service) -> ChangesOut:
+    """FR-WF-02: the original and the current text side by side, each change credited to the person who made it."""
+    return await service.changes(user, contract_id)
 
 
 @router.get("/contract/{contract_id}/versions/{version}")

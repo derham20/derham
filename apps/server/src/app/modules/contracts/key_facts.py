@@ -19,6 +19,7 @@ from app.core.llm import LLMError, chat_json
 from app.generated.db import key_fields as q
 from app.modules.contracts.compliance import KeyField, clause_hash
 from app.modules.contracts.doctypes import KEY_FIELDS, LABELS
+from app.core.untrusted import DATA_RULE
 
 log = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ lines ("L12: ..."). Find the document's key facts. Return JSON:
 Look for the fields listed (by key). You may add other facts that matter for this document, with a new snake_case key \
 and a label. "value": short, in English (e.g. "120,000 DZD per month"). "excerpt": the document's exact words the fact \
 is read from, copied character for character (no line numbers). "line": the number of the line the excerpt starts on. \
-Leave out a field the document doesn't state; never guess."""
+Leave out a field the document doesn't state; never guess.""" + "\n" + DATA_RULE
 
 
 async def _add(querier: q.AsyncQuerier, **field: Any) -> None:

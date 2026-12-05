@@ -1,0 +1,249 @@
+{
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "contracts": "Contrats",
+    "policies": "Politiques",
+    "aiChat": "Assistant IA",
+    "settings": "Paramètres",
+    "profile": "Profil",
+    "home": "Accueil Derham",
+    "newContract": "Nouveau contrat",
+    "logout": "Se déconnecter"
+  },
+  "notifications": {
+    "type": {
+      "contract_extracted": "Contrat lu",
+      "contract_extraction_failed": "Lecture interrompue",
+      "contract_checked": "Vérification de conformité terminée",
+      "contract_check_failed": "Vérification de conformité interrompue",
+      "contract_review_requested": "Relecture demandée",
+      "contract_approved": "Contrat approuvé",
+      "contract_rejected": "Contrat rejeté",
+      "contract_changes_requested": "Modifications demandées",
+      "contract_signed": "Contrat signé",
+      "contract_assigned": "Contrat partagé avec vous",
+      "policy_published": "Politique publiée",
+      "policy_discovery_done": "Politiques trouvées",
+      "policy_discovery_failed": "Recherche de politiques interrompue",
+      "member_added": "Ajouté à une équipe",
+      "member_joined": "Nouveau membre",
+      "member_role_changed": "Rôle modifié",
+      "member_removed": "Retiré d'une équipe"
+    },
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "earlier": "Plus tôt",
+    "open": "Ouvrir",
+    "title": "Notifications",
+    "empty": "Vous êtes à jour.",
+    "bellUnread_one": "Notifications, {{count}} non lue",
+    "bellUnread_other": "Notifications, {{count}} non lues",
+    "bellUnread_many": "Notifications, {{count}} non lues",
+    "tabs": {
+      "all": "Toutes",
+      "mentions": "Mentions",
+      "system": "Système"
+    },
+    "noneUnread": "Aucune notification non lue",
+    "unread_one": "{{count}} non lue",
+    "unread_other": "{{count}} non lues",
+    "markAllRead": "Tout marquer comme lu",
+    "category": "Catégorie de notifications",
+    "unreadDot": "Non lue",
+    "unread_many": "{{count}} non lues"
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "auth": {
+    "login": {
+      "title": "Bon retour",
+      "subtitle": "Connectez-vous à votre compte pour continuer",
+      "noAccount": "Pas encore de compte ?",
+      "createOne": "Créez-en un",
+      "submit": "Se connecter"
+    },
+    "email": "E-mail",
+    "emailPlaceholder": "vous@entreprise.dz",
+    "password": "Mot de passe",
+    "register": {
+      "joined": "Vous avez rejoint votre équipe",
+      "inviteInactive": "Cette invitation n'est plus valide. Créez une organisation ou demandez une nouvelle invitation.",
+      "joinTitle": "Rejoignez votre équipe sur Derham",
+      "title": "Créez votre compte",
+      "joinSubtitle": "Créez votre compte avec l'adresse à laquelle vous avez été invité pour rejoindre votre équipe",
+      "subtitle": "Gérez vos contrats avec l'IA",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "submit": "Créer le compte"
+    },
+    "fullName": "Nom complet",
+    "fullNamePlaceholder": "Amina Benali",
+    "passwordHint": "Au moins 8 caractères",
+    "layout": {
+      "headline": "Chaque clause lue, chaque risque signalé, avant de signer.",
+      "pitch": "Importez un contrat : Derham le découpe en clauses, vérifie chacune au regard de vos politiques et signale ce qui mérite un second regard."
+    }
+  },
+  "onboarding": {
+    "notEmail": "Adresse e-mail invalide : {{list}}",
+    "org": {
+      "title": "Créez votre organisation",
+      "subtitle": "Étape 1 sur 2 — vous pourrez la renommer plus tard",
+      "name": "Nom de l'organisation",
+      "namePlaceholder": "Service juridique Acme"
+    },
+    "continue": "Continuer",
+    "invite": {
+      "title": "Invitez votre équipe",
+      "subtitle": "Étape 2 sur 2 — facultatif, vous pourrez inviter des personnes plus tard depuis les Paramètres",
+      "email": "E-mail du collègue",
+      "emailPlaceholder": "collegue@entreprise.dz, autre@entreprise.dz",
+      "add": "Ajouter",
+      "remove": "Retirer {{email}}",
+      "skip": "Plus tard",
+      "send": "Envoyer les invitations"
+    }
+  },
+  "settings": {
+    "preferences": {
+      "title": "Langue et région",
+      "description": "La langue de l'interface, et l'affichage des dates et heures.",
+      "save": "Enregistrer les préférences",
+      "loading": "Chargement des préférences",
+      "languageHelp": "La langue de l'interface. L'arabe se lit de droite à gauche.",
+      "timezone": "Fuseau horaire",
+      "timezoneHelp": "Utilisé pour les échéances, l'activité et les horodatages.",
+      "tz": {
+        "algiers": "Alger (UTC+1)",
+        "paris": "Paris (heure d'Europe centrale)",
+        "newYork": "New York (heure de l'Est)"
+      }
+    }
+  },
+  "common": {
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "retrying": "Nouvelle tentative…"
+  },
+  "severity": {
+    "critical": "Critique",
+    "high": "Élevé",
+    "medium": "Moyen",
+    "low": "Faible",
+    "info": "Info"
+  },
+  "status": {
+    "draft": "Brouillon",
+    "underReview": "En relecture",
+    "changesRequested": "Modifications demandées",
+    "approved": "Approuvé",
+    "rejected": "Rejeté",
+    "processingFailed": "Traitement interrompu",
+    "signed": "Signé",
+    "lock": {
+      "signed": "Un contrat signé ne peut pas être modifié",
+      "approved": "Approuvé, donc finalisé : son texte ne peut plus changer"
+    }
+  },
+  "dashboard": {
+    "welcomeName": "Bon retour, {{name}}",
+    "welcome": "Bon retour",
+    "subtitle": "Voici où en sont vos contrats aujourd'hui.",
+    "loadError": "Impossible de charger l'aperçu de vos contrats",
+    "loading": "Chargement de l'aperçu des contrats",
+    "kpi": {
+      "attention": "À traiter",
+      "critical_one": "{{count}} critique",
+      "critical_other": "{{count}} critiques",
+      "attentionHelp": "Contrats ouverts avec au moins un constat critique ou élevé",
+      "review": "En attente de relecture",
+      "reviewHelp": "Contrats en relecture, en attente d'une décision",
+      "processing": "Problèmes de traitement",
+      "needsRetry": "À relancer",
+      "processingHelp": "Analyse échouée, ou obsolète après une modification",
+      "score": "Score de conformité moyen",
+      "noScores": "Pas encore de score",
+      "below50_one": "{{count}} sous 50",
+      "below50_other": "{{count}} sous 50",
+      "noneAnalysed": "Aucun contrat analysé pour l'instant",
+      "bands": "{{high}} au-dessus de 80, {{medium}} entre 50 et 80, {{low}} sous 50",
+      "aria": "{{label}} : {{value}}. {{description}}. Afficher dans le tableau.",
+      "critical_many": "{{count}} critiques",
+      "below50_many": "{{count}} sous 50"
+    },
+    "actions": {
+      "import": "Importer",
+      "create": "Rédiger",
+      "scan": "Scanner"
+    },
+    "tabs": {
+      "all": "Tous",
+      "allEmpty": "Aucun contrat pour l'instant.",
+      "attentionEmpty": "Rien à traiter. Les contrats ouverts avec des constats critiques ou élevés apparaissent ici.",
+      "reviewEmpty": "Aucun contrat n'attend de décision de relecture.",
+      "processingEmpty": "Toutes les analyses sont terminées. Les analyses échouées ou obsolètes apparaissent ici."
+    },
+    "signal": {
+      "stale": "Obsolète",
+      "failed": "Analyse échouée",
+      "running": "Analyse en cours…",
+      "notAnalysed": "Non analysé",
+      "noFindings": "Aucun constat",
+      "stopped": "Analyse interrompue",
+      "notScored": "Pas encore noté"
+    },
+    "table": {
+      "contract": "Contrat",
+      "signal": "Signal",
+      "score": "Score",
+      "status": "Statut",
+      "updated": "Mis à jour"
+    },
+    "last": {
+      "title": "Derniers contrats",
+      "total_one": "{{count}} au total",
+      "total_other": "{{count}} au total",
+      "all": "Tous les contrats",
+      "filter": "Filtrer les contrats",
+      "pages": "Pages des contrats",
+      "total_many": "{{count}} au total"
+    }
+  },
+  "review": {
+    "compare": {
+      "title": "Relecture : ce qui a changé",
+      "subtitle_one": "Original v{{base}} à côté de la v{{final}}, en relecture : {{count}} ligne modifiée",
+      "subtitle_other": "Original v{{base}} à côté de la v{{final}}, en relecture : {{count}} lignes modifiées",
+      "close": "Retour au document",
+      "legend": "Qui a modifié quoi",
+      "former": "Un ancien membre",
+      "changes_one": "{{count}} modification",
+      "changes_other": "{{count}} modifications",
+      "loadError": "Impossible de charger les modifications.",
+      "noChanges": "Aucune modification depuis l'original : le texte en relecture est celui ajouté au départ.",
+      "original": "Original (v{{version}})",
+      "underReview": "En relecture (v{{version}})",
+      "removedBy": "Supprimé par {{who}} dans la v{{version}}",
+      "addedBy": "Écrit par {{who}} dans la v{{version}}",
+      "subtitle_many": "Original v{{base}} à côté de la v{{final}}, en relecture : {{count}} lignes modifiées",
+      "changes_many": "{{count}} modifications",
+      "originalShort": "Original",
+      "noOriginal": "L'original ne peut pas être ouvert.",
+      "noText": "Cette version n'a pas encore de texte.",
+      "removed": "Supprimé"
+    },
+    "start": "Commencer la relecture",
+    "startHelp": "Voir l'original à côté de cette version, avec les modifications de chacun, avant de décider",
+    "end": "Terminer la relecture",
+    "startFirst": "Commencez d'abord la relecture"
+  },
+  "theme": {
+    "label": "Thème",
+    "help": "Clair, sombre, ou comme votre appareil. Les contrats restent sur papier blanc.",
+    "system": "Comme mon appareil",
+    "light": "Clair",
+    "dark": "Sombre",
+    "toDark": "Passer au thème sombre",
+    "toLight": "Passer au thème clair"
+  }
+}

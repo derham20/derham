@@ -59,11 +59,14 @@ async def notify_now(notes: list[Note]) -> None:
         log.exception("couldn't send %d notification(s)", len(notes))
 
 
-async def members_except(conn: AsyncConnection, org_id: UUID, actor_id: UUID, *, owners_only: bool = False) -> list[UUID]:
+async def members_except(conn: AsyncConnection, org_id: UUID, actor_id: UUID, *, owners_only: bool = False,
+                         roles: set[str] | None = None) -> list[UUID]:
+    """The organisation's members but `actor_id`: only owners (`owners_only`), or only these `roles`."""
     from app.modules.organizations.repository import OrganizationRepository  # avoids an import cycle
 
+    wanted = {"owner"} if owners_only else roles
     return [m.user_id for m in await OrganizationRepository(conn).list_members(org_id)
-            if m.user_id != actor_id and (m.role == "owner" or not owners_only)]
+            if m.user_id != actor_id and (wanted is None or m.role in wanted)]
 
 
 async def job_finished(job: dict[str, Any]) -> None:
