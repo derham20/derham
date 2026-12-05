@@ -165,9 +165,9 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
     profile = profile.model_copy(update={"key_fields": facts})
     async with engine.begin() as conn:
         repo = ContractRepository(conn)
-        await repo.save_extraction(contract_id, content, clauses, stage("done"), ocr_doc)
+        await repo.save_extraction(org_id, contract_id, content, clauses, stage("done"), ocr_doc)
         # The kind of document decides which rules apply; it names the category if none was chosen.
-        await repo.set_document_type(contract_id, document_type,
+        await repo.set_document_type(org_id, contract_id, document_type,
                                      LABELS[document_type] if document_type != "other" else None,
                                      profile.model_dump())
         # Fresh clauses make any previous compliance result out of date.
@@ -302,7 +302,7 @@ async def run_compliance(
     }
     await update_job(job_id, progress=95, stage_message="Saving the findings")
     async with engine.begin() as conn:
-        await ContractRepository(conn).save_compliance(contract_id, saved, stage("done", policy_ids=policy_ids),
+        await ContractRepository(conn).save_compliance(org_id, contract_id, saved, stage("done", policy_ids=policy_ids),
                                                        outcome.cache)
         await log_activity(
             conn, org_id=org_id, actor_id=None, action_type="contract.compliance_checked",

@@ -190,6 +190,25 @@ class NotificationPreference:
 
 
 @dataclasses.dataclass()
+class ObjectKey:
+    storage_key: str
+    org_id: uuid.UUID
+    key_version: int
+    wrapped: memoryview
+    created_at: datetime.datetime
+
+
+@dataclasses.dataclass()
+class OrgKey:
+    org_id: uuid.UUID
+    version: int
+    kek_version: str
+    wrapped: memoryview
+    created_at: datetime.datetime
+    retired_at: Optional[datetime.datetime]
+
+
+@dataclasses.dataclass()
 class Organization:
     id: uuid.UUID
     name: str

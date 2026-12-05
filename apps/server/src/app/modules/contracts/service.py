@@ -193,6 +193,7 @@ class ContractService:
         )
         assert row is not None
         await self.repo.add_version(
+            row.org_id,
             InsertContractVersionParams(
                 contract_id=row.id, version=1, content_hash=content_hash(content), author_id=user.id,
                 co_author_ids=[], lines_added=len(content.splitlines()), lines_removed=0, changed_fields=["content"],
@@ -328,6 +329,7 @@ class ContractService:
         added, removed = line_diff(old.content, new.content)
         doc = new.content_doc if isinstance(new.content_doc, str) or new.content_doc is None else json.dumps(new.content_doc)
         await self.repo.add_version(
+            new.org_id,
             InsertContractVersionParams(
                 contract_id=new.id, version=new.version, content_hash=content_hash(new.content), author_id=user.id,
                 co_author_ids=co_author_ids or [], lines_added=added, lines_removed=removed, changed_fields=fields,
@@ -615,7 +617,7 @@ class ContractService:
         """FR-WF-02: the original next to the text under review, every change credited to who made it."""
         row = await self.get_row(user, contract_id)
         kept = [Version(v.version, str(v.author_id) if v.author_id else None, [str(u) for u in v.co_author_ids],
-                        v.content or "") for v in await self.repo.kept_texts(contract_id)]
+                        v.content or "") for v in await self.repo.kept_texts(row.org_id, contract_id)]
         current = row.content or ""
         if not kept or kept[-1].content != current:  # the text now, when no kept version holds it yet
             kept.append(Version(row.version, None, [], current))
@@ -629,7 +631,7 @@ class ContractService:
     async def version(self, user: OrgUser, contract_id: UUID, number: int) -> VersionDetailOut:
         """One version as it was: its text and formatted document, who made it and when."""
         await self.get_row(user, contract_id)
-        v = await self.repo.version(contract_id, number)
+        v = await self.repo.version(user.org_id, contract_id, number)
         if v is None:
             raise AppError(404, "Version not found")
         if v.content is None and v.content_doc is None:

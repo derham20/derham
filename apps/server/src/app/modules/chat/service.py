@@ -369,10 +369,10 @@ def history_messages(rows: list) -> list[dict[str, Any]]:
     return out
 
 
-async def _save(session_id: UUID, role: str, content: str, tool_calls: list[dict[str, Any]],
+async def _save(org_id: UUID, session_id: UUID, role: str, content: str, tool_calls: list[dict[str, Any]],
                 error: str | None) -> None:
     async with engine.begin() as conn:
-        await ChatRepository(conn).add_message(session_id, role, content, tool_calls, error)
+        await ChatRepository(conn).add_message(org_id, session_id, role, content, tool_calls, error)
 
 
 async def answer(user: OrgUser, message: str, contract_id: UUID | None = None,
@@ -387,7 +387,7 @@ async def answer(user: OrgUser, message: str, contract_id: UUID | None = None,
                     yield {"type": "error", "message": "Conversation not found", "code": 404}
                     return
                 contract_id = session.contract_id  # a conversation keeps the scope it started with
-                history = history_messages(await repo.recent_messages(session.id, HISTORY_MESSAGES))
+                history = history_messages(await repo.recent_messages(user.org_id, session.id, HISTORY_MESSAGES))
             else:
                 if contract_id and await ContractRepository(conn).get_for(
                         contract_id, user.org_id, viewer_of(user)) is None:
@@ -395,7 +395,7 @@ async def answer(user: OrgUser, message: str, contract_id: UUID | None = None,
                     return
                 session = await repo.create_session(user.org_id, user.id, contract_id, session_title(message))
                 history = []
-            await repo.add_message(session.id, "user", message, [], None)
+            await repo.add_message(user.org_id, session.id, "user", message, [], None)
     except Exception:  # noqa: BLE001
         log.exception("chat session failed")
         yield {"type": "error", "message": "The conversation could not be saved. Try again.", "code": 500}
@@ -417,7 +417,7 @@ async def answer(user: OrgUser, message: str, contract_id: UUID | None = None,
     finally:
         # Saved even when the client goes away mid-answer (the stream is then cancelled): shielded.
         try:
-            await asyncio.shield(_save(session.id, "assistant", content, calls, error))
+            await asyncio.shield(_save(user.org_id, session.id, "assistant", content, calls, error))
         except Exception:  # noqa: BLE001
             log.exception("saving the chat answer failed")
 

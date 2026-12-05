@@ -11,6 +11,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
+from app.core.crypto import open_cache, seal_cache
 from app.core.redis import redis
 
 log = logging.getLogger(__name__)
@@ -91,7 +92,7 @@ async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T
     key = cache_key(messages, schema, model, effort) if cached else None
     if key:
         try:
-            hit = await redis.get(key)
+            hit = open_cache(await redis.get(key))  # sealed: Redis holds no contract text in the clear
             if hit:
                 return schema.model_validate_json(hit)
         except Exception as exc:  # Redis down, or an answer from an older shape: ask the model
@@ -99,7 +100,7 @@ async def chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[T
     result = await _chat_json(messages, schema, model=model, effort=effort, max_tokens=max_tokens)
     if key:
         try:
-            await redis.set(key, result.model_dump_json(), ex=CACHE_TTL)
+            await redis.set(key, seal_cache(result.model_dump_json()), ex=CACHE_TTL)
         except Exception as exc:
             log.info("llm cache: not stored (%s)", type(exc).__name__)
     return result
@@ -115,8 +116,9 @@ async def _chat_json[T: BaseModel](messages: list[dict[str, Any]], schema: type[
             return schema.model_validate(json.loads(reply))
         except (ValueError, ValidationError) as exc:
             if attempt == 1:
-                log.warning("llm: %s didn't fit (%s); reply began: %r", schema.__name__,
-                            str(exc).splitlines()[0][:200], reply[:300])
+                # Never the reply itself in the logs: it quotes the contract.
+                log.warning("llm: %s didn't fit (%s); reply was %d characters", schema.__name__,
+                            type(exc).__name__, len(reply))
                 raise LLMError("The AI returned data in an unexpected format") from exc
             reply = await chat(
                 [*messages, {"role": "assistant", "content": reply},

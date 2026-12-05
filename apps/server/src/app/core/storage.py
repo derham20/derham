@@ -43,8 +43,12 @@ def _put(key: str, data: bytes, content_type: str) -> None:
 
 
 async def put_file(key: str, data: bytes, content_type: str) -> None:
+    """An organisation's file is stored encrypted with its own key (core/crypto.seal_object)."""
+    from app.core.crypto import seal_object
+
+    sealed = await seal_object(key, data)
     try:
-        await asyncio.to_thread(_put, key, data, content_type)
+        await asyncio.to_thread(_put, key, sealed, content_type)
     except (BotoCoreError, ClientError) as exc:
         raise _unavailable(exc) from exc
 
@@ -52,18 +56,39 @@ async def put_file(key: str, data: bytes, content_type: str) -> None:
 async def get_file(key: str) -> bytes:
     try:
         obj = await asyncio.to_thread(_client.get_object, Bucket=settings.s3_bucket, Key=key)
-        return await asyncio.to_thread(obj["Body"].read)
+        blob = await asyncio.to_thread(obj["Body"].read)
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound"):
             raise AppError(404, "File not found") from exc
         raise _unavailable(exc) from exc
     except BotoCoreError as exc:
         raise _unavailable(exc) from exc
+    from app.core.crypto import open_object
+
+    return await open_object(key, blob)
+
+
+async def get_stored(key: str) -> bytes:
+    """The object exactly as stored (sealed or not): for the encryption migration and its checks."""
+    obj = await asyncio.to_thread(_client.get_object, Bucket=settings.s3_bucket, Key=key)
+    return await asyncio.to_thread(obj["Body"].read)
+
+
+def list_keys(prefix: str = "") -> list[str]:
+    """Every stored object's key under a prefix (the encryption migration walks them)."""
+    _ensure_bucket()
+    keys: list[str] = []
+    for page in _client.get_paginator("list_objects_v2").paginate(Bucket=settings.s3_bucket, Prefix=prefix):
+        keys += [o["Key"] for o in page.get("Contents", [])]
+    return keys
 
 
 async def delete_file(key: str) -> None:
-    """Best effort: a leftover object is harmless, a failed contract delete is not."""
+    """Best effort: a leftover object is harmless, a failed contract delete is not. Its key goes with it."""
+    from app.core.crypto import forget_object
+
     try:
         await asyncio.to_thread(_client.delete_object, Bucket=settings.s3_bucket, Key=key)
+        await forget_object(key)
     except (BotoCoreError, ClientError):
         pass

@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # How hard a reasoning model thinks on mechanical steps (splitting, routing, key facts): "low", "high", "max",
     # or "" to send nothing (models without the option). Legal verdicts always use the model's own default.
     llm_light_effort: str = "low"
+    # Encryption at rest (core/crypto.py): "v1:<base64 32 bytes>,v2:..."; the newest seals, older ones still open.
+    # Only in the environment: never in the database, git or backups. Losing every version loses the data.
+    master_keys: str = ""
     # A legal verdict's answer budget (reasoning included): one that runs past it is asked again with light reasoning,
     # in seconds, rather than reasoning for a minute (LLM_MAX_TOKENS is the default for the rest).
     llm_check_max_tokens: int = 4096
