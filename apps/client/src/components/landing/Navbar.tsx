@@ -5,6 +5,7 @@ import { ListIcon } from "@phosphor-icons/react";
 import { DerhamEmblem } from "./DerhamEmblem";
 import { MenuOverlay } from "./MenuOverlay";
 import { scrollToLandingTarget } from "./landing-utils";
+import { useSignedIn } from "@/actions/hooks/use-signed-in";
 
 interface NavbarBrandProps {
   variant: "hero" | "sticky";
@@ -13,6 +14,7 @@ interface NavbarBrandProps {
 
 function NavbarBar({ variant, onOpenMenu }: NavbarBrandProps) {
   const isHero = variant === "hero";
+  const signedIn = useSignedIn();
 
   return (
     <div
@@ -42,27 +44,42 @@ function NavbarBar({ variant, onOpenMenu }: NavbarBrandProps) {
       </button>
 
       <div className="flex items-center gap-2">
-        <Link
-          to="/login"
-          className={
-            isHero
-              ? "hidden sm:inline-flex items-center h-9 px-4 rounded-full bg-card/30 hover:bg-card/55 text-sm font-semibold text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
-              : "hidden sm:inline-flex items-center h-9 px-4 rounded-full bg-muted hover:bg-accent text-sm font-medium text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
-          }
-        >
-          Sign in
-        </Link>
+        {signedIn ? (
+          <Link
+            to="/dashboard"
+            className={
+              isHero
+                ? "inline-flex items-center h-9 px-4 rounded-full bg-card hover:bg-background text-sm font-semibold text-foreground shadow-island transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
+                : "inline-flex items-center h-9 px-4 rounded-full bg-muted hover:bg-accent text-sm font-semibold text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
+            }
+          >
+            Open workspace
+          </Link>
+        ) : (
+          <>
+            <Link
+              to="/login"
+              className={
+                isHero
+                  ? "hidden sm:inline-flex items-center h-9 px-4 rounded-full bg-card/30 hover:bg-card/55 text-sm font-semibold text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
+                  : "hidden sm:inline-flex items-center h-9 px-4 rounded-full bg-muted hover:bg-accent text-sm font-medium text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
+              }
+            >
+              Sign in
+            </Link>
 
-        <Link
-          to="/register"
-          className={
-            isHero
-              ? "inline-flex items-center h-9 px-4 rounded-full bg-card hover:bg-background text-sm font-semibold text-foreground shadow-island transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
-              : "inline-flex items-center h-9 px-4 rounded-full bg-muted hover:bg-accent text-sm font-semibold text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
-          }
-        >
-          Get started
-        </Link>
+            <Link
+              to="/register"
+              className={
+                isHero
+                  ? "inline-flex items-center h-9 px-4 rounded-full bg-card hover:bg-background text-sm font-semibold text-foreground shadow-island transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
+                  : "inline-flex items-center h-9 px-4 rounded-full bg-muted hover:bg-accent text-sm font-semibold text-foreground transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground/60"
+              }
+            >
+              Get started
+            </Link>
+          </>
+        )}
 
         <button
           type="button"
