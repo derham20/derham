@@ -59,15 +59,18 @@ async def update_job(job_id: str, **fields: Any) -> None:
         return
     was_over = job["status"] in TERMINAL
     job.update(fields)
-    await redis.set(_key(job_id), seal_cache(json.dumps(job, default=str)), ex=JOB_TTL_SECONDS)
-    if job["status"] in TERMINAL and not was_over:
-        from app.modules.notifications.service import job_finished  # avoids an import cycle
-
-        await job_finished(job)
-    if job["status"] in TERMINAL and job["contract_id"]:
+    over = job["status"] in TERMINAL
+    if over and job["contract_id"]:
+        # The contract is free before the job reads as finished: whoever waits for "completed" can start the next
+        # job at once (it was freed after the notification, so a quick next step got "already being processed").
         # Only clear the pointer if it still points at this job.
         if await redis.get(_contract_key(job["contract_id"])) == job_id:
             await redis.delete(_contract_key(job["contract_id"]))
+    await redis.set(_key(job_id), seal_cache(json.dumps(job, default=str)), ex=JOB_TTL_SECONDS)
+    if over and not was_over:
+        from app.modules.notifications.service import job_finished  # avoids an import cycle
+
+        await job_finished(job)
 
 
 async def active_job_for(contract_id: uuid.UUID | str) -> dict[str, Any] | None:
