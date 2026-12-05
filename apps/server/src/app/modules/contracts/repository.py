@@ -121,6 +121,9 @@ class ContractRepository:
     async def choose_document_type(self, contract_id: UUID, org_id: UUID, document_type: str) -> models.Contract | None:
         return await self.q.choose_document_type(id=contract_id, org_id=org_id, document_type=document_type)
 
+    async def kept_texts(self, contract_id: UUID) -> list[contracts.ListKeptVersionTextsRow]:
+        return [v async for v in self.q.list_kept_version_texts(contract_id=contract_id)]
+
     async def version(self, contract_id: UUID, version: int) -> models.ContractVersion | None:
         return await self.q.get_contract_version(contract_id=contract_id, version=version)
 

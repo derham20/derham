@@ -29,7 +29,11 @@ from app.modules.organizations.repository import OrganizationRepository
 from app.modules.contracts.access import viewer_of
 from app.modules.contracts.repository import ContractRepository
 from app.core.untrusted import DATA_RULE, clean
+from app.modules.contracts.changes import Version, compare
 from app.modules.contracts.schemas import (
+    ChangeAuthor,
+    ChangeRow,
+    ChangesOut,
     ActiveJob,
     AssigneeOut,
     ClauseUpdateIn,
@@ -606,6 +610,21 @@ class ContractService:
             )
             for v in await self.repo.versions(contract_id, limit, skip)
         ]
+
+    async def changes(self, user: OrgUser, contract_id: UUID) -> ChangesOut:
+        """FR-WF-02: the original next to the text under review, every change credited to who made it."""
+        row = await self.get_row(user, contract_id)
+        kept = [Version(v.version, str(v.author_id) if v.author_id else None, [str(u) for u in v.co_author_ids],
+                        v.content or "") for v in await self.repo.kept_texts(contract_id)]
+        current = row.content or ""
+        if not kept or kept[-1].content != current:  # the text now, when no kept version holds it yet
+            kept.append(Version(row.version, None, [], current))
+        result = compare(kept)
+        names = {str(m.user_id): m.full_name or m.email
+                 for m in await OrganizationRepository(self.repo.conn).list_members(user.org_id)}
+        return ChangesOut(base_version=result["base_version"], final_version=result["final_version"],
+                          rows=[ChangeRow.model_validate(r) for r in result["rows"]],
+                          authors=[ChangeAuthor(id=a, name=names.get(a)) for a in result["authors"]])
 
     async def version(self, user: OrgUser, contract_id: UUID, number: int) -> VersionDetailOut:
         """One version as it was: its text and formatted document, who made it and when."""

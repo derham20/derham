@@ -175,6 +175,39 @@ class VersionOut(BaseModel):
     created_at: datetime
 
 
+class ChangeLeft(BaseModel):
+    """A line of the original. removed_by/removed_in: who removed it, in which version (when it is gone)."""
+    text: str
+    removed_by: list[str] = []
+    removed_in: int | None = None
+
+
+class ChangeRight(BaseModel):
+    """A line of the version under review. added_by/added_in: who wrote it, in which version (when it's new)."""
+    text: str
+    added_by: list[str] = []
+    added_in: int | None = None
+
+
+class ChangeRow(BaseModel):
+    kind: Literal["same", "added", "removed", "changed"]
+    left: ChangeLeft | None = None
+    right: ChangeRight | None = None
+
+
+class ChangeAuthor(BaseModel):
+    id: str
+    name: str | None  # None: no longer in the organisation
+
+
+class ChangesOut(BaseModel):
+    """FR-WF-02: the original and the version under review side by side, each change credited to its author."""
+    base_version: int | None
+    final_version: int | None
+    rows: list[ChangeRow]
+    authors: list[ChangeAuthor]
+
+
 class VersionDetailOut(BaseModel):
     """One version as it was, to read it again."""
 

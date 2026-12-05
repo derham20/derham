@@ -125,6 +125,11 @@ SELECT id, contract_id, version, content_hash, author_id, co_author_ids, section
        changed_fields, created_at, (content_doc IS NOT NULL OR content IS NOT NULL)::bool AS kept
 FROM contract_versions WHERE contract_id = $1 ORDER BY version DESC LIMIT $2 OFFSET $3;
 
+-- name: ListKeptVersionTexts :many
+-- Every version that kept its text, oldest first: who changed the text, version by version (review changes).
+SELECT version, author_id, co_author_ids, content, created_at
+FROM contract_versions WHERE contract_id = $1 AND content IS NOT NULL ORDER BY version;
+
 -- name: GetContractVersion :one
 SELECT * FROM contract_versions WHERE contract_id = $1 AND version = $2;
 

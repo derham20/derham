@@ -192,6 +192,21 @@ class ListContractsParams:
     lim: int
 
 
+LIST_KEPT_VERSION_TEXTS = """-- name: list_kept_version_texts \\:many
+SELECT version, author_id, co_author_ids, content, created_at
+FROM contract_versions WHERE contract_id = :p1 AND content IS NOT NULL ORDER BY version
+"""
+
+
+@dataclasses.dataclass()
+class ListKeptVersionTextsRow:
+    version: int
+    author_id: Optional[uuid.UUID]
+    co_author_ids: List[uuid.UUID]
+    content: Optional[str]
+    created_at: datetime.datetime
+
+
 SAVE_COMPLIANCE = """-- name: save_compliance \\:exec
 UPDATE contracts
 SET findings = :p2, metrics = :p3, compliance_score = :p4, executive_summary = :p5,
@@ -560,6 +575,17 @@ class AsyncQuerier:
                 created_at=row[23],
                 uploaded_at=row[24],
                 last_updated=row[25],
+            )
+
+    async def list_kept_version_texts(self, *, contract_id: uuid.UUID) -> AsyncIterator[ListKeptVersionTextsRow]:
+        result = await self._conn.stream(sqlalchemy.text(LIST_KEPT_VERSION_TEXTS), {"p1": contract_id})
+        async for row in result:
+            yield ListKeptVersionTextsRow(
+                version=row[0],
+                author_id=row[1],
+                co_author_ids=row[2],
+                content=row[3],
+                created_at=row[4],
             )
 
     async def save_compliance(self, arg: SaveComplianceParams) -> None:
