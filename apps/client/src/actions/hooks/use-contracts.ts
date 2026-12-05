@@ -76,6 +76,15 @@ export function useContractVersion(id: string, version: number | null) {
   });
 }
 
+/** FR-WF-02: the original next to the text under review, every change credited (fetched when reviewing). */
+export function useContractChanges(id: string, version: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...contractKeys.detail(id), "changes", version],
+    queryFn: () => contractActions.getChanges(id),
+    enabled: enabled && !!id,
+  });
+}
+
 export function useContractVersions(id: string) {
   return useQuery({
     queryKey: contractKeys.versions(id),

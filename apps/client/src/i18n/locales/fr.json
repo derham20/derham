@@ -209,6 +209,34 @@
       "total_many": "{{count}} au total"
     }
   },
+  "review": {
+    "compare": {
+      "title": "Relecture : ce qui a changé",
+      "subtitle_one": "Original v{{base}} à côté de la v{{final}}, en relecture : {{count}} ligne modifiée",
+      "subtitle_other": "Original v{{base}} à côté de la v{{final}}, en relecture : {{count}} lignes modifiées",
+      "close": "Retour au document",
+      "legend": "Qui a modifié quoi",
+      "former": "Un ancien membre",
+      "changes_one": "{{count}} modification",
+      "changes_other": "{{count}} modifications",
+      "loadError": "Impossible de charger les modifications.",
+      "noChanges": "Aucune modification depuis l'original : le texte en relecture est celui ajouté au départ.",
+      "original": "Original (v{{version}})",
+      "underReview": "En relecture (v{{version}})",
+      "removedBy": "Supprimé par {{who}} dans la v{{version}}",
+      "addedBy": "Écrit par {{who}} dans la v{{version}}",
+      "subtitle_many": "Original v{{base}} à côté de la v{{final}}, en relecture : {{count}} lignes modifiées",
+      "changes_many": "{{count}} modifications",
+      "originalShort": "Original",
+      "noOriginal": "L'original ne peut pas être ouvert.",
+      "noText": "Cette version n'a pas encore de texte.",
+      "removed": "Supprimé"
+    },
+    "start": "Commencer la relecture",
+    "startHelp": "Voir l'original à côté de cette version, avec les modifications de chacun, avant de décider",
+    "end": "Terminer la relecture",
+    "startFirst": "Commencez d'abord la relecture"
+  },
   "theme": {
     "label": "Thème",
     "help": "Clair, sombre, ou comme votre appareil. Les contrats restent sur papier blanc.",

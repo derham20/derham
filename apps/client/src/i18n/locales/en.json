@@ -204,6 +204,32 @@
       "pages": "Contracts pages"
     }
   },
+  "review": {
+    "compare": {
+      "title": "Review: what changed",
+      "subtitle_one": "Original v{{base}} next to v{{final}}, under review: {{count}} line changed",
+      "subtitle_other": "Original v{{base}} next to v{{final}}, under review: {{count}} lines changed",
+      "close": "Back to the document",
+      "legend": "Who changed what",
+      "former": "A former member",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "loadError": "Couldn't load the changes.",
+      "noChanges": "No change since the original: the text under review is the one that was first added.",
+      "original": "Original (v{{version}})",
+      "underReview": "Under review (v{{version}})",
+      "removedBy": "Removed by {{who}} in v{{version}}",
+      "addedBy": "Written by {{who}} in v{{version}}",
+      "originalShort": "Original",
+      "noOriginal": "The original can't be opened.",
+      "noText": "This version has no text yet.",
+      "removed": "Removed"
+    },
+    "start": "Start review",
+    "startHelp": "See the original next to this version, with each person's changes, before deciding",
+    "end": "End review",
+    "startFirst": "Start the review first"
+  },
   "theme": {
     "label": "Theme",
     "help": "Light, dark, or the same as your device. Contracts stay on white paper.",

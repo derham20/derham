@@ -80,3 +80,17 @@
 @keyframes key-fact-flash {
   50% { background: rgb(255 149 0 / 0.45); }
 }
+
+/* FR-WF-02, reviewing: a change marked in its author's colour (--change-color, their live-cursor colour). Added or
+   rewritten text is tinted with an underline; removed text (in the original) is struck through. */
+.review-change {
+  border-radius: 3px;
+  padding: 0 1px;
+  background: color-mix(in srgb, var(--change-color) 18%, transparent);
+  box-shadow: inset 0 -2px 0 var(--change-color);
+}
+.review-change-removed {
+  background: color-mix(in srgb, var(--change-color) 10%, transparent);
+  box-shadow: none;
+  text-decoration: line-through 2px var(--change-color);
+}

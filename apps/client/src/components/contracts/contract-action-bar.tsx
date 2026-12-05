@@ -9,6 +9,7 @@ import {
   CircleDashedIcon,
   CircleNotchIcon,
   DownloadSimpleIcon,
+  GitDiffIcon,
   ListChecksIcon,
   NotePencilIcon,
   PencilSimpleIcon,
@@ -17,6 +18,7 @@ import {
   ShieldCheckIcon,
   SignatureIcon,
   WarningCircleIcon,
+  XIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,7 @@ import { currentUserQueryOptions } from "@/routes/(app)/route";
 import { extractErrorMessage } from "@/actions/api";
 import { editLockReason, getStatusLabel, STATUS_CHIP } from "@/lib/contract-status";
 import { cx } from "@/utils/cx";
+import { t } from "@/i18n";
 
 // One bar for everything you can do with the contract: its status, the
 // pipeline stages while it isn't fully treated, ONE main action picked from
@@ -192,9 +195,20 @@ interface ContractActionBarProps {
   contractId: string;
   contract: ContractDocument;
   onEdit: () => void;
+  /** FR-WF-02: a reviewer is comparing the original with this version; the decisions show only then. */
+  reviewing?: boolean;
+  onStartReview?: () => void;
+  onEndReview?: () => void;
 }
 
-export function ContractActionBar({ contractId, contract, onEdit }: ContractActionBarProps) {
+export function ContractActionBar({
+  contractId,
+  contract,
+  onEdit,
+  reviewing = false,
+  onStartReview,
+  onEndReview,
+}: ContractActionBarProps) {
   const queryClient = useQueryClient();
   const [runningStage, setRunningStage] = useState<"extract" | "select-policies" | "compliance" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -400,13 +414,22 @@ export function ContractActionBar({ contractId, contract, onEdit }: ContractActi
     pending: exporting,
   };
 
+  // FR-WF-02: a reviewer starts the review (the original next to this version) before deciding.
+  const underReview = contract.status === ContractStatus.UNDER_REVIEW;
+  const shownStatusActions: Action[] =
+    underReview && isReviewer && onStartReview && !reviewing
+      ? [{ key: "start-review", label: t("review.start"), icon: GitDiffIcon, onClick: onStartReview }]
+      : underReview && reviewing && onEndReview
+        ? [...statusActions, { key: "end-review", label: t("review.end"), icon: XIcon, onClick: onEndReview }]
+        : statusActions;
+
   // Main action: the pipeline step, else moving the status forward (approve
   // over reject), else exporting a signed contract.
-  const forward = statusActions.find(
+  const forward = shownStatusActions.find(
     (a) => a.key !== ContractStatus.REJECTED && a.key !== ContractStatus.CHANGES_REQUESTED
   );
   const primary = pipelineAction ?? forward ?? exportAction;
-  const secondary = [...statusActions, exportAction].filter((a) => a !== primary);
+  const secondary = [...shownStatusActions, exportAction].filter((a) => a !== primary);
 
   return (
     <section aria-label="Contract actions" className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-island">

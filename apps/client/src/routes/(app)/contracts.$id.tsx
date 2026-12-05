@@ -35,6 +35,7 @@ import { ContractActionBar } from "@/components/contracts/contract-action-bar";
 import { CopilotAssistant } from "@/components/contracts/copilot-assistant";
 import { CommentsPanel } from "@/components/contracts/comments-panel";
 import { ReviewCard } from "@/components/contracts/review-card";
+import { ReviewComparison } from "@/components/contracts/review-comparison";
 import { ContractActivity } from "@/components/contracts/contract-activity";
 import { KeyFacts } from "@/components/contracts/key-facts";
 import type { Clause, Severity } from "@/actions/contracts";
@@ -200,6 +201,10 @@ function RouteComponent() {
     defaultTab: "view",
   });
   const isEditing = mode === "edit";
+  // FR-WF-02: a reviewer comparing the original with the version under review. Ends with the review (a decision
+  // moves the contract out of review).
+  const [reviewingState, setReviewing] = useState(false);
+  const reviewing = reviewingState && contract?.status === ContractStatus.UNDER_REVIEW;
   // Older links (?tab=overview, ?tab=clauses…) land on Findings.
   const activeTab = ["facts", "findings", "comments", "history"].includes(tabParam) ? tabParam : "findings";
 
@@ -694,10 +699,20 @@ function RouteComponent() {
 
   return (
     <div className="space-y-4">
-      <ContractActionBar contractId={id} contract={contract} onEdit={() => setMode("edit")} />
+      <ContractActionBar
+        contractId={id}
+        contract={contract}
+        onEdit={() => setMode("edit")}
+        reviewing={reviewing}
+        onStartReview={() => setReviewing(true)}
+        onEndReview={() => setReviewing(false)}
+      />
+
+      {/* FR-WF-02: reviewing, the original and this version side by side, the whole width; then the decision. */}
+      {reviewing && <ReviewComparison contract={contract} onClose={() => setReviewing(false)} />}
 
       {/* The real contract on the left, what to do about it on the right. Stacks below lg. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={reviewing ? "hidden" : "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]"}>
         <ContractSheet
           contract={contract}
           viewedVersion={viewedVersion}

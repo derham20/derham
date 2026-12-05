@@ -204,6 +204,23 @@ export interface Assignee {
   assigned_at: string;
 }
 
+/** FR-WF-02: the original and the version under review side by side, each change credited to its author. */
+export interface ContractChanges {
+  base_version: number | null;
+  final_version: number | null;
+  rows: ChangeRow[];
+  /** Everyone credited with a change, in order of appearance. name null: no longer in the organisation. */
+  authors: { id: string; name: string | null }[];
+}
+
+export interface ChangeRow {
+  kind: "same" | "added" | "removed" | "changed";
+  /** A line of the original; removed_by/removed_in when it is gone. */
+  left: { text: string; removed_by: string[]; removed_in: number | null } | null;
+  /** A line of the version under review; added_by/added_in when someone wrote it. */
+  right: { text: string; added_by: string[]; added_in: number | null } | null;
+}
+
 /** The last review decision (FR-WF-02): an owner or a legal reviewer approved or rejected the contract. */
 export interface ContractReview {
   reviewer_id: string;
@@ -377,6 +394,10 @@ export const contractActions = {
   /** Sets what kind of document it is; it is then analysed again with that kind's rules and key facts. */
   async setDocumentType(id: string, documentType: string): Promise<ContractDocument> {
     return api.put<ContractDocument>(`/contract/${id}/document-type`, { document_type: documentType });
+  },
+
+  async getChanges(id: string): Promise<ContractChanges> {
+    return api.get<ContractChanges>(`/contract/${id}/changes`);
   },
 
   async getVersion(id: string, version: number): Promise<ContractVersionDetail> {

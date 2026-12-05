@@ -224,6 +224,40 @@
       "total_few": "{{count}} عقود"
     }
   },
+  "review": {
+    "compare": {
+      "title": "المراجعة: ما الذي تغيّر",
+      "subtitle_one": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: سطر واحد تغيّر",
+      "subtitle_other": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: {{count}} أسطر تغيّرت",
+      "subtitle_many": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: {{count}} سطرًا تغيّر",
+      "subtitle_two": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: سطران تغيّرا",
+      "subtitle_zero": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: لا تغييرات",
+      "close": "العودة إلى المستند",
+      "legend": "من غيّر ماذا",
+      "former": "عضو سابق",
+      "changes_one": "تغيير واحد",
+      "changes_other": "{{count}} تغييرات",
+      "changes_many": "{{count}} تغييرًا",
+      "changes_two": "تغييران",
+      "changes_zero": "لا تغييرات",
+      "loadError": "تعذّر تحميل التغييرات.",
+      "noChanges": "لا تغيير منذ الأصل: النص قيد المراجعة هو النص الذي أُضيف أول مرة.",
+      "original": "الأصل (v{{version}})",
+      "underReview": "قيد المراجعة (v{{version}})",
+      "removedBy": "حذفه {{who}} في v{{version}}",
+      "addedBy": "كتبه {{who}} في v{{version}}",
+      "subtitle_few": "الأصل v{{base}} بجانب v{{final}} قيد المراجعة: {{count}} أسطر تغيّرت",
+      "changes_few": "{{count}} تغييرات",
+      "originalShort": "الأصل",
+      "noOriginal": "تعذّر فتح الأصل.",
+      "noText": "لا نص في هذه النسخة بعد.",
+      "removed": "محذوف"
+    },
+    "start": "بدء المراجعة",
+    "startHelp": "اعرض الأصل بجانب هذه النسخة مع تغييرات كل شخص قبل اتخاذ القرار",
+    "end": "إنهاء المراجعة",
+    "startFirst": "ابدأ المراجعة أولًا"
+  },
   "theme": {
     "label": "المظهر",
     "help": "فاتح أو داكن أو مثل جهازك. تبقى العقود على ورق أبيض.",
