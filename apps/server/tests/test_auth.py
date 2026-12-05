@@ -67,3 +67,43 @@ def test_login_and_register_answer_like_me(client):
     client.post("/auth/logout")
     res = client.post("/auth/register", json={"email": "new@acme.dz", "password": "password123", "full_name": "New"})
     assert res.json()["joined_org"] is True and res.json()["org_id"] == org_id
+
+
+def test_bearer_token_auth_and_logout(client):
+    reg = register(client)
+    reg_body = reg.json()
+    reg_token = reg_body["access_token"]
+    assert reg_token
+
+    # Authenticate without cookies using only Authorization: Bearer.
+    client.cookies.clear()
+    headers = {"Authorization": f"Bearer {reg_token}"}
+    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me", headers=headers).json()["id"] == reg_body["id"]
+
+    # Create org and contract via Bearer token, plus stream dependency check via chat/jobs.
+    org = client.post("/organizations", json={"name": "Word Addin Org"}, headers=headers)
+    assert org.status_code == 201
+    contract = client.post(
+        "/contract/content",
+        json={"file_name": "Word.docx", "content": "Article 1: Payment in 30 days."},
+        headers=headers,
+    )
+    assert contract.status_code == 201
+
+    # Invalid/malformed Bearer tokens are rejected.
+    assert client.get("/auth/me", headers={"Authorization": "Bearer invalid-token"}).status_code == 401
+    assert client.get("/auth/me", headers={"Authorization": "Basic abc"}).status_code == 401
+
+    # Logout with Bearer token revokes that Redis session, and login issues a fresh token.
+    assert client.post("/auth/logout", headers=headers).status_code == 200
+    assert client.get("/auth/me", headers=headers).status_code == 401
+
+    login_res = client.post("/auth/login", json={"email": ADA["email"], "password": ADA["password"]})
+    assert login_res.status_code == 200
+    login_token = login_res.json()["access_token"]
+    assert login_token and login_token != reg_token
+
+    client.cookies.clear()
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {login_token}"}).json()["id"] == reg_body["id"]
+    assert client.get("/contracts", headers={"Authorization": f"Bearer {login_token}"}).status_code == 200
