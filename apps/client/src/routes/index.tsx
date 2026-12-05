@@ -1,30 +1,51 @@
-import Features from "@/components/landing/Features";
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { MotionConfig } from "motion/react";
+
+import "@/components/landing/landing.css";
+import { LandingStickyNav } from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
-import Navbar from "@/components/landing/Navbar";
-import Problem from "@/components/landing/Problem";
-import HowItWorks from "@/components/landing/HowItWorks";
-import UseCases from "@/components/landing/UseCases";
-import TechStack from "@/components/landing/TechStack";
+import ManifestoCapture from "@/components/landing/ManifestoCapture";
+import NarrativeThread from "@/components/landing/NarrativeThread";
+import FeaturesStack from "@/components/landing/FeaturesStack";
 import CTA from "@/components/landing/CTA";
 import Footer from "@/components/landing/Footer";
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  useLenisScroll,
+  usePrefersReducedMotion,
+} from "@/components/landing/landing-utils";
 
 export const Route = createFileRoute("/")({
-  component: App,
+  component: LandingPage,
 });
 
-function App() {
+function LandingPage() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useLenisScroll(reducedMotion || menuOpen);
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <Hero />
-      <Problem />
-      <Features />
-      <HowItWorks />
-      <UseCases />
-      <TechStack />
-      <CTA />
-      <Footer />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-card text-foreground">
+        <LandingStickyNav
+          menuOpen={menuOpen}
+          onOpenMenu={() => setMenuOpen(true)}
+          onCloseMenu={() => setMenuOpen(false)}
+        />
+
+        <main className="p-3 md:p-5 flex flex-col gap-3 md:gap-5 overflow-x-clip">
+          <Hero
+            onOpenMenu={() => setMenuOpen(true)}
+            reducedMotion={reducedMotion}
+          />
+          <ManifestoCapture reducedMotion={reducedMotion} />
+          <NarrativeThread reducedMotion={reducedMotion} />
+          <FeaturesStack reducedMotion={reducedMotion} />
+          <CTA />
+          <Footer />
+        </main>
+      </div>
+    </MotionConfig>
   );
 }

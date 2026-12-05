@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Cookie, Depends
+from fastapi import Cookie, Depends, Header
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.config import settings
@@ -16,6 +16,17 @@ DbConn = Annotated[AsyncConnection, Depends(get_conn)]
 
 # The review rights of `legal` (edit, request changes, approve, reject) are not wired yet: for now it acts as a member.
 ROLE_RANK = {"member": 0, "legal": 1, "owner": 2}
+
+
+def extract_bearer_token(authorization: str | None) -> str | None:
+    """Return the token from an `Authorization: Bearer <token>` header, if present."""
+    if not authorization:
+        return None
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    cleaned = token.strip()
+    return cleaned or None
 
 
 @dataclass
@@ -45,8 +56,9 @@ async def load_user(conn: AsyncConnection, session: str | None) -> AuthUser:
 async def get_current_user(
     conn: DbConn,
     session: Annotated[str | None, Cookie(alias=settings.session_cookie)] = None,
+    authorization: Annotated[str | None, Header()] = None,
 ) -> AuthUser:
-    return await load_user(conn, session)
+    return await load_user(conn, extract_bearer_token(authorization) or session)
 
 
 CurrentUser = Annotated[AuthUser, Depends(get_current_user)]
@@ -76,10 +88,13 @@ def require_role(minimum: str):
     return dep
 
 
-async def stream_member(session: Annotated[str | None, Cookie(alias=settings.session_cookie)] = None) -> OrgUser:
+async def stream_member(
+    session: Annotated[str | None, Cookie(alias=settings.session_cookie)] = None,
+    authorization: Annotated[str | None, Header()] = None,
+) -> OrgUser:
     """Like Member, but releases its DB connection at once: streams stay open for minutes."""
     async with engine.connect() as conn:
-        return check_role(await load_user(conn, session), "member")
+        return check_role(await load_user(conn, extract_bearer_token(authorization) or session), "member")
 
 
 Member = Annotated[OrgUser, Depends(require_role("member"))]
