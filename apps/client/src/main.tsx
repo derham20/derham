@@ -9,6 +9,8 @@ import { SplashScreen } from "./components/splash-screen.tsx";
 import { routeTree } from "./routeTree.gen";
 
 import "./styles.css";
+// Before anything renders: the language, and the page direction that comes with it.
+import "./i18n";
 
 // Create a new router instance
 

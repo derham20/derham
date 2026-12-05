@@ -67,15 +67,15 @@ function Sweep() {
     <span aria-hidden className="absolute inset-0 [clip-path:inset(-8px_0_round_9999px)]">
       <span
         className={cx(
-          "absolute inset-y-0 left-0 w-2/5",
+          "absolute inset-y-0 start-0 w-2/5",
           "animate-[bui-progress-sweep_1.6s_cubic-bezier(0.65,0,0.35,1)_infinite]",
           "rtl:[animation-direction:reverse] motion-reduce:[animation-duration:4s]",
         )}
       >
         <span className="absolute inset-0 rtl:-scale-x-100">
-          <span className="absolute -inset-y-[5px] right-[10px] left-0 rounded-full bg-linear-to-r from-transparent to-current opacity-30 blur-[5px]" />
-          <span className="absolute -inset-y-[1.5px] right-[4px] left-[25%] rounded-full bg-linear-to-r from-transparent to-current opacity-60 blur-[2px]" />
-          <span className="absolute inset-y-0 right-0 left-[35%] rounded-full bg-linear-to-r from-transparent to-current" />
+          <span className="absolute -inset-y-[5px] end-[10px] start-0 rounded-full bg-linear-to-r from-transparent to-current opacity-30 blur-[5px]" />
+          <span className="absolute -inset-y-[1.5px] end-[4px] start-[25%] rounded-full bg-linear-to-r from-transparent to-current opacity-60 blur-[2px]" />
+          <span className="absolute inset-y-0 end-0 start-[35%] rounded-full bg-linear-to-r from-transparent to-current" />
         </span>
       </span>
     </span>

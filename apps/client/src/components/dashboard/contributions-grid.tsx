@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek, subWeeks } from "date-fns";
+import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek, subWeeks } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 // Rebuilt from BoardUI's "Contributions" card (a Pro component): one cell per day over the last 53 weeks, shaded by

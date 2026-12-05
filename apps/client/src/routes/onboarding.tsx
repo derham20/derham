@@ -9,6 +9,7 @@ import { organizationsActions } from "@/actions/organizations";
 import { extractErrorMessage } from "@/actions/api";
 import { parseEmails, summarizeInvites } from "@/lib/invites";
 import { toast } from "sonner";
+import { t } from "@/i18n";
 
 export const Route = createFileRoute("/onboarding")({
   // Only for a signed-in user without an org: a member landing here (back button, stale cache) would get
@@ -62,7 +63,7 @@ function OnboardingPage() {
     const { valid, invalid } = parseEmails(emailInput, emails);
     setEmails((prev) => [...prev, ...valid]);
     setEmailInput(invalid.join(", "));
-    setError(invalid.length ? `Not an email: ${invalid.join(", ")}` : null);
+    setError(invalid.length ? t("onboarding.notEmail", { list: invalid.join(", ") }) : null);
     return invalid.length ? null : valid;
   };
 
@@ -77,8 +78,8 @@ function OnboardingPage() {
   if (step === "org") {
     return (
       <AuthLayout
-        title="Create your organization"
-        subtitle="Step 1 of 2 — you can rename this later"
+        title={t("onboarding.org.title")}
+        subtitle={t("onboarding.org.subtitle")}
       >
         <form
           onSubmit={(e) => {
@@ -90,9 +91,9 @@ function OnboardingPage() {
         >
           <AuthField
             id="org_name"
-            label="Organization name"
+            label={t("onboarding.org.name")}
             icon={BuildingsIcon}
-            placeholder="Acme Legal Team"
+            placeholder={t("onboarding.org.namePlaceholder")}
             required
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
@@ -112,7 +113,7 @@ function OnboardingPage() {
             disabled={createOrgMutation.isPending}
           >
             {createOrgMutation.isPending && <CircleNotchIcon className="animate-spin" />}
-            Continue
+            {t("onboarding.continue")}
           </Button>
         </form>
       </AuthLayout>
@@ -121,8 +122,8 @@ function OnboardingPage() {
 
   return (
     <AuthLayout
-      title="Invite your team"
-      subtitle="Step 2 of 2 — optional, you can invite people later from Settings"
+      title={t("onboarding.invite.title")}
+      subtitle={t("onboarding.invite.subtitle")}
     >
       <div className="flex flex-col gap-4">
         <form
@@ -135,17 +136,17 @@ function OnboardingPage() {
           <div className="flex-1">
             <AuthField
               id="invite_email"
-              label="Teammate's email"
+              label={t("onboarding.invite.email")}
               icon={UserPlusIcon}
               type="text"
               inputMode="email"
-              placeholder="teammate@company.com, another@company.com"
+              placeholder={t("onboarding.invite.emailPlaceholder")}
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
             />
           </div>
           <Button type="submit" variant="outline" className="self-end h-11">
-            Add
+            {t("onboarding.invite.add")}
           </Button>
         </form>
 
@@ -159,7 +160,7 @@ function OnboardingPage() {
                 <span className="min-w-0 truncate">{email}</span>
                 <button
                   type="button"
-                  aria-label={`Remove ${email}`}
+                  aria-label={t("onboarding.invite.remove", { email })}
                   onClick={() => setEmails((prev) => prev.filter((e) => e !== email))}
                   className="rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-orange-700/60"
                 >
@@ -184,7 +185,7 @@ function OnboardingPage() {
             onClick={() => navigate({ to: "/dashboard" })}
             disabled={inviteMutation.isPending}
           >
-            Skip for now
+            {t("onboarding.invite.skip")}
           </Button>
           <Button
             type="button"
@@ -193,7 +194,7 @@ function OnboardingPage() {
             disabled={inviteMutation.isPending || (emails.length === 0 && !emailInput.trim())}
           >
             {inviteMutation.isPending && <CircleNotchIcon className="animate-spin" />}
-            Send invites
+            {t("onboarding.invite.send")}
           </Button>
         </div>
       </div>

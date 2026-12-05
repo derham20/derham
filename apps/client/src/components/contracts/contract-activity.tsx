@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { format, formatDistanceToNowStrict } from "date-fns";
+import { format, formatDistanceToNowStrict } from "@/lib/dates";
 import {
   ArrowCounterClockwiseIcon,
   CircleNotchIcon,

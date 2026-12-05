@@ -160,7 +160,7 @@ export function MarkdownPreview({ content }: { content: string }) {
             return (
               <blockquote
                 key={i}
-                className="border-l-2 border-primary/40 pl-3 text-muted-foreground italic space-y-1"
+                className="border-s-2 border-primary/40 ps-3 text-muted-foreground italic space-y-1"
               >
                 {block.lines.map((line, j) => (
                   <p key={j}>{parseInline(line)}</p>
@@ -169,7 +169,7 @@ export function MarkdownPreview({ content }: { content: string }) {
             );
           case "list":
             return (
-              <ul key={i} className="list-disc pl-5 space-y-1">
+              <ul key={i} className="list-disc ps-5 space-y-1">
                 {block.lines.map((line, j) => (
                   <li key={j}>{parseInline(line)}</li>
                 ))}

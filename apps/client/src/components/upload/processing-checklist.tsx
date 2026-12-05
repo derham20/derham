@@ -23,7 +23,7 @@ export function ProcessingChecklist({ steps, progress }: ProcessingChecklistProp
   );
 
   return (
-    <div className="w-full space-y-2.5 text-left">
+    <div className="w-full space-y-2.5 text-start">
       {steps.map((step, i) => {
         const isDone = progress >= 100 || i < activeIndex;
         const isActive = i === activeIndex && progress < 100;

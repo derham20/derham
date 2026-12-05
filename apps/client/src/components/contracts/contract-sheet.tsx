@@ -3,7 +3,7 @@ import { ClauseChecks } from "@/components/contracts/clause-checks";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { useRef, useState, type ReactNode } from "react";
 import { useKeyFactReveal } from "@/hooks/use-key-fact-reveal";
-import { format, formatDistanceToNowStrict } from "date-fns";
+import { format, formatDistanceToNowStrict } from "@/lib/dates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -386,7 +386,7 @@ function Section({
       id={clause.clause_id ? `clause-${clause.clause_id}` : undefined}
       className={cx(
         "group scroll-mt-6 rounded-lg px-3 py-2 transition",
-        clause.level === 2 && "ml-4",
+        clause.level === 2 && "ms-4",
         flashed ? "bg-orange-50/70 ring-2 ring-primary" : editing ? "bg-slate-50 ring-1 ring-slate-200" : "hover:bg-slate-50/70"
       )}
     >

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { BellIcon } from "@phosphor-icons/react";
-import { formatDistanceToNowStrict, isToday, isYesterday } from "date-fns";
+import { formatDistanceToNowStrict, isToday, isYesterday } from "@/lib/dates";
 import { notificationsActions, type NotificationEntry } from "@/actions/notifications";
 import { notificationKeys } from "@/actions/hooks/use-notification-stream";
 import {
@@ -10,6 +10,7 @@ import {
   type NotificationCenterItem,
 } from "@/components/application/notification-center/notification-center";
 import { notificationMeta } from "@/lib/notifications";
+import { t } from "@/i18n";
 
 const inboxKey = notificationKeys.inbox;
 
@@ -20,13 +21,13 @@ function toItem(n: NotificationEntry): NotificationCenterItem {
   return {
     id: n.id,
     category: direct ? "mentions" : "system",
-    group: isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : "Earlier",
+    group: isToday(date) ? t("notifications.today") : isYesterday(date) ? t("notifications.yesterday") : t("notifications.earlier"),
     title,
     description: n.body,
     timestamp: formatDistanceToNowStrict(date),
     unread: !n.read,
     status,
-    actions: n.link ? [{ id: "open", label: "Open", variant: "secondary" }] : undefined,
+    actions: n.link ? [{ id: "open", label: t("notifications.open"), variant: "secondary" }] : undefined,
   };
 }
 
@@ -76,7 +77,7 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-label={unreadCount > 0 ? t("notifications.bellUnread", { count: unreadCount }) : t("notifications.title")}
         aria-expanded={open}
         aria-haspopup="dialog"
         className="relative flex size-10 items-center justify-center rounded-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -85,7 +86,7 @@ export function NotificationBell() {
         {unreadCount > 0 && (
           <span
             aria-hidden
-            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium text-white"
+            className="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium text-white"
           >
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
@@ -94,11 +95,12 @@ export function NotificationBell() {
 
       {open && (
         // Phones: a full-width sheet under the header. sm+: a dropdown under the bell.
-        <div className="fixed inset-x-3 top-20 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[400px]">
+        <div className="fixed inset-x-3 top-20 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl sm:absolute sm:inset-x-auto sm:top-full sm:end-0 sm:mt-2 sm:w-[400px]">
           <NotificationCenter
             notifications={notifications.map(toItem)}
             className="max-w-none"
-            emptyMessage="You're all caught up."
+            title={t("notifications.title")}
+            emptyMessage={t("notifications.empty")}
             onMarkAllRead={() => markAllReadMutation.mutate()}
             onAction={(id) => {
               const n = notifications.find((x) => x.id === id);

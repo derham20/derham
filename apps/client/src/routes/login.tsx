@@ -7,6 +7,7 @@ import { AuthLayout, AuthField } from "@/components/auth/auth-layout";
 import { login } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
 import { currentUserQueryOptions } from "@/routes/(app)/route";
+import { t } from "@/i18n";
 
 export const Route = createFileRoute("/login")({
   // ?email=… comes from the "added to your team" email (and the register page's sign-in link).
@@ -40,13 +41,13 @@ function LoginPage() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to your account to continue"
+      title={t("auth.login.title")}
+      subtitle={t("auth.login.subtitle")}
       footer={
         <>
-          Don't have an account?{" "}
+          {t("auth.login.noAccount")}{" "}
           <Link to="/register" className="font-semibold text-orange-700 hover:underline">
-            Create one
+            {t("auth.login.createOne")}
           </Link>
         </>
       }
@@ -61,10 +62,10 @@ function LoginPage() {
       >
         <AuthField
           id="email"
-          label="Email"
+          label={t("auth.email")}
           icon={EnvelopeIcon}
           type="email"
-          placeholder="you@company.com"
+          placeholder={t("auth.emailPlaceholder")}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -74,7 +75,7 @@ function LoginPage() {
 
         <AuthField
           id="password"
-          label="Password"
+          label={t("auth.password")}
           icon={LockIcon}
           type="password"
           placeholder="••••••••"
@@ -98,7 +99,7 @@ function LoginPage() {
           disabled={loginMutation.isPending}
         >
           {loginMutation.isPending && <CircleNotchIcon className="animate-spin" />}
-          Sign in
+          {t("auth.login.submit")}
         </Button>
       </form>
     </AuthLayout>

@@ -516,7 +516,7 @@ export function PolicyForm({
         <Button size="lg" onClick={handleSave} disabled={isLoading}>
           {isLoading ? (
             <>
-              <CircleNotchIcon className="size-4 mr-2 animate-spin" />
+              <CircleNotchIcon className="size-4 me-2 animate-spin" />
               Saving...
             </>
           ) : (

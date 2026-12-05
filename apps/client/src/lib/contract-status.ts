@@ -1,5 +1,6 @@
 import { ContractStatus, type ContractDocument } from "@/actions/contracts";
 import type { ChipColor } from "@/components/base/badges/chip";
+import { t } from "@/i18n";
 
 export const getStatusColor = (status: ContractStatus): string => {
   switch (status) {
@@ -33,17 +34,19 @@ export const STATUS_CHIP: Record<ContractStatus, ChipColor> = {
 export const getStatusLabel = (status: ContractStatus): string => {
   switch (status) {
     case ContractStatus.DRAFT:
-      return "Draft";
+      return t("status.draft");
     case ContractStatus.UNDER_REVIEW:
-      return "Under Review";
+      return t("status.underReview");
+    case ContractStatus.CHANGES_REQUESTED:
+      return t("status.changesRequested");
     case ContractStatus.APPROVED:
-      return "Approved";
+      return t("status.approved");
     case ContractStatus.REJECTED:
-      return "Rejected";
+      return t("status.rejected");
     case ContractStatus.PROCESSING_FAILED:
-      return "Processing Stopped";
+      return t("status.processingFailed");
     case ContractStatus.SIGNED:
-      return "Signed";
+      return t("status.signed");
     default:
       return status;
   }
@@ -60,9 +63,9 @@ export const isPendingStatus = (status: ContractStatus): boolean => {
 /** Why a contract's text can't be edited, if it can't: approval completes it (its text is what was approved). */
 export const editLockReason = (status: ContractStatus): string | undefined =>
   status === ContractStatus.SIGNED
-    ? "A signed contract can't be edited"
+    ? t("status.lock.signed")
     : status === ContractStatus.APPROVED
-      ? "Approved, so complete: its text can't change any more"
+      ? t("status.lock.approved")
       : undefined;
 
 export const isCompletedStatus = (status: ContractStatus): boolean => {

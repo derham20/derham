@@ -157,9 +157,9 @@ function FindingCard({
               <button
                 type="button"
                 onClick={() => onNavigateToClause(c.clause_id)}
-                className="inline-flex max-w-full items-center gap-1 text-left text-sm font-medium text-orange-700 hover:underline"
+                className="inline-flex max-w-full items-center gap-1 text-start text-sm font-medium text-orange-700 hover:underline"
               >
-                <ArrowRightIcon aria-hidden className="size-3.5 shrink-0" />
+                <ArrowRightIcon aria-hidden className="rtl:-scale-x-100 size-3.5 shrink-0" />
                 <span className="truncate">{c.heading || `Clause ${c.clause_id}`}</span>
               </button>
             </li>

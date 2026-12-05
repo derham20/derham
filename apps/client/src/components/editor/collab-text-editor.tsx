@@ -148,7 +148,7 @@ export const CollabTextEditor = forwardRef<CollabEditorHandle, CollabTextEditorP
       <div className="p-3 border rounded-xl shadow-island bg-card">
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {peers.length > 0 && <PresenceBar peers={peers} />}
-          <span className="ml-auto flex items-center gap-3">
+          <span className="ms-auto flex items-center gap-3">
             <span
               className={cn(
                 "inline-flex items-center gap-1",

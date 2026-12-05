@@ -2,6 +2,9 @@ import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { IconContext } from "@phosphor-icons/react";
+import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
+import { I18nProvider } from "react-aria-components";
 
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import { NotFound } from "./not-found";
@@ -15,8 +18,27 @@ interface MyRouterContext {
   queryClient: QueryClient;
 }
 
+/** The app in the chosen language: changing it re-renders everything (constants read at render included), and
+ * React Aria's menus and pickers follow its direction. */
+function Root() {
+  const { i18n } = useTranslation();
+  return (
+    <I18nProvider locale={i18n.language}>
+      <Fragment key={i18n.language}>
+        <App />
+      </Fragment>
+    </I18nProvider>
+  );
+}
+
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-  component: () => (
+  component: Root,
+  notFoundComponent: NotFound,
+  errorComponent: RouteError,
+});
+
+function App() {
+  return (
     // App-wide Phosphor defaults (DESIGN.md → Iconography): 24px so unsized
     // icons keep the previous icon set's size (`size-*` classes still win), and
     // decorative by default — a meaningful icon passes `alt` + aria-hidden={false}.
@@ -41,7 +63,5 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       />
       </TooltipProvider>
     </IconContext.Provider>
-  ),
-  notFoundComponent: NotFound,
-  errorComponent: RouteError,
-});
+  );
+}

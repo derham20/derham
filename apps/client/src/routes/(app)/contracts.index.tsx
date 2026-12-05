@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 import { ContractStatus } from "@/actions/contracts";
 import { getStatusLabel, isTreated, STATUS_CHIP } from "@/lib/contract-status";
 import { Chip } from "@/components/base/badges/chip";

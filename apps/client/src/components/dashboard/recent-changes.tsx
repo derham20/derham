@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowCounterClockwiseIcon, GitCommitIcon, UsersThreeIcon } from "@phosphor-icons/react";
-import { format, formatDistanceToNowStrict } from "date-fns";
+import { format, formatDistanceToNowStrict } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/base/skeleton/presets";
 import { activityActions, type ChangePerson, type ContractChange } from "@/actions/activity";

@@ -45,7 +45,7 @@ export default function UploadProcessingStage({
         <div className="relative grid gap-8 sm:grid-cols-[auto_1fr] sm:items-center">
           <ScanningDocument badgeIcon={icon} />
 
-          <div className="text-center sm:text-left">
+          <div className="text-center sm:text-start">
             <h2 className="font-title text-2xl font-bold">{title}</h2>
             <div className="mt-1 h-5">
               <AnimatePresence mode="wait">

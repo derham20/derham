@@ -1,5 +1,5 @@
 import { CheckCircleIcon, HourglassIcon, NotePencilIcon, XCircleIcon, type Icon } from "@phosphor-icons/react";
-import { format } from "date-fns";
+import { format } from "@/lib/dates";
 import { ContractStatus, type ContractDocument, type ContractReview } from "@/actions/contracts";
 import { cx } from "@/utils/cx";
 

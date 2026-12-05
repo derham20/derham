@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleNotchIcon, UserIcon } from "@phosphor-icons/react";
-import { format, parseISO } from "date-fns";
+import { format, parseISO } from "@/lib/dates";
 import { toast } from "sonner";
 import { updateProfile } from "@/actions/auth";
 import { extractErrorMessage } from "@/actions/api";
