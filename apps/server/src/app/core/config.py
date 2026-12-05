@@ -9,7 +9,12 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://derham:derham@localhost:5432/derham"
     redis_url: str = "redis://localhost:6379/0"
-    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "https://localhost:3001",
+        "https://localhost:3002",
+    ]
 
     session_cookie: str = "derham_session"
     session_ttl_seconds: int = 7 * 24 * 3600
