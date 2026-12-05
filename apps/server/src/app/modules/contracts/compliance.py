@@ -133,8 +133,14 @@ def clause_hash(clause: dict[str, Any]) -> str:
 def context_hash(document_type: str, profile: Profile, rules: list[Rule]) -> str:
     """What every verdict depends on besides its clause: the document's kind and profile, and the rules in play.
     When it changes, nothing earlier is reused."""
+    # Only what decides the verdicts, not how the AI happened to word the profile this time (party names, the
+    # phrasing of the governing law): a re-read after an edit must not throw every earlier verdict away.
+    law = profile.governing_law.lower()
     basis = {"type": document_type, "rules": sorted(r.ref for r in rules),
-             "profile": profile.model_dump(exclude={"key_fields", "summary"})}
+             "legal_types": sorted(profile.legal_types), "party_kinds": sorted(profile.party_kinds()),
+             "international": profile.international, "features": sorted(profile.features),
+             "currencies": sorted({c.strip().upper() for c in profile.currencies if c.strip()}),
+             "algerian_law": any(w in law for w in ("alg", "الجزائر")) or not law}
     return hashlib.sha256(json.dumps(basis, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
 
 
@@ -343,12 +349,15 @@ async def _ask[T: BaseModel](messages: list[dict[str, Any]], schema: type[T], wh
     A model that reasoned itself out of an answer is asked again thinking little: an answer in seconds rather than
     another long silence (and a clause left unchecked)."""
     last: LLMError | None = None
+    # A verdict's budget is capped: past it, the light retry below answers in seconds instead of a minute of reasoning.
+    budget = settings.llm_check_max_tokens if schema is Verdicts else None
     for attempt in range(2):
         try:
             # Cached: the same clause, rules and context are answered from Redis (another contract, a re-run).
             if fast and settings.llm_fast_model:
-                return await chat_json(messages, schema, model=settings.llm_fast_model, cached=True, light=light)
-            return await chat_json(messages, schema, cached=True, light=light)
+                return await chat_json(messages, schema, model=settings.llm_fast_model, cached=True, light=light,
+                                       max_tokens=budget)
+            return await chat_json(messages, schema, cached=True, light=light, max_tokens=budget)
         except OverthoughtError as exc:
             log.warning("compliance: %s overthought (attempt %d): retrying with light reasoning", what, attempt + 1)
             light = True

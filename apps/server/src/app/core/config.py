@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # How hard a reasoning model thinks on mechanical steps (splitting, routing, key facts): "low", "high", "max",
     # or "" to send nothing (models without the option). Legal verdicts always use the model's own default.
     llm_light_effort: str = "low"
+    # A legal verdict's answer budget (reasoning included): one that runs past it is asked again with light reasoning,
+    # in seconds, rather than reasoning for a minute (LLM_MAX_TOKENS is the default for the rest).
+    llm_check_max_tokens: int = 4096
 
     # Embeddings for the Algerian law corpus (OpenAI-compatible /embeddings). The vector size must match
     # legal_articles.embedding in sql/schema/60_legal.sql.

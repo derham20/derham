@@ -16,6 +16,7 @@ from pydantic import BaseModel, BeforeValidator, Field
 from app.core.database import engine
 from app.core.llm import LLMError, chat_json
 from app.core.untrusted import DATA_RULE, clean, inspect
+from app.modules.contracts.resplit import carry_over
 from app.core.storage import get_file
 from app.modules.activity.service import log_activity
 from app.modules.contracts import compliance
@@ -144,7 +145,9 @@ async def run_extraction(job_id: str, contract_id: UUID, org_id: UUID, then_comp
             ExtractionResult,
             cached=True, light=True,  # mechanical; the same text (a re-run, an edit undone) is split the same way, from Redis
         )
-        clauses = split_by_starts(content, result.clauses)
+        # After an edit: the earlier clauses carried over (unchanged ones keep their exact text, and so their
+        # verdicts); a fresh split only when too much changed (resplit.carry_over).
+        clauses = carry_over(content, from_json(row.clauses) or []) or split_by_starts(content, result.clauses)
         if not clauses:
             raise LLMError("The AI found no clauses in this document")
     except LLMError as exc:
