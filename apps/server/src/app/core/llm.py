@@ -1,8 +1,10 @@
 """OpenAI-compatible chat client (Qwen/DashScope, OpenAI, Groq, Ollama...), configured from .env."""
 
+import asyncio
 import hashlib
 import json
 import logging
+import random
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -28,6 +30,48 @@ class OverthoughtError(LLMError):
     """A reasoning model spent its whole answer thinking and wrote nothing: asking again with less thinking works."""
 
 
+RETRYABLE = {429, 500, 502, 503, 504}
+_semaphores: dict[asyncio.AbstractEventLoop, asyncio.Semaphore] = {}
+
+
+def _slots() -> asyncio.Semaphore:
+    """At most LLM_MAX_CONCURRENCY calls in flight in this process: concurrent analyses share the provider's rate
+    limit instead of multiplying their parallel calls past it. (One per event loop: a semaphore is bound to its.)"""
+    loop = asyncio.get_running_loop()
+    if loop not in _semaphores:
+        _semaphores[loop] = asyncio.Semaphore(settings.llm_max_concurrency)
+    return _semaphores[loop]
+
+
+def _wait(res: httpx.Response, attempt: int) -> float:
+    """How long to wait before trying again: the provider's Retry-After when it gives one (capped), else 2, 4, 8 s
+    with a little jitter so waiting calls don't all come back at once."""
+    try:
+        return min(60.0, max(0.0, float(res.headers.get("retry-after", ""))))
+    except ValueError:
+        return min(30.0, 2.0 ** (attempt + 1)) + random.uniform(0, 1)
+
+
+async def _post(body: dict[str, Any], timeout: float) -> httpx.Response:
+    """The request, retried with backoff on a rate limit (429) or a temporary server error."""
+    for attempt in range(settings.llm_retries + 1):
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                res = await client.post(
+                    f"{settings.llm_base_url.rstrip('/')}/chat/completions",
+                    headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+                    json=body,
+                )
+        except httpx.HTTPError as exc:
+            raise LLMError(f"The AI service is unreachable ({type(exc).__name__})") from exc
+        if res.status_code not in RETRYABLE or attempt == settings.llm_retries:
+            return res
+        wait = _wait(res, attempt)
+        log.info("llm: %s, retrying in %.1fs (%d/%d)", res.status_code, wait, attempt + 1, settings.llm_retries)
+        await asyncio.sleep(wait)
+    raise AssertionError("unreachable")
+
+
 async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeout: float = 240,
                model: str | None = None, effort: str | None = None, max_tokens: int | None = None) -> str:
     """One completion. `effort`: how hard a reasoning model thinks ("low" for mechanical work), when supported."""
@@ -40,15 +84,8 @@ async def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, timeo
     if effort:
         body["reasoning_effort"] = effort
     started = time.monotonic()
-    try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            res = await client.post(
-                f"{settings.llm_base_url.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {settings.llm_api_key}"},
-                json=body,
-            )
-    except httpx.HTTPError as exc:
-        raise LLMError(f"The AI service is unreachable ({type(exc).__name__})") from exc
+    async with _slots():
+        res = await _post(body, timeout)
     if res.status_code != 200:
         try:
             detail = res.json()["error"]["message"]

@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     # A legal verdict's answer budget (reasoning included): one that runs past it is asked again with light reasoning,
     # in seconds, rather than reasoning for a minute (LLM_MAX_TOKENS is the default for the rest).
     llm_check_max_tokens: int = 4096
+    # The AI provider limits request rates: at most this many calls at once across the whole process (several
+    # analyses share it), and a 429 or a temporary 5xx is retried this many times, waiting as the provider asks.
+    llm_max_concurrency: int = 10
+    llm_retries: int = 3
 
     # Embeddings for the Algerian law corpus (OpenAI-compatible /embeddings). The vector size must match
     # legal_articles.embedding in sql/schema/60_legal.sql.
