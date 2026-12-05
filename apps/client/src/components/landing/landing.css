@@ -1,0 +1,49 @@
+/* Landing-specific keyframes & 3D perspective helpers */
+@keyframes derham-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes derham-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.derham-marquee-left {
+  animation: derham-marquee-left 28s linear infinite;
+}
+
+.derham-marquee-right {
+  animation: derham-marquee-right 32s linear infinite;
+}
+
+.derham-marquee-paused:hover .derham-marquee-left,
+.derham-marquee-paused:hover .derham-marquee-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .derham-marquee-left,
+  .derham-marquee-right {
+    animation: none;
+  }
+}
+
+.manifesto-3d-stage {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.manifesto-3d-line {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
