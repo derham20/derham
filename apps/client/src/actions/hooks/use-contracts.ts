@@ -128,12 +128,18 @@ export function useUpdateContractStatus() {
       status,
       expected_version,
       signature_image,
+      note,
+      clause_requests,
     }: {
       id: string;
       status: ContractStatus;
       expected_version?: number;
       signature_image?: string;
-    }) => contractActions.updateContractStatus(id, status, expected_version, signature_image),
+      /** The reviewer's note on an approval or rejection. */
+      note?: string;
+      /** On changes_requested: the clauses to change, each with what to change. */
+      clause_requests?: { clause_id: string; note: string }[];
+    }) => contractActions.updateContractStatus(id, status, expected_version, signature_image, note, clause_requests),
     onSuccess: (data) => {
       // Invalidate the specific contract and related queries
       queryClient.invalidateQueries({

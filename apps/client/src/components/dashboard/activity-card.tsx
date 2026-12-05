@@ -29,6 +29,7 @@ const DID: Record<string, string> = {
   "contract.under_review": "submitted for review",
   "contract.approved": "approved",
   "contract.rejected": "rejected",
+  "contract.changes_requested": "requested changes to",
   "contract.signed": "signed",
   "contract.draft": "moved back to draft",
   "contract.deleted": "deleted",

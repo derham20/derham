@@ -5,7 +5,8 @@ export const getStatusColor = (status: ContractStatus): string => {
   switch (status) {
     case ContractStatus.DRAFT:
     case ContractStatus.UNDER_REVIEW:
-      return "bg-amber-500/10 text-amber-600";
+    case ContractStatus.CHANGES_REQUESTED:
+      return "bg-amber-500/10 text-amber-700";
     case ContractStatus.APPROVED:
     case ContractStatus.SIGNED:
       return "bg-green-500/10 text-green-600";
@@ -22,6 +23,7 @@ export const getStatusColor = (status: ContractStatus): string => {
 export const STATUS_CHIP: Record<ContractStatus, ChipColor> = {
   [ContractStatus.DRAFT]: "gray",
   [ContractStatus.UNDER_REVIEW]: "yellow",
+  [ContractStatus.CHANGES_REQUESTED]: "orange",
   [ContractStatus.APPROVED]: "lime",
   [ContractStatus.SIGNED]: "lime",
   [ContractStatus.REJECTED]: "rose",
@@ -49,9 +51,19 @@ export const getStatusLabel = (status: ContractStatus): string => {
 
 export const isPendingStatus = (status: ContractStatus): boolean => {
   return (
-    status === ContractStatus.DRAFT || status === ContractStatus.UNDER_REVIEW
+    status === ContractStatus.DRAFT ||
+    status === ContractStatus.UNDER_REVIEW ||
+    status === ContractStatus.CHANGES_REQUESTED
   );
 };
+
+/** Why a contract's text can't be edited, if it can't: approval completes it (its text is what was approved). */
+export const editLockReason = (status: ContractStatus): string | undefined =>
+  status === ContractStatus.SIGNED
+    ? "A signed contract can't be edited"
+    : status === ContractStatus.APPROVED
+      ? "Approved, so complete: its text can't change any more"
+      : undefined;
 
 export const isCompletedStatus = (status: ContractStatus): boolean => {
   return status === ContractStatus.APPROVED || status === ContractStatus.SIGNED;

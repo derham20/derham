@@ -62,7 +62,8 @@ function RouteComponent() {
       if (processingStep === "pending") {
         matchesStatus =
           contract.status === ContractStatus.DRAFT ||
-          contract.status === ContractStatus.UNDER_REVIEW;
+          contract.status === ContractStatus.UNDER_REVIEW ||
+          contract.status === ContractStatus.CHANGES_REQUESTED;
       } else if (processingStep === "completed") {
         matchesStatus =
           contract.status === ContractStatus.APPROVED ||

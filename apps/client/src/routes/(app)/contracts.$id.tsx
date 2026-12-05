@@ -34,7 +34,7 @@ import { FindingsList } from "@/components/contracts/findings-list";
 import { ContractActionBar } from "@/components/contracts/contract-action-bar";
 import { CopilotAssistant } from "@/components/contracts/copilot-assistant";
 import { CommentsPanel } from "@/components/contracts/comments-panel";
-import { ApprovalPanel } from "@/components/contracts/approval-panel";
+import { ReviewCard } from "@/components/contracts/review-card";
 import { ContractActivity } from "@/components/contracts/contract-activity";
 import { KeyFacts } from "@/components/contracts/key-facts";
 import type { Clause, Severity } from "@/actions/contracts";
@@ -710,6 +710,7 @@ function RouteComponent() {
         <aside aria-label="Findings, comments and history" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-28">
           {/* The verdict, compact, beside the document: the document keeps the page's height. */}
           <VerdictPanel contract={contract} onSeverity={handleSeverity} compact />
+          <ReviewCard contract={contract} onShowClause={handleNavigateToClause} />
           <BuiTabs selectedKey={activeTab} onSelectionChange={(key) => setActiveTab(String(key))}>
             <TabList aria-label="Contract panels">
               <Tab id="facts" count={keyFacts.length || undefined}>
@@ -744,7 +745,6 @@ function RouteComponent() {
                 />
               </TabPanel>
               <TabPanel id="comments" className="flex flex-col gap-3">
-                <ApprovalPanel contractId={id} />
                 <CommentsPanel contractId={id} />
               </TabPanel>
               <TabPanel id="history" className="flex flex-col gap-3">

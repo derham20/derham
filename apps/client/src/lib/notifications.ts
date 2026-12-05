@@ -10,6 +10,7 @@ const TYPES: Record<string, { title: string; direct?: boolean; status?: Notifica
   "contract.review_requested": { title: "Review requested", direct: true, status: "information" },
   "contract.approved": { title: "Contract approved", direct: true, status: "success" },
   "contract.rejected": { title: "Contract rejected", direct: true, status: "error" },
+  "contract.changes_requested": { title: "Changes requested", direct: true, status: "information" },
   "contract.signed": { title: "Contract signed", direct: true, status: "success" },
   "contract.assigned": { title: "Contract shared with you", direct: true, status: "information" },
   "policy.published": { title: "Policy published" },

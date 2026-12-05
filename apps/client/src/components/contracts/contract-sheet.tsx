@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   DownloadSimpleIcon,
   FileTextIcon,
+  NotePencilIcon,
   PencilSimpleIcon,
   SealCheckIcon,
   ShieldCheckIcon,
@@ -24,6 +25,7 @@ import {
   findingsForClause,
   Severity,
   type Clause,
+  type ClauseRequest,
   type ComplianceFinding,
   type ContractDocument,
   type KeyField,
@@ -45,7 +47,7 @@ import { Button } from "@/components/ui/button";
 import { MarkdownPreview } from "@/components/editor/markdown-preview";
 import { RichDocumentView } from "@/components/editor/rich-document-view";
 import { downloadOriginal, OriginalFilePages } from "@/components/contracts/original-file-preview";
-import { getStatusLabel } from "@/lib/contract-status";
+import { editLockReason, getStatusLabel } from "@/lib/contract-status";
 import { humanize, SEVERITY_CHIP, SEVERITY_ICON, worstOf } from "@/lib/severity";
 import { cx } from "@/utils/cx";
 
@@ -105,10 +107,9 @@ export function ContractSheet({
 
   const clauses = contract.clauses ?? [];
   const findings = contract.findings ?? contract.risks ?? [];
-  const isSigned = contract.status === ContractStatus.SIGNED;
   const canEditRole = !!org;
-  const editBlockedReason = isSigned
-    ? "A signed contract can't be edited"
+  const editBlockedReason = editLockReason(contract.status)
+    ? editLockReason(contract.status)
     : !canEditRole
       ? "Join an organisation first"
       : undefined;
@@ -271,6 +272,11 @@ export function ContractSheet({
                     findings={findingsForClause(findings, clause.clause_id)}
                     checks={contract.metrics?.clause_checks?.[clause.clause_id ?? ""] ?? []}
                     facts={keyFacts.filter((f) => f.clause_id && f.clause_id === clause.clause_id)}
+                    request={
+                      contract.status === ContractStatus.CHANGES_REQUESTED
+                        ? contract.review?.clause_requests?.find((r) => r.clause_id === clause.clause_id)
+                        : undefined
+                    }
                     flashed={!!clause.clause_id && clause.clause_id === highlightedClauseId}
                     editing={!!clause.clause_id && editingId === clause.clause_id}
                     editBlockedReason={editBlockedReason}
@@ -353,6 +359,7 @@ function Section({
   onFix,
   checks,
   facts,
+  request,
 }: {
   contract: ContractDocument;
   clause: Clause;
@@ -360,6 +367,8 @@ function Section({
   findings: ComplianceFinding[];
   checks: RuleCheck[];
   facts: KeyField[];
+  /** What a reviewer asked to change in this clause (FR-WF-02), while changes are requested. */
+  request?: ClauseRequest;
   flashed: boolean;
   editing: boolean;
   editBlockedReason?: string;
@@ -435,6 +444,17 @@ function Section({
           <p className="mt-1 text-[15px] leading-7 whitespace-pre-wrap text-slate-700" dir="auto">
             {markFacts(text, facts)}
           </p>
+          {request && (
+            <div role="note" className="mt-2 flex gap-2 rounded-lg border border-orange-300 bg-orange-500/10 px-3 py-2 text-sm">
+              <NotePencilIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-orange-700" />
+              <div className="min-w-0">
+                <p className="font-semibold text-orange-700">
+                  Change requested by {contract.review?.reviewer_name}
+                </p>
+                <p className="mt-0.5 whitespace-pre-wrap text-slate-800" dir="auto">{request.note}</p>
+              </div>
+            </div>
+          )}
           <ClauseChecks checks={checks} />
         </>
       )}
